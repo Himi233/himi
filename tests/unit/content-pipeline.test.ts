@@ -46,7 +46,8 @@ describe("content pipeline (himi-content -> generated content)", () => {
     const first = await buildContent(FIXTURE_DIR);
     const second = await buildContent(FIXTURE_DIR);
     expect(first.generatedFiles.size).toBe(2 + Object.keys(CONFIG_SOURCES).length + 1 + DATA_SOURCES.length);
-    expect(first.publicFiles.size).toBe(0);
+    expect(first.publicFiles.size).toBe(1);
+    expect([...first.publicFiles.keys()]).toEqual(["content/spec/about-illustration.webp"]);
     expect(first.manifest).toEqual(second.manifest);
     expect([...first.generatedFiles.keys()].sort()).toEqual([...second.generatedFiles.keys()].sort());
     expect(first.generatedFiles.get("manifest.json")).toBe(second.generatedFiles.get("manifest.json"));
@@ -160,6 +161,7 @@ describe("content pipeline (himi-content -> generated content)", () => {
     const result = await buildContent(dir);
     expect([...result.publicFiles.keys()].sort()).toEqual([
       "assets/images/logo.txt",
+      "content/spec/about-illustration.webp",
       "content/spec/pic.bin",
       "robots-test.txt",
     ]);
@@ -167,7 +169,12 @@ describe("content pipeline (himi-content -> generated content)", () => {
     expect(result.publicFiles.get("robots-test.txt")?.toString("utf8")).toBe("public-robots");
     const documents = JSON.parse(result.generatedFiles.get("documents.json") ?? "{}");
     expect(Object.keys(documents)).toEqual(["spec/about.md"]);
-    expect(result.manifest.publicFiles).toEqual(["assets/images/logo.txt", "content/spec/pic.bin", "robots-test.txt"]);
+    expect(result.manifest.publicFiles).toEqual([
+      "assets/images/logo.txt",
+      "content/spec/about-illustration.webp",
+      "content/spec/pic.bin",
+      "robots-test.txt",
+    ]);
     expect(listFiles(join(dir, "assets"))).toContain("images/logo.txt");
   });
 });
