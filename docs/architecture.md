@@ -187,3 +187,5 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | Biome 对 `**/*.svelte` 关闭 `noUnusedVariables`（Svelte 模板中的引用无法被 Biome 解析，会产生误报） | 保留其余规则的有效信号，避免误报阻塞 |
 | 2026-12-31 | restore-theme 过渡：从旧 `himi-web` 恢复主题组件/布局/样式/音乐栏/Swup，页面由旧主题渲染；`scripts/theme/sync.mjs` 物化 `src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`；字体 `src/assets/fonts/` 入仓 | 用户要求最大程度保留旧站外观（含音乐栏与 Swup 外壳）；S2 将按新分层彻底重写并删除旧主题代码 |
 | 2026-12-31 | 用户选方案 1：取消应用级 301；工具页唯一主路由改为 `/tools/`；删除 `src/pages/projects.astro`、`skills.astro`，`/projects/`、`/skills/` 返回 404；导航直接指向 `/tools/` 与 `/about/#skills` | 不保留旧链接；上方“保留 `/projects/` 主入口、`/tools/`/`/skills/` 301”的决策作废 |
+| 2026-12-31 | S2 PR1a 过渡棘轮：旧主题目录为只减不增存量；`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题；`pages/` 旧主题引用只允许 `LEGACY_PAGE_ALLOWLIST` 条目 | 用测试锁住“只减不增”，避免迁移中继续扩散两套架构 |
+| 2026-12-31 | Icon 单一实现迁至 `src/shared/ui/atoms/Icon.svelte`（含 `.d.ts`）；`@iconify/svelte` 的 tsconfig/Vite 别名、`shared/ui/atoms/Icon.astro` 指向它；`src/components/atoms/display/Icon.svelte` 仅为旧组件包装 | 消除两套图标实现；虚拟集合仍由 integration 生成；PR6 删除旧包装 |
