@@ -6,7 +6,7 @@
 
 - 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
 - 内容基线：`himi-content` 是唯一内容源，经 `scripts/content/sync.mjs` 物化；映射、白名单与校验规则见 `docs/architecture.md` §5.1。
-- 本仓是独立新前端（无上游模板）。业务模块开发在基础设施验收通过后开始；当前已迁移公共内容页（`modules/{home,articles,tools,about}`，主导航 首页/文章/工具/关于，文章接口未建前为空态）与 `system`（`/healthz`）。
+- 本仓是独立新前端（无上游模板）。当前 `restore-theme` 分支为旧站外观还原过渡态：`src/pages/{index,archive,tools,about}.astro` 由恢复的旧 `himi-web` 主题源码渲染（`/tools/` 为工具页唯一主入口；`/projects/` 与 `/skills/` 无路由→404，不设重定向）；旧主题目录为过渡态，S2 重写后删除。第 3B 的新分层模块 `modules/{home,articles,tools,about}` 保留待重写/切换；`system` 提供 `/healthz`。
 
 ## 不可违反的架构约束（PRD ARCH）
 
@@ -14,9 +14,10 @@
 - **Node BFF**：浏览器只与本站同源交互；登录态读写经 Node 转发并由 Node 透传 `Set-Cookie`。只有基础设施层（`shared/infrastructure`、`modules/*/infrastructure`）可以发起外部 HTTP 请求。
 - **请求库与端口**：出站 HTTP 统一经 `HttpClient`（`shared/infrastructure/http/client.ts`，内部使用 **ky**）；只有该目录可以 `import "ky"`。模块的出站能力由 `domain` 定义端口接口（例如 `AuthGateway`），`infrastructure` 用共享 `HttpClient` 实现并做 DTO/错误映射；`application` 依赖注入的端口，不依赖具体实现，也不得直接引 ky 或 fetch。
 - **内容同步**：`himi-content` → 本仓只经 `scripts/content/sync.mjs`（`pnpm.cmd content:sync`）；不手改 `src/generated/content/**`、`public/assets/**`、`public/content/**`。配置只接受白名单 `site/profile/projects/skills/music.yaml` 与 `footer.html`；新增或变更映射、白名单、校验规则时须同步校验、测试与文档。公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验，发布构建使用真实内容。
+- **主题同步（过渡期）**：`scripts/theme/sync.mjs`（`pnpm.cmd theme:sync`）物化 `src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`；不手改这些物化产物；`src/assets/fonts/` 入仓。旧主题源码目录（`src/{components,config,constants,i18n,integration,layouts,plugins,types,utils}` 等）来自 `himi-web`，当前仅作外观还原过渡态，S2 重写后删除。
 - **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
 - **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
-- **i18n**：首版只启用 `zh-CN` 与 `en`；所有界面文案走 key 与字典，不散落硬编码；新增/修改 key 必须同步两种语言字典。
+- **i18n**：首版目标为 `zh-CN` 与 `en`；新分层代码的界面文案走 key 与字典，新增/修改 key 必须同步两种语言字典。过渡期说明：restore-theme 的旧主题页面当前使用旧主题 i18n（由站点配置 zh_CN 决定），运行时 `en` 切换在 S2 重写时恢复。
 - **设计**：颜色、圆角、字体使用 `src/styles/global.css` 中的语义令牌（`bg-canvas`、`text-ink`、`bg-primary` 等），不写死颜色；不改系统字体栈；支持 `prefers-reduced-motion`；保持键盘可达与语义化 HTML。改令牌时同步 `DESIGN.md`。
 - **运行与安全**：生产仅监听 `127.0.0.1`；不记录/输出 Cookie、令牌、密码与请求体原文；错误页不输出堆栈、内部地址与配置；`.env` 不入库，不把密钥写进仓库或日志。
 - **CI 只校验不部署**：`install --frozen-lockfile` → `check` → `test` → `build`；发布是手工步骤。不新增部署 workflow。
@@ -34,6 +35,7 @@ pnpm.cmd start
 pnpm.cmd content:sync      # himi-content → src/generated/content + public（dev/check/test/build/start 前自动执行）
 pnpm.cmd content:validate  # 只校验内容源，不写盘
 pnpm.cmd content:check     # 比对物化产物与内容源，不写盘
+pnpm.cmd theme:sync        # 过渡期：旧主题物化与站点覆盖合并（dev/check/test/build 前自动执行）
 ```
 
 ## 文档与变更纪律

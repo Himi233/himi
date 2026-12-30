@@ -2,7 +2,7 @@
 
 Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容由 `himi-content` 经同步脚本物化后进入构建（不手改物化产物）。
 
-> **状态（2026-12-31）**：基础设施阶段第 2 部分（骨架，已复核）、第 3 部分（内容/资产迁移）、第 3B 部分（公开内容页迁移）与第 4 部分（部署验收）已完成。已上线：线上 `current` → release `20261231015424`，Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出（详见 `../himi-deploy/docs/` 与 artifacts 记录）。已实现首页、文章（空态）、工具、关于四个公开内容页（模块 `home` / `articles` / `tools` / `about`），主导航为 首页 / 文章 / 工具 / 关于；`/tools/` → `/projects/`、`/skills/` → `/about/#skills` 为 Astro 路由 301。文章主数据源为 `himi-api`，接口未建前只呈空态（不造假数据）。账号/认证/管理端等业务模块随后进行。
+> **状态（2026-12-31，restore-theme 分支，待合并/部署）**：基础设施第 2/3/3B/4 部分已完成（线上 `current` 为 release `20261231015424`：Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出）。本分支为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
 
 ## 环境
 
@@ -24,6 +24,7 @@ pnpm.cmd check        # astro check + biome check
 pnpm.cmd test         # Vitest
 pnpm.cmd build        # 产出 dist/client（静态资源）+ dist/server（Node 入口）
 pnpm.cmd start        # node --env-file-if-exists=.env ./dist/server/entry.mjs
+pnpm.cmd theme:sync   # 过渡期：旧主题数据/文本/图片物化与站点覆盖合并（dev/check/test/build 前自动执行）
 pnpm.cmd lint         # biome check
 pnpm.cmd format       # biome format --write .
 ```
@@ -32,16 +33,16 @@ pnpm.cmd format       # biome format --write .
 - 生产环境强制 `HOST=127.0.0.1`（只监听回环，由 OpenResty 反代）；默认 `PORT=4321`。
 - 不要直接访问线上接口；本地验证优先用回环地址。
 
-## 已实现路由（第 3B 部分）
+## 已实现路由（restore-theme 过渡态）
 
 | 路由 | 现状 |
 | --- | --- |
 | `/` | 首页：Banner（内容仓 `site.yaml` 的 `banner.images` 与 `homeText`）、站长简介与链接、最新文章区（当前空态） |
 | `/archive/` | 文章列表（主导航“文章”；当前空态，文章来自 `himi-api`，模块 7 接入） |
-| `/projects/` | 工具（显示名“工具”，读取内容仓 `projects` 配置与数据，分类筛选在浏览器端完成；`/projects/` 为唯一主入口） |
-| `/tools/` | 301 → `/projects/` |
+| `/tools/` | 工具页（读取内容仓 `projects` 配置与数据，分类筛选在浏览器端完成；唯一主入口，200） |
+| `/projects/` | 不提供（404；不保留旧链接） |
 | `/about/` | 关于页：渲染 `content/spec/about.md` + 技能数据（`#skills` 锚点） |
-| `/skills/` | 301 → `/about/#skills`（不单独保留技能页） |
+| `/skills/` | 不提供（404；技能清单固定在 `/about/#skills`） |
 | `/healthz` | Node 健康检查 JSON |
 | `/posts/<slug>/`、`/login`、`/register`、`/me`、`/admin/` | 尚未实现（业务开发阶段，模块 7 / 2 / 11 / 13） |
 
@@ -60,6 +61,13 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 - 数据：`data/*.ts` 在同步时按 Node 26 原生类型剥离加载并转为 JSON 校验落盘（`skills` / `projects` / `music` / `timeline` / `anime` / `compass` / `devices` / `friends` / `games`）；旧 `himi-web` 的 `@/types/*` 类型导入在同步时被剥离，不进入本仓。
 - 映射：`content/**/*.md` → `documents.json`；`content/` 其他文件 → `public/content/`；`assets/**` → `public/assets/**`；`public/**` 原样进入 `public/**`；`config/*` 与 `data/*` → `src/generated/content/{config,data}/*.json`；生成 `manifest.json`（源摘要、计数、文件清单）。
 - CI 公共仓库无法拉取私有内容仓，故 CI 与单测使用 `tests/fixtures/content/` 最小夹具（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 的校验 workflow 调用本仓可复用 `content-validate.yml`，发布构建在本机/发布环境用真实 `himi-content` 执行。详见 [docs/architecture.md](docs/architecture.md) §5。
+
+## 主题同步（过渡期 restore-theme）
+
+- 为最大程度保留旧站外观，本分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/i18n`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils` 及旧 `src/styles/*`），并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。
+- `scripts/theme/sync.mjs` 在 `dev`/`build`/`check`/`test` 前物化旧主题依赖的内容：`src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`（这些目录/文件不手改；`src/assets/fonts/` 入仓）。
+- 新分层代码（`modules/*`、`shared/*`、`crosscutting/*`）仍保留，待 S2 将主题重写进新分层后替换；旧主题目录为过渡态。
+- 已知限制：旧主题 i18n 由站点配置（当前 zh_CN）决定，运行时 `en` 切换尚未恢复；恢复的旧主题源码的许可与第三方声明需随重写补齐。
 
 ## 环境变量
 
@@ -92,7 +100,7 @@ tests/unit/                 Vitest 单元测试
 docs/                       架构与开发文档
 ```
 
-依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
+说明：`src/components`、`src/config`、`src/constants`、`src/i18n`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils` 与部分 `src/styles/*`、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
 
 ## 文档
 
@@ -102,3 +110,5 @@ docs/                       架构与开发文档
 ## 许可
 
 [MIT](LICENSE) © 2026 Himi233
+
+> 注：`restore-theme` 过渡态恢复了来自 `himi-web`（LyraVoid/Shirone，MIT）的旧主题源码，其上游版权与第三方声明需随重写/开源前补齐（见 `../himi-web/LICENSE`、`NOTICE.md`、`THIRD_PARTY_NOTICES.md`）。

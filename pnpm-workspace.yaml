@@ -1,4 +1,30 @@
+# pnpm 11 设置：主题旧安全 pin（来自 himi-web）与本仓的发布年龄例外合并。
+overrides:
+  fast-xml-parser: 5.12.1
+  "stylus>glob": 14.0.6
+  katex: 0.19.1
+  postcss-selector-parser@6: 6.1.6
+  serialize-javascript: 7.1.4
+  "@astrojs/vite-plugin-astro": 0.1.6
+
+packages:
+  - "."
+
+minimumReleaseAge: 1440
+
 minimumReleaseAgeExclude:
   - '@astrojs/runtime@0.1.7'
   - astro@7.5.5
   - svelte@5.63.1
+
+# 旧主题原生依赖的构建脚本批准（pnpm 11 与 <=10 两个键名都保留）。
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true
+  sharp: true
+  swup: true
+onlyBuiltDependencies:
+  - "@parcel/watcher"
+  - esbuild
+  - sharp
+  - swup
