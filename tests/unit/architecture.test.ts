@@ -78,4 +78,14 @@ describe("architecture boundaries (skeleton-level)", () => {
       }
     }
   });
+
+  it("restricts third-party request libraries to shared/infrastructure/http", () => {
+    const requestLibraries = new Set(["ky"]);
+    for (const file of files) {
+      if (file.relativePath.startsWith("shared/infrastructure/http/")) continue;
+      for (const specifier of file.imports) {
+        expect(requestLibraries.has(specifier), `${file.relativePath} -> ${specifier}`).toBe(false);
+      }
+    }
+  });
 });

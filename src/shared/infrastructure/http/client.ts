@@ -1,3 +1,4 @@
+import ky, { HTTPError } from "ky";
 import { AppError } from "@/crosscutting/error";
 import type { ProblemDetails } from "@/shared/contracts";
 
@@ -58,9 +59,14 @@ export interface HttpClientConfig {
   mockHandlers?: Record<string, MockHandler>;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** 仅幂等方法（GET/HEAD）失败时的重试次数；默认 2（由 ky 执行，POST/PUT/PATCH/DELETE 不重试）。 */
+  retryLimit?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_RETRY_LIMIT = 2;
+const RETRYABLE_METHODS = ["get", "head"] as const;
+const RETRYABLE_STATUS_CODES = [408, 429, 500, 502, 503, 504];
 
 function isProblemDetails(value: unknown): value is ProblemDetails {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -86,14 +92,27 @@ function isAbortLike(error: unknown): boolean {
 
 /**
  * 统一的 himi-api HTTP 客户端骨架（ARCH-04 / DEV-06）。
+ * - 基于 ky（fetch 封装）；仅 shared/infrastructure/http 可直接 import ky，业务模块经 domain 端口 + infrastructure 适配器调用；
  * - 仅基础设施层调用；
  * - 把非 2xx 响应映射为 ApiError（保留 ProblemDetails）；网络错误/超时/非法 JSON 分别归类；
+ * - 仅对 GET/HEAD 启用重试（默认 2 次；408/429/500/502/503/504 与网络错误；超时不重试）；
  * - 不记录请求头/请求体/响应体，避免凭据与个人数据进入日志。
  */
 export function createHttpClient(config: HttpClientConfig): HttpClient {
   const apiBaseUrl = config.apiBaseUrl.replace(/\/+$/, "");
   const fetchImpl = config.fetchImpl ?? fetch;
   const defaultTimeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const client = ky.create({
+    fetch: (request, init) => fetchImpl(request, init),
+    throwHttpErrors: true,
+    timeout: defaultTimeoutMs,
+    totalTimeout: false,
+    retry: {
+      limit: config.retryLimit ?? DEFAULT_RETRY_LIMIT,
+      methods: RETRYABLE_METHODS,
+      statusCodes: RETRYABLE_STATUS_CODES,
+    },
+  });
 
   async function request<T>(path: string, options: HttpRequestOptions = {}): Promise<T> {
     const method: HttpMethod = options.method ?? "GET";
@@ -116,52 +135,57 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       return mocked as T;
     }
 
-    let body: string | undefined;
-    if (options.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-      body = JSON.stringify(options.body);
-    }
-
     const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
     const url = buildUrl(apiBaseUrl, normalizedPath, options.query);
 
     let response: Response;
+    let data: unknown;
+    let prefilledData = false;
     try {
-      response = await fetchImpl(url, {
+      response = await client(url.toString(), {
         method,
         headers,
-        ...(body === undefined ? {} : { body }),
-        signal: AbortSignal.timeout(timeoutMs),
+        ...(options.body === undefined ? {} : { json: options.body }),
+        timeout: timeoutMs,
       });
     } catch (error) {
-      if (isAbortLike(error)) {
+      if (error instanceof HTTPError) {
+        response = error.response;
+        data = error.data;
+        prefilledData = true;
+      } else if (isAbortLike(error)) {
         throw new ApiError(`Request to ${normalizedPath} timed out after ${timeoutMs}ms`, {
           kind: "timeout",
           status: 504,
           cause: error,
         });
+      } else {
+        throw new ApiError(`Network error requesting ${normalizedPath}`, {
+          kind: "network",
+          status: 502,
+          cause: error,
+        });
       }
-      throw new ApiError(`Network error requesting ${normalizedPath}`, { kind: "network", status: 502, cause: error });
     }
 
     if (response.status === 204) {
       return undefined as T;
     }
 
-    const contentType = response.headers.get("content-type") ?? "";
-    const isJson = contentType.includes("application/json") || contentType.includes("+json");
-    let data: unknown;
-
-    if (isJson) {
-      try {
-        data = await response.json();
-      } catch (error) {
-        if (response.ok) {
-          throw new ApiError(`Invalid JSON response from ${normalizedPath}`, {
-            kind: "parse",
-            status: 502,
-            cause: error,
-          });
+    if (!prefilledData) {
+      const contentType = response.headers.get("content-type") ?? "";
+      const isJson = contentType.includes("application/json") || contentType.includes("+json");
+      if (isJson) {
+        try {
+          data = await response.json();
+        } catch (error) {
+          if (response.ok) {
+            throw new ApiError(`Invalid JSON response from ${normalizedPath}`, {
+              kind: "parse",
+              status: 502,
+              cause: error,
+            });
+          }
         }
       }
     }

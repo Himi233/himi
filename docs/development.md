@@ -50,6 +50,7 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 - `src/pages` 只做薄壳；页面内容放模块 `application/components`（Svelte 岛）或页面片段；
 - 只有基础设施层发外部 HTTP；浏览器只与本站同源交互；
+- 模块出站端口定义在 `domain`，`application` 通过注入的端口调用，`infrastructure` 用共享 `HttpClient`（ky）实现；业务层不得直接 `import "ky"` 或调用 `fetch`；
 - 跨模块经 `shared/contracts` 或模块 `index.ts`；
 - 不手改 `dist/`、`.astro/`。
 
@@ -61,8 +62,8 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## 测试
 
-- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（成功/ProblemDetails/网络/超时/204/非法 JSON/mock）与架构边界静态检查（`architecture.test.ts`）。
-- 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`，禁止访问真实网络。
+- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）与架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）。
+- 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
 - Playwright 暂未安装；在需要浏览器交互的业务模块按需接入。
 
 ## 新增模块（速查）

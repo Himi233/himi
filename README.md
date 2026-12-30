@@ -1,6 +1,6 @@
 # himi
 
-Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容来自 `himi-content`（第 3 部分接入）。
+Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容来自 `himi-content`（第 3 部分接入）。
 
 > **状态（2026-12-31）**：基础设施阶段第 2 部分已完成——新仓与骨架已建立（全站 SSR 基线、组合根、中间件、HTTP 客户端骨架、i18n `zh-CN`/`en`、Vitest、CI）。业务页面与业务模块尚未开发；内容同步（第 3 部分）与前端服务器部署验收（第 4 部分）随后进行。
 
@@ -51,7 +51,7 @@ src/
   host/                     组合根（配置与运行时服务装配）
   modules/system/           骨架期占位模块（首页占位数据、/healthz）
   shared/ui/                跨模块通用 UI（BaseLayout）
-  shared/infrastructure/    共享基础设施（HTTP 客户端骨架）
+  shared/infrastructure/    共享基础设施（基于 ky 的 HTTP 客户端，唯一允许 import ky 的目录）
   shared/contracts/         共享契约（ProblemDetails、分页、健康检查响应）
   crosscutting/             config / i18n / logger / error / guards / http headers
   styles/global.css         Tailwind 4 + 设计令牌
