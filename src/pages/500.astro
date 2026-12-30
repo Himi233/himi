@@ -1,0 +1,25 @@
+---
+import { CACHE_CONTROL } from "@/crosscutting/http/headers";
+import { translator } from "@/crosscutting/i18n";
+import BaseLayout from "@/shared/ui/layouts/BaseLayout.astro";
+
+const { locale } = Astro.locals;
+const t = translator(locale);
+
+Astro.response.status = 500;
+Astro.response.headers.set("Cache-Control", CACHE_CONTROL.noStore);
+---
+
+<BaseLayout title={`${t("serverError.title")} · ${t("site.title")}`} locale={locale} noindex>
+  <main id="main-content" class="mx-auto flex w-full max-w-xl flex-col gap-4 px-6 py-20">
+    <p class="text-6xl font-semibold tracking-tight text-primary">500</p>
+    <h1 class="text-2xl font-semibold">{t("serverError.title")}</h1>
+    <p class="text-muted">{t("serverError.description")}</p>
+    <a
+      href="/"
+      class="mt-2 w-fit rounded-md bg-primary px-4 py-2 font-medium text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      {t("notFound.backHome")}
+    </a>
+  </main>
+</BaseLayout>

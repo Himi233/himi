@@ -1,0 +1,38 @@
+# AGENTS.md
+
+本文件约束在 `himi` 仓库内的开发与维护行为。更细的说明见 `docs/architecture.md` 与 `docs/development.md`。
+
+## 事实基线
+
+- 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
+- 本仓是独立新前端（无上游模板）。业务模块开发在基础设施验收通过后开始；当前只有骨架期 `system` 占位模块。
+
+## 不可违反的架构约束（PRD ARCH）
+
+- **全站 SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面请求时由 Node 渲染，不使用构建期页面预渲染。构建产物为 `dist/client/` 与 `dist/server/`。
+- **Node BFF**：浏览器只与本站同源交互；登录态读写经 Node 转发并由 Node 透传 `Set-Cookie`。只有基础设施层（`shared/infrastructure`、`modules/*/infrastructure`）可以发起外部 HTTP 请求。
+- **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
+- **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
+- **i18n**：首版只启用 `zh-CN` 与 `en`；所有界面文案走 key 与字典，不散落硬编码；新增/修改 key 必须同步两种语言字典。
+- **设计**：颜色、圆角、字体使用 `src/styles/global.css` 中的语义令牌（`bg-canvas`、`text-ink`、`bg-primary` 等），不写死颜色；不改系统字体栈；支持 `prefers-reduced-motion`；保持键盘可达与语义化 HTML。改令牌时同步 `DESIGN.md`。
+- **运行与安全**：生产仅监听 `127.0.0.1`；不记录/输出 Cookie、令牌、密码与请求体原文；错误页不输出堆栈、内部地址与配置；`.env` 不入库，不把密钥写进仓库或日志。
+- **CI 只校验不部署**：`install --frozen-lockfile` → `check` → `test` → `build`；发布是手工步骤。不新增部署 workflow。
+
+## 命令（Windows PowerShell 下用 `pnpm.cmd`）
+
+```powershell
+$env:Path = 'C:\Program Files\nodejs;' + $env:Path
+pnpm.cmd install
+pnpm.cmd dev        # http://127.0.0.1:4321
+pnpm.cmd check      # astro check + biome check
+pnpm.cmd test       # Vitest
+pnpm.cmd build
+pnpm.cmd start
+```
+
+## 文档与变更纪律
+
+- 改接口先改《Himi接口契约.md》，再同步 `src/shared/contracts`、模块 adapter 与 `himi-api`，并构建验证。
+- 改架构/目录/配置/流程时同步 `docs/architecture.md`、`docs/development.md` 与 README，避免文档与代码漂移。
+- 不删/弱化已有测试；新增纯逻辑应有 Vitest 测试。不手改 `dist/`、`.astro/` 生成物；不提交 `.env`、日志与临时产物。
+- 不直接运行可能改动线上服务器的命令；部署按 `../himi-deploy` 文档单独执行。
