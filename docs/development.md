@@ -23,7 +23,10 @@ pnpm.cmd install
 | `pnpm.cmd build` | 全站 SSR 构建：`dist/client` + `dist/server`（先同步内容） |
 | `pnpm.cmd start` | 以 `.env`（若存在）启动 `dist/server/entry.mjs`（先同步内容） |
 | `pnpm.cmd content:sync` / `content:validate` / `content:check` | 手动同步 / 只校验 / 比对物化产物与内容源（后两者不写盘） |
+| `pnpm.cmd theme:sync` | 过渡期：旧主题数据/文本/图片物化与站点覆盖合并 |
 | `pnpm.cmd lint` / `format` | Biome 检查 / 格式化 |
+
+> `dev`/`check`/`test`/`build`/`start` 前依次自动执行 `content:sync` 与 `theme:sync`；手工执行对应命令时按需单独运行。
 
 ## 本地跑起生产构建
 
@@ -55,14 +58,15 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 - CI 用夹具 `tests/fixtures/content`（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验；发布构建需使用真实 `himi-content`。
 - 映射、校验规则、manifest 与 favicon 缺口说明见 `docs/architecture.md` §5.1。
 
-## 公共内容页（第 3B 部分）
+## 主题同步与公共内容页（restore-theme 过渡态）
 
-- 路由：`src/pages/{index,archive,projects,about}.astro` 是薄壳，分别调用 `modules/{home,articles,tools,about}/application`；`tools.astro` 与 `skills.astro` 是 301 重定向壳（结果含前导斜杠）。
-- 数据来源：页面只通过 `@/crosscutting/content` 访问 `himi-content` 物化后的配置/数据/文档；`about` 的 Markdown 用 `renderDocumentMarkdown()`（`markdown-it` 15.0.1，服务端渲染、禁原始 HTML、相对图片改写、外链 `noopener noreferrer`）。
-- 展示约定：`shared/ui/layouts/SiteLayout.astro` 提供主导航（首页/文章/工具/关于，`activeNav` 高亮）、主题切换（`data-theme` + localStorage `himi-theme`）与页脚；`shared/ui/atoms/Icon.astro` 为内联 SVG 图标（无外部请求，缺失图标回退为字母缩写）；视觉遵循 `DESIGN.md` 与 `src/styles/global.css` 令牌。
-- 文章当前阶段只呈空态（`himi-api` 文章接口未建；见 PRD DATA-06/DATA-07）；文章真实数据在模块 7 接入。
-- 工具页为只读展示 + 浏览器端分类筛选；关于页渲染 `spec/about.md` + 技能清单 `#skills`。
-- 新增/调整公开页面时同步更新 `docs/legacy-routes.md`、`README.md` 路由表与本文件；新文案必须同时补 `zh-CN`/`en` 字典。
+- **旧主题恢复**：`restore-theme` 分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/i18n`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils`、旧样式等）并接管 `src/pages/{index,archive,tools,about}.astro` 的渲染（旧主题外壳、音乐栏、Swup、主题切换随之恢复）。这些目录为过渡态，S2 重写进新分层后删除；Biome 已排除旧主题目录。
+- **theme:sync**：`scripts/theme/sync.mjs` 物化 `src/content/`、`src/data/`、`src/user/user-config.ts`、`src/assets/images/`、`src/config/FooterConfig.html`（不手改）；`src/assets/fonts/`（如 Yozai-Medium.ttf）入仓。站点/配置覆盖经 `src/user/user-config.ts` 合并旧主题 `src/config/*` 默认值与 himi-content 白名单配置。
+- **路由**：`/`（首页）、`/archive/`（文章空态）、`/tools/`（工具页唯一主入口）、`/about/`（关于 + `#skills` 锚点）、`/healthz`；`/projects/` 与 `/skills/` 不设路由（404，无重定向；用户 2026-12-31 选方案 1）。`src/pages/tools.astro` 为工具页（旧主题 `ProjectSection`），`src/pages/projects.astro`、`skills.astro` 已删除；新分层模块 `home/articles/tools/about` 保留，待 S2 重写接回。
+- **数据来源**：旧主题页面经 `src/utils/feature-data` 等旧主题工具读取 `theme:sync` 生成的 `src/data`/`src/content`；`himi-content` 仍是唯一内容源（`content:sync`）。文章在 `himi-api` 接口未建前只呈空态（PRD DATA-06/DATA-07；文章真实数据在模块 7 接入）。
+- **i18n 限制**：旧主题 i18n 由站点配置 `zh_CN` 决定，运行时 `en` 切换尚未恢复（S2 重写 i18n 时按新架构 `crosscutting/i18n` + `Accept-Language` 恢复）；新分层代码/测试仍使用 `src/crosscutting/i18n` 双语字典。
+- **测试夹具**：`tests/fixtures/content/` 含 `content/spec/about-illustration.webp`，因此内容管线夹具的 `publicFiles` 期望为 1 个文件（`content/spec/about-illustration.webp`）。
+- 新增/调整公开页面时同步更新 `docs/legacy-routes.md`、`README.md` 路由表与本文件；新分层文案必须同时补 `zh-CN`/`en` 字典。
 
 ## 分层与目录
 
@@ -76,16 +80,15 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## i18n
 
-- 文案 key 在 `src/crosscutting/i18n/index.ts` 中由 `zh-CN` 字典推导类型；`en` 必须覆盖同一组 key（`satisfies` 在类型检查时约束）。
-- 新增 key 时同时改 `src/crosscutting/i18n/dictionaries/zh-CN.ts` 与 `en.ts`，并使用 `translate(locale, key)` / `translator(locale)`。
-- 当前语言由 middleware 从 `Accept-Language` 解析（`zh*` → `zh-CN`，`en*` → `en`，缺省 `zh-CN`），放入 `Astro.locals.locale`。
+- 新分层：文案 key 在 `src/crosscutting/i18n/index.ts` 中由 `zh-CN` 字典推导类型；`en` 必须覆盖同一组 key（`satisfies` 在类型检查时约束）；新增 key 同时改 `src/crosscutting/i18n/dictionaries/zh-CN.ts` 与 `en.ts`，使用 `translate(locale, key)` / `translator(locale)`；语言由 middleware 从 `Accept-Language` 解析并放入 `Astro.locals.locale`。
+- 过渡态（restore-theme）：旧主题页面使用 `src/i18n/`（旧主题字典，当前按 `siteConfig.lang = zh_CN` 渲染）；运行时 `Accept-Language: en` 尚未切换旧主题界面，S2 重写时统一到新 `crosscutting/i18n`。
 
 ## 测试
 
 - `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
-- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 52 项测试。
+- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 52 项测试（含内容管线夹具 `about-illustration.webp` 与工具页文案/路由变更适配）。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
-- Playwright 暂未安装；在需要浏览器交互的业务模块按需接入。
+- Playwright 未加入项目依赖；本地外观验收使用缓存中的 playwright-core + Edge headless（截图见 artifacts `20261231-Himi样式还原/screenshots`）。
 
 ## 新增模块（速查）
 
