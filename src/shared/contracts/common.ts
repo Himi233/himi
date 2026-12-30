@@ -14,9 +14,9 @@ export interface ProblemDetails {
   readonly errors?: Readonly<Record<string, readonly string[]>>;
 }
 
-/** 分页响应公共结构（契约 1.2：from 从 1 开始，默认 pageSize 20，最大 100）。 */
-export interface Pagination {
-  readonly items: readonly unknown[];
+/** 分页响应公共结构（契约 1.2：from 从 1 开始，默认 pageSize 20，最大 100）；`T` 为条目类型。 */
+export interface Pagination<T = unknown> {
+  readonly items: readonly T[];
   readonly page: number;
   readonly pageSize: number;
   readonly total: number;

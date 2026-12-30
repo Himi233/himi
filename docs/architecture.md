@@ -23,7 +23,7 @@ src/
   shared/
     ui/                     跨模块通用 UI（BaseLayout）
     infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
-    contracts/              共享契约（ProblemDetails、分页、已确认 API 路径）
+    contracts/              共享契约（跨上下文接口签名与类型、ProblemDetails、泛型分页、已确认 API 路径；规则见该目录 README）
   crosscutting/             横切能力：config、i18n、logger、error、guards、http 基础头
   styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
@@ -45,8 +45,18 @@ host（组合根）可依赖各模块装配出口
 - 只有基础设施层可以发起外部 HTTP 请求（`shared/infrastructure/http` 或模块 `infrastructure`）。
 - **端口与适配器**：每个模块的出站能力由 `domain/ports.ts`（或领域服务接口）定义端口（例如 `AuthGateway`），`application` 用例依赖注入的端口（由组合根装配），`modules/<name>/infrastructure` 用共享 `HttpClient`（内部为 ky）实现端口，负责 API DTO ↔ 领域模型与错误映射；业务模块/application/组件不得直接 `import "ky"` 或调用 `fetch`。
 - 模块组件不得直连 HTTP 或读取服务端状态；浏览器交互经页面动作/路由处理器调用应用服务。
-- 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。
-- 当前由 `tests/unit/architecture.test.ts` 做骨架级静态检查（domain 不引基础设施、模块组件不引 HTTP、shared/ui 不引基础设施/host/modules），其余由评审保证并随模块增加补充规则。
+- 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。`pages` 只可调用 `modules/<name>/application/...` 或模块公开出口；`modules/<name>/infrastructure` 仅限本模块 infrastructure、本模块 `index.ts` 与 `host` 组合根引用。
+- **类型落位**（与 `src/shared/contracts/README.md` 一致）：
+
+  | 类型类别 | 落位 |
+  | --- | --- |
+  | 跨上下文共享接口签名、请求/响应 DTO、共享枚举/ID/错误码 | `src/shared/contracts/<context>.ts`（接口与类型同处，经 `index.ts` 导出） |
+  | 模块自己的实体、值对象、出站端口接口及其参数/返回的领域类型 | `modules/<name>/domain/`（默认不对外） |
+  | 与 `himi-api` 对应的 wire DTO | `modules/<name>/infrastructure/`（多模块共用的响应才提升到 contracts）；adapter 做 DTO ↔ domain 映射，页面只接触 domain/契约类型 |
+  | 页面数据、ViewModel、用例编排内部类型 | `modules/<name>/application/`（不进 contracts） |
+
+  `contracts` 只含编译期类型与常量字面量，不依赖 `host`/`modules`/`infrastructure`/`crosscutting`（文件自包含）；运行时参数校验由 `domain`/`application` 纯函数承担。跨上下文共享的查询/服务接口在契约中定义签名，由对应模块的 `infrastructure` 实现、由 `host` 装配。
+- 骨架级静态检查由 `tests/unit/architecture.test.ts` 断言：domain 不引基础设施、模块组件不引 HTTP、`shared/ui` 不引基础设施/host/modules、`ky` 只在共享 HTTP 客户端、**contracts 自包含**、**跨模块只能经 contracts 或模块公开出口**、**模块 infrastructure 私有（仅本模块 infrastructure、本模块 index 与 host 可引）**；类型层契约由 `tests/unit/contracts.test.ts` 覆盖（`Pagination<T>` 泛型等）。
 
 ## 4. 一次请求的生命周期
 
@@ -105,7 +115,7 @@ host（组合根）可依赖各模块装配出口
 ## 9. 扩展指南：新增业务模块
 
 1. **契约先行**：在 `../Himi接口契约.md` 对应资源章节写接口（方法、路径、字段、错误、权限），评审。
-2. 在 `src/shared/contracts/` 增加请求/响应类型（或在模块内定义仅内部使用的类型）。
+2. 在 `src/shared/contracts/` 增加跨上下文接口签名与请求/响应 DTO 类型（接口与类型同处，经 `index.ts` 导出；仅模块内部使用的领域类型放 `domain/`、wire DTO 放 `infrastructure/`、ViewModel 放 `application/`，不塞进契约）。
 3. 新建 `src/modules/<name>/`：
    - `domain/`：类型、纯校验函数（浏览器与 Node 共用）、状态规则；
    - `infrastructure/`：`adapter` 使用 `services.http` 调 `himi-api`（只有这一层发请求），`services` 实现 `domain` 抽象；
@@ -139,3 +149,4 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | `trailingSlash` 使用默认 `ignore`（未强制） | 骨架期 `healthz` 与页面路由行为待业务路由定稿后再统一规范 |
 | 2026-12-31 | 出站 HTTP 统一使用 **ky 2.3.0**，封装在 `shared/infrastructure/http/client.ts`；仅 `GET/HEAD` 自动重试 | 经对比选型（无额外依赖、原生 fetch 兼容、内置超时/重试/JSON）；由架构测试限制 ky 只允许出现在共享 HTTP 客户端 |
 | 2026-12-31 | 模块出站端口接口定义在 `domain`，`application` 依赖端口，`infrastructure` 实现端口 | 遵循 ARCH-06 依赖方向；application 可用 fake 端口单测，infrastructure 可替换 |
+| 2026-12-31 | 类型落位：跨上下文接口签名与共享 DTO 放 `shared/contracts`（自包含），领域类型/端口类型留 `domain`，wire DTO 留 `infrastructure`，页面数据/ViewModel 留 `application`；`Pagination<T>` 泛型化；架构测试扩展锁定跨模块边界 | 避免隐式跨上下文依赖与 `unknown` 强转；规则可被静态验证 |

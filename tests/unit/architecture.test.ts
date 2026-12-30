@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, posix, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC_ROOT = join(process.cwd(), "src");
@@ -27,6 +27,26 @@ function importsOf(file: string): string[] {
     if (specifier !== undefined) specifiers.push(specifier);
   }
   return specifiers;
+}
+
+/** 把 `@/...` 与相对导入解析成相对 `src/` 的源码路径；外部包返回 undefined。 */
+function toSourcePath(fromRelativePath: string, specifier: string): string | undefined {
+  let target: string;
+  if (specifier.startsWith("@/")) {
+    target = specifier.slice(2);
+  } else if (specifier.startsWith(".")) {
+    target = posix.join(posix.dirname(fromRelativePath), specifier);
+  } else {
+    return undefined;
+  }
+  target = posix.normalize(target).replace(/\.(ts|tsx|js|jsx|mjs|svelte|astro)$/, "");
+  if (target.endsWith("/index")) target = target.slice(0, -"/index".length);
+  return target;
+}
+
+function moduleNameOf(path: string): string | undefined {
+  const match = /^modules\/([^/]+)(?:\/|$)/.exec(path);
+  return match?.[1];
 }
 
 const files = walk(SRC_ROOT).map((full) => ({
@@ -85,6 +105,49 @@ describe("architecture boundaries (skeleton-level)", () => {
       if (file.relativePath.startsWith("shared/infrastructure/http/")) continue;
       for (const specifier of file.imports) {
         expect(requestLibraries.has(specifier), `${file.relativePath} -> ${specifier}`).toBe(false);
+      }
+    }
+  });
+
+  it("keeps shared contracts self-contained", () => {
+    const contractFiles = files.filter((file) => file.relativePath.startsWith("shared/contracts/"));
+    for (const file of contractFiles) {
+      for (const specifier of file.imports) {
+        const target = toSourcePath(file.relativePath, specifier);
+        expect(target?.startsWith("shared/contracts/") ?? false, `${file.relativePath} -> ${specifier}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps cross-module imports behind shared contracts or a module public entry", () => {
+    for (const file of files) {
+      const ownModule = moduleNameOf(file.relativePath);
+      for (const specifier of file.imports) {
+        const target = toSourcePath(file.relativePath, specifier);
+        if (target === undefined || !target.startsWith("modules/")) continue;
+        const targetModule = moduleNameOf(target);
+        if (targetModule === undefined) continue;
+        if (ownModule !== undefined && ownModule === targetModule) continue;
+        const publicEntry = target === `modules/${targetModule}`;
+        const fromPageToApplication =
+          file.relativePath.startsWith("pages/") && target.startsWith(`modules/${targetModule}/application/`);
+        expect(publicEntry || fromPageToApplication, `${file.relativePath} -> ${specifier}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps module infrastructure private to the infrastructure layer, module entry and host", () => {
+    for (const file of files) {
+      for (const specifier of file.imports) {
+        const target = toSourcePath(file.relativePath, specifier);
+        const match = target === undefined ? null : /^modules\/([^/]+)\/infrastructure(?:\/|$)/.exec(target);
+        if (match === null) continue;
+        const targetModule = match[1];
+        const allowed =
+          file.relativePath.startsWith(`modules/${targetModule}/infrastructure/`) ||
+          file.relativePath === `modules/${targetModule}/index.ts` ||
+          file.relativePath.startsWith("host/");
+        expect(allowed, `${file.relativePath} -> ${specifier}`).toBe(true);
       }
     }
   });
