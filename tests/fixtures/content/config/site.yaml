@@ -12,6 +12,9 @@ favicon:
     sizes: any
     type: image/x-icon
 banner:
+  images:
+    desktop: assets/images/banner/desktop/1.webp
+    mobile: assets/images/banner/mobile/1.webp
   homeText:
     title: Himi
     subtitle:

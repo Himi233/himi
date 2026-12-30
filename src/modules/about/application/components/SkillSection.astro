@@ -1,0 +1,52 @@
+---
+import Icon from "@/shared/ui/atoms/Icon.astro";
+import type { AboutSkillsData } from "../service";
+
+interface Props {
+  skills: AboutSkillsData;
+}
+
+const { skills } = Astro.props;
+---
+
+<section id="skills" class="scroll-mt-24 flex flex-col gap-5" aria-labelledby="skills-title">
+  <header class="flex flex-col gap-1">
+    <h2 id="skills-title" class="text-2xl font-semibold tracking-tight">{skills.title}</h2>
+    <p class="text-sm text-muted">{skills.description}</p>
+  </header>
+
+  {
+    skills.groups.length === 0 ? (
+      <p class="rounded-card border border-dashed border-line bg-surface/60 px-6 py-8 text-center text-sm text-muted">
+        {skills.emptyLabel}
+      </p>
+    ) : (
+      skills.groups.map((group) => (
+        <div class="flex flex-col gap-3">
+          <h3 class="flex items-center gap-2 text-lg font-medium">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-primary">
+              <Icon name={group.icon} class="h-4 w-4" />
+            </span>
+            {group.label}
+            <span class="text-xs font-normal text-muted">{group.items.length}</span>
+          </h3>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {group.items.map((item) => (
+              <li class="rounded-xl border border-line bg-surface p-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-medium">{item.name}</span>
+                  {item.levelLabel !== undefined && (
+                    <span class="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-primary">
+                      {item.levelLabel}
+                    </span>
+                  )}
+                </div>
+                <p class="mt-1 text-sm leading-6 text-muted">{item.description}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    )
+  }
+</section>

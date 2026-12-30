@@ -1,0 +1,18 @@
+---
+import type { AboutPageData } from "../service";
+import SkillSection from "../components/SkillSection.astro";
+
+interface Props {
+  data: AboutPageData;
+}
+
+const { data } = Astro.props;
+---
+
+<div class="flex flex-col gap-8">
+  <header class="flex flex-col gap-2">
+    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.title}</h1>
+  </header>
+  <article class="prose-himi rounded-card border border-line bg-surface p-6 sm:p-8" set:html={data.html} />
+  <SkillSection skills={data.skills} />
+</div>

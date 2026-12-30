@@ -55,6 +55,15 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 - CI 用夹具 `tests/fixtures/content`（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验；发布构建需使用真实 `himi-content`。
 - 映射、校验规则、manifest 与 favicon 缺口说明见 `docs/architecture.md` §5.1。
 
+## 公共内容页（第 3B 部分）
+
+- 路由：`src/pages/{index,archive,projects,about}.astro` 是薄壳，分别调用 `modules/{home,articles,tools,about}/application`；`tools.astro` 与 `skills.astro` 是 301 重定向壳（结果含前导斜杠）。
+- 数据来源：页面只通过 `@/crosscutting/content` 访问 `himi-content` 物化后的配置/数据/文档；`about` 的 Markdown 用 `renderDocumentMarkdown()`（`markdown-it` 15.0.1，服务端渲染、禁原始 HTML、相对图片改写、外链 `noopener noreferrer`）。
+- 展示约定：`shared/ui/layouts/SiteLayout.astro` 提供主导航（首页/文章/工具/关于，`activeNav` 高亮）、主题切换（`data-theme` + localStorage `himi-theme`）与页脚；`shared/ui/atoms/Icon.astro` 为内联 SVG 图标（无外部请求，缺失图标回退为字母缩写）；视觉遵循 `DESIGN.md` 与 `src/styles/global.css` 令牌。
+- 文章当前阶段只呈空态（`himi-api` 文章接口未建；见 PRD DATA-06/DATA-07）；文章真实数据在模块 7 接入。
+- 工具页为只读展示 + 浏览器端分类筛选；关于页渲染 `spec/about.md` + 技能清单 `#skills`。
+- 新增/调整公开页面时同步更新 `docs/legacy-routes.md`、`README.md` 路由表与本文件；新文案必须同时补 `zh-CN`/`en` 字典。
+
 ## 分层与目录
 
 见 `docs/architecture.md` §2–§3 与 `src/modules/README.md`。要点：
@@ -74,6 +83,7 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 ## 测试
 
 - `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
+- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 52 项测试。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
 - Playwright 暂未安装；在需要浏览器交互的业务模块按需接入。
 

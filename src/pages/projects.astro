@@ -1,0 +1,21 @@
+---
+import { siteConfig } from "@/crosscutting/content";
+import { CACHE_CONTROL } from "@/crosscutting/http/headers";
+import ToolsPage from "@/modules/tools/application/pages/ToolsPage.astro";
+import { getToolsPageData } from "@/modules/tools/application/service";
+import SiteLayout from "@/shared/ui/layouts/SiteLayout.astro";
+
+const { locale } = Astro.locals;
+const data = getToolsPageData(locale);
+
+Astro.response.headers.set("Cache-Control", CACHE_CONTROL.publicPage);
+---
+
+<SiteLayout
+  title={`${data.title} · ${siteConfig.title}`}
+  description={data.description}
+  locale={locale}
+  activeNav="tools"
+>
+  <ToolsPage data={data} />
+</SiteLayout>

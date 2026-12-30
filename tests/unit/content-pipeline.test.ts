@@ -123,6 +123,31 @@ describe("content pipeline (himi-content -> generated content)", () => {
     );
   });
 
+  it("accepts optional banner images and rejects non-string image paths", async () => {
+    const dir = copyFixture((fixtureDir) => {
+      const file = join(fixtureDir, "config", "site.yaml");
+      const text = readFileSync(file, "utf8").replace(
+        "desktop: assets/images/banner/desktop/1.webp\n    mobile: assets/images/banner/mobile/1.webp\n",
+        "desktop: assets/images/banner/custom.webp\n",
+      );
+      writeFileSync(file, text);
+    });
+    const result = await buildContent(dir);
+    const site = JSON.parse(result.generatedFiles.get("config/site.json") ?? "{}");
+    expect(site.banner.images.desktop).toBe("assets/images/banner/custom.webp");
+    expect(site.banner.images.mobile).toBeUndefined();
+    await expectIssues(
+      copyFixture((fixtureDir) => {
+        const file = join(fixtureDir, "config", "site.yaml");
+        writeFileSync(
+          file,
+          readFileSync(file, "utf8").replace("desktop: assets/images/banner/desktop/1.webp", "desktop: 123"),
+        );
+      }),
+      /site\.banner\.images\.desktop/,
+    );
+  });
+
   it("maps public/, assets/ and content/ non-markdown files to explicit public paths", async () => {
     const dir = copyFixture((fixtureDir) => {
       mkdirSync(join(fixtureDir, "assets", "images"), { recursive: true });

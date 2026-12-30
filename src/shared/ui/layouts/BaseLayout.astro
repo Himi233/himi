@@ -7,10 +7,15 @@ interface Props {
   description?: string;
   locale: Locale;
   noindex?: boolean;
+  /** 站内规范路径（如 `/about/`）；传入时输出 canonical 链接。 */
+  canonicalPath?: string;
+  ogImage?: string;
 }
 
-const { title, description, locale, noindex = false } = Astro.props;
+const { title, description, locale, noindex = false, canonicalPath, ogImage } = Astro.props;
 const skipLabel = translate(locale, "common.skipToContent");
+const canonicalUrl =
+  canonicalPath === undefined ? undefined : new URL(canonicalPath, Astro.site ?? Astro.url.origin).href;
 ---
 
 <!doctype html>
@@ -22,7 +27,21 @@ const skipLabel = translate(locale, "common.skipToContent");
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        try {
+          const theme = localStorage.getItem("himi-theme");
+          if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        } catch {
+          /* 存储不可用时沿用系统偏好 */
+        }
+      })();
+    </script>
   </head>
   <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
     <a

@@ -6,7 +6,7 @@
 
 - 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
 - 内容基线：`himi-content` 是唯一内容源，经 `scripts/content/sync.mjs` 物化；映射、白名单与校验规则见 `docs/architecture.md` §5.1。
-- 本仓是独立新前端（无上游模板）。业务模块开发在基础设施验收通过后开始；当前只有骨架期 `system` 占位模块。
+- 本仓是独立新前端（无上游模板）。业务模块开发在基础设施验收通过后开始；当前已迁移公共内容页（`modules/{home,articles,tools,about}`，主导航 首页/文章/工具/关于，文章接口未建前为空态）与 `system`（`/healthz`）。
 
 ## 不可违反的架构约束（PRD ARCH）
 

@@ -1,22 +1,26 @@
 ---
+import { siteConfig } from "@/crosscutting/content";
 import { CACHE_CONTROL } from "@/crosscutting/http/headers";
-import { getSiteOverview } from "@/modules/system/application/site-overview";
-import BaseLayout from "@/shared/ui/layouts/BaseLayout.astro";
+import ArticleList from "@/modules/articles/application/components/ArticleList.astro";
+import { getArticlesPageData } from "@/modules/articles/application/service";
+import HomePage from "@/modules/home/application/pages/HomePage.astro";
+import { getHomePageData } from "@/modules/home/application/service";
+import SiteLayout from "@/shared/ui/layouts/SiteLayout.astro";
 
 const { locale } = Astro.locals;
-const overview = getSiteOverview(locale);
+const home = getHomePageData(locale);
+const articles = getArticlesPageData(locale);
+const title = `${home.banner.title} · ${home.banner.lines[0] ?? siteConfig.subtitle}`;
 
-Astro.response.headers.set("Cache-Control", CACHE_CONTROL.noStore);
+Astro.response.headers.set("Cache-Control", CACHE_CONTROL.publicPage);
 ---
 
-<BaseLayout title={`${overview.title} · ${overview.subtitle}`} description={overview.description} locale={locale}>
-  <main id="main-content" class="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-16 sm:py-24">
-    <p class="w-fit rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-primary">
-      {overview.badge}
-    </p>
-    <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{overview.title}</h1>
-    <p class="text-lg text-muted">{overview.subtitle}</p>
-    <p class="leading-7">{overview.description}</p>
-    <p class="text-sm leading-6 text-muted">{overview.notice}</p>
-  </main>
-</BaseLayout>
+<SiteLayout title={title} description={siteConfig.subtitle} locale={locale} activeNav="home">
+  <HomePage data={home}>
+    <ArticleList
+      items={articles.items}
+      emptyTitle={articles.emptyTitle}
+      emptyDescription={articles.emptyDescription}
+    />
+  </HomePage>
+</SiteLayout>

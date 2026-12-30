@@ -162,15 +162,22 @@ function validateFavicon(value, errors) {
 
 function validateBanner(value, errors) {
   if (!expectObject(value, "site.banner", errors)) return;
-  checkKeys(value, ["homeText"], "site.banner", errors);
-  if (value.homeText === undefined) return;
-  if (!expectObject(value.homeText, "site.banner.homeText", errors)) return;
-  checkKeys(value.homeText, ["title", "subtitle"], "site.banner.homeText", errors);
-  expectString(value.homeText.title, "site.banner.homeText.title", errors);
-  if (expectArray(value.homeText.subtitle, "site.banner.homeText.subtitle", errors)) {
-    value.homeText.subtitle.forEach((line, index) => {
-      expectString(line, `site.banner.homeText.subtitle[${index}]`, errors);
-    });
+  checkKeys(value, ["homeText", "images"], "site.banner", errors);
+  if (value.homeText !== undefined) {
+    if (!expectObject(value.homeText, "site.banner.homeText", errors)) return;
+    checkKeys(value.homeText, ["title", "subtitle"], "site.banner.homeText", errors);
+    expectString(value.homeText.title, "site.banner.homeText.title", errors);
+    if (expectArray(value.homeText.subtitle, "site.banner.homeText.subtitle", errors)) {
+      value.homeText.subtitle.forEach((line, index) => {
+        expectString(line, `site.banner.homeText.subtitle[${index}]`, errors);
+      });
+    }
+  }
+  if (value.images !== undefined) {
+    if (!expectObject(value.images, "site.banner.images", errors)) return;
+    checkKeys(value.images, ["desktop", "mobile"], "site.banner.images", errors);
+    optionalString(value.images.desktop, "site.banner.images.desktop", errors);
+    optionalString(value.images.mobile, "site.banner.images.mobile", errors);
   }
 }
 

@@ -13,7 +13,14 @@ export interface HomeText {
 }
 
 export interface SiteBanner {
+  /** 首页 Banner 背景图（内容仓相对路径，如 `assets/images/banner/desktop/1.webp`）；可选。 */
+  readonly images?: SiteBannerImages;
   readonly homeText?: HomeText;
+}
+
+export interface SiteBannerImages {
+  readonly desktop?: string;
+  readonly mobile?: string;
 }
 
 export interface SiteConfig {
