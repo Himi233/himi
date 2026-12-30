@@ -1,0 +1,135 @@
+# himi 架构说明（ADR）
+
+> 状态：基础设施第 2 部分骨架（2026-12-31）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～09）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
+
+## 1. 目标与形态
+
+- 独立新前端仓（无上游模板），全站 **SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面在请求时由 Node 渲染，不使用构建期页面预渲染。
+- 构建产物：`dist/client/`（CSS/JS/静态资源）与 `dist/server/`（Node 入口 `entry.mjs`）。
+- **Node BFF**：浏览器只与本站同源交互；登录态读写由 Node 页面动作/路由处理器接收、校验并转发到 `himi-api`（WireGuard 内网 `10.8.0.1 → 10.8.0.2:8080`），`Set-Cookie` 由 `himi-api` 下发并经 Node 透传；OpenResty `/api/` 直连保留给契约明确允许的公开只读接口/健康探测。
+- 目标部署拓扑（第 4 部分执行）：OpenResty（HTTPS、页面 `location /` 反代 `127.0.0.1:4321`、静态前缀直出 `client`、`/api/` 代理）→ Node 26 只监听回环 → `himi-api`。
+
+## 2. 目录与职责
+
+```text
+src/
+  pages/                    Astro 路由（控制层薄壳：装配页面并调用模块应用服务）
+  middleware.ts             请求入口横切：requestId、服务装配、语言解析、守卫匹配、安全响应头
+  host/                     组合根 ServiceRegister：配置读取与运行时服务装配（config/logger/http）
+  modules/<name>/           按业务模块垂直划分（当前仅 system 占位模块）
+    application/            service（用例编排/数据装配）、pages、components
+    domain/                 类型、纯校验规则、状态机/业务规则
+    infrastructure/        services 实现、adapter（调用 himi-api / 外部资源）
+  shared/
+    ui/                     跨模块通用 UI（BaseLayout）
+    infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
+    contracts/              共享契约（ProblemDetails、分页、已确认 API 路径）
+  crosscutting/             横切能力：config、i18n、logger、error、guards、http 基础头
+  styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
+tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
+docs/                       ADR 与开发指南
+```
+
+## 3. 依赖规则（ARCH-06）
+
+```text
+pages → modules/<name>/application → modules/<name>/domain
+                                   → shared/contracts
+                                   → shared/infrastructure
+                                   → crosscutting
+
+modules/<name>/infrastructure 实现该模块 domain 定义的能力
+host（组合根）可依赖各模块装配出口
+```
+
+- 只有基础设施层可以发起外部 HTTP 请求（`shared/infrastructure/http` 或模块 `infrastructure`）。
+- 模块组件不得直连 HTTP 或读取服务端状态；浏览器交互经页面动作/路由处理器调用应用服务。
+- 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。
+- 当前由 `tests/unit/architecture.test.ts` 做骨架级静态检查（domain 不引基础设施、模块组件不引 HTTP、shared/ui 不引基础设施/host/modules），其余由评审保证并随模块增加补充规则。
+
+## 4. 一次请求的生命周期
+
+1. 浏览器 → OpenResty（HTTPS，目标端口 443）。
+2. 页面请求（`location /`）→ 反代 `http://127.0.0.1:4321`（Node 26；静态资源由 OpenResty 从 `current/client` 直出）。
+3. `middleware.ts`：
+   - 生成 `requestId`（UUID），放入 `locals.requestId` 并附加响应头 `X-Request-Id`；
+   - `createServices(process.env)` 装配 `config`/`logger`/`http` 到 `locals.services`；
+   - 从 `Accept-Language` 解析 `locale`（`zh-CN`/`en`，缺省 `zh-CN`）放入 `locals.locale`；
+   - 路由守卫匹配（`ROUTE_GUARDS` 当前为空；骨架期所有请求放行，命中规则时 302 到 `loginPath?next=...`）；
+   - `next()` 后统一附加安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`）。
+4. Astro 路由渲染：`src/pages/*.astro` 薄壳 → `modules/system/application/site-overview.ts` → `BaseLayout.astro`（`shared/ui`）。
+5. 响应 HTML（`/` 设置 `Cache-Control: private, no-store`）；JSON 端点 `/healthz` 返回 `{"status":"ok","timestamp":...}`。
+6. 未匹配路由 → `404.astro`（404 + `noindex` + no-store）；未捕获异常由 Astro 渲染 `500.astro`（固定 i18n 文案，不暴露堆栈/内部地址）。
+
+> 登录态页面（`/login`、`/register`、`/me`、`/admin` 等）与内容页面在业务模块阶段实现；当前骨架不包含业务页面可访问入口。
+
+## 5. 配置（运行时）
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | 生产环境强制 `127.0.0.1`，否则 `loadConfig` 抛 `CONFIG_INVALID` |
+| `PORT` | `4321` | 1–65535 的整数 |
+| `HIMI_API_BASE_URL` | `http://10.8.0.2:8080` | 仅接受 `http:`/`https:`；去掉末尾 `/` |
+| `HIMI_API_MOCK` | `false` | `true` 时 HTTP 客户端不发网络请求，查找 `"METHOD /path"` 的 mock handler；无 handler 抛 `ApiError(kind=mock, status=503)` |
+| `NODE_ENV` | `development` | `production` 时日志级别为 `info` |
+
+配置在请求时通过 `loadConfig(process.env)` 读取（不是构建期静态注入），便于运行时覆盖；`.env.example` 为模板，`.env` 不入库。
+
+## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`）
+
+- `createHttpClient({ apiBaseUrl, apiMock, mockHandlers, fetchImpl, timeoutMs })` 返回 `{ request, get }`。
+- JSON 响应解析；`204` 返回 `undefined`；非 2xx 读取 ProblemDetails 并抛 `ApiError(kind="http", status, problem)`；网络错误 → `kind="network", status=502`；超时（`AbortSignal.timeout`）→ `kind="timeout", status=504`；成功但非 JSON/非法 JSON → `kind="parse", status=502`。
+- 错误对象 `expose` 恒为 `false`，message 只供服务端日志/排查，不下发浏览器。
+- 凭据/Cookie 由调用方通过 `headers` 显式传入（BFF 转发用），客户端不记录任何请求/响应内容。
+- 资源级方法（如 `auth.me`、`auth.login`）在业务模块的 adapter 中按契约添加；骨架期只有通用 `request/get`。
+
+## 7. 错误与日志
+
+- `AppError`：统一错误基类（`code`/`status`/`expose`）；`ApiError` 继承之。
+- `createLogger`：JSON 行日志 `{ time, level, message, meta? }`；调用方不能把 Cookie、令牌、密码、请求体原文传入 `meta`。
+- 错误页只用固定 i18n 文案；不向浏览器输出内部地址、配置或堆栈。
+- 骨架期未配置全局限流/告警；由 himi-api 限流与运维监控覆盖（第 4 部分完善）。
+
+## 8. 安全基线（已落地部分）
+
+- 安全响应头由 middleware 统一附加（见 §4）。
+- 生产 `HOST` 必须回环（PRD 部署约定）。
+- 错误页 `noindex`、no-store；`/healthz` 为 no-store。
+- 无 localStorage/sessionStorage 使用；无第三方脚本/请求（骨架期零外部依赖）。
+- 待办（业务阶段）：会话校验接入（模块 11）、CSRF 策略、CSP、受保护路由 `noindex` 与缓存头、登录态响应 `Cache-Control: private, no-store`。
+
+## 9. 扩展指南：新增业务模块
+
+1. **契约先行**：在 `../Himi接口契约.md` 对应资源章节写接口（方法、路径、字段、错误、权限），评审。
+2. 在 `src/shared/contracts/` 增加请求/响应类型（或在模块内定义仅内部使用的类型）。
+3. 新建 `src/modules/<name>/`：
+   - `domain/`：类型、纯校验函数（浏览器与 Node 共用）、状态规则；
+   - `infrastructure/`：`adapter` 使用 `services.http` 调 `himi-api`（只有这一层发请求），`services` 实现 `domain` 抽象；
+   - `application/`：用例编排与页面数据装配（`service.ts`）、模块页面片段（`pages/`）、可交互岛（`components/`）；
+   - `index.ts`：模块公开出口（仅导出跨模块允许使用的内容）。
+4. 在 `src/pages/` 新增路由薄壳（只装配组件与调用模块应用服务）；需要受保护的路由登记到 `src/crosscutting/guards/guards.ts` 的 `ROUTE_GUARDS`（并在中间件接入会话校验后生效）。
+5. 文案加入 `src/crosscutting/i18n/dictionaries/zh-CN.ts` 与 `en.ts`（两边同步）。
+6. 补 Vitest 测试（校验、adapter 映射、guards 等）并运行 `pnpm check`、`pnpm test`、`pnpm build`。
+7. 同步文档与 `../Himi接口契约.md`/部署文档。
+
+## 10. 明确的未实现边界（截至 2026-12-31）
+
+- 内容同步链路与内容 collections（第 3 部分）。
+- 业务页面与业务模块（首页正式内容、文章、项目、关于、音乐、搜索等）；当前 `/` 仅为骨架占位。
+- 账号/认证/受保护路由（模块 11）：`ROUTE_GUARDS` 为空；中间件对命中规则的请求暂一律 302 登录入口，且尚无 `/login` 页面。
+- 管理端、RBAC 界面（模块 12/13）。
+- 页面预渲染/静态快照、Pagefind（新方案不使用 Pagefind；搜索走 himi-api，见 PRD PUB-04）。
+- 公共页面缓存策略（当前仅 `/`、错误页、`/healthz` 设置 no-store/no-cache；OpenResty 缓存在第 4 部分定稿）。
+- CSP 与更细的权限策略、限流、告警。
+- Playwright 端到端（按需在业务模块加入）。
+
+## 11. 决策记录
+
+| 日期 | 决策 | 理由 |
+| --- | --- | --- |
+| 2026-12-31 | 使用 Astro 7.5.5 + `@astrojs/node` 11.2.3 standalone（`output: "server"`），不使用 `hybrid`/预渲染页面 | PRD ARCH-03 全站 SSR |
+| 2026-12-31 | TypeScript 固定 **6.0.3**（不用 7.x） | `@astrojs/svelte` 9.1.7 与 `@astrojs/check` 0.9.12 的 peerDependencies 为 `^5.3.3 \|\| ^6.0.0` |
+| 2026-12-31 | 依赖版本精确固定（无 `^`），`packageManager: pnpm@11.28.2`，`engines.node >=26.13.0` | 可复现构建；与 `himi-deploy` 约定一致 |
+| 2026-12-31 | 首个模块为 `system`（占位），不预建业务模块 | 基础设施阶段不开展业务 |
+| 2026-12-31 | `loadConfig` 在请求时读取 `process.env`；生产强制 `HOST=127.0.0.1` | 运行期可覆盖、避免误暴露公网 |
+| 2026-12-31 | `trailingSlash` 使用默认 `ignore`（未强制） | 骨架期 `healthz` 与页面路由行为待业务路由定稿后再统一规范 |

@@ -1,0 +1,52 @@
+# DESIGN.md — Himi 设计基础
+
+> 状态：基础设施第 2 部分骨架版（2026-12-31）。令牌值同时定义在 `src/styles/global.css`；本文是说明来源，修改令牌必须同步两处。
+
+## 品牌与调性
+
+- Himi / 氷の向こう：冷静、克制、清晰，偏内容阅读体验。
+- 品牌色相：**240**（蓝紫方向）。默认跟随系统浅/深色偏好（`prefers-color-scheme`）。
+- 字体使用系统字体栈，不加载 webfont；中文优先 PingFang SC / Microsoft YaHei，英文优先 system-ui。
+
+## 语义令牌
+
+| 令牌 | 浅色 | 深色 | 用途 |
+| --- | --- | --- | --- |
+| `--color-canvas` | `#f8f7fb` | `#14151b` | 页面背景（`bg-canvas`） |
+| `--color-surface` | `#ffffff` | `#1c1e26` | 卡片/浮层表面（`bg-surface`） |
+| `--color-ink` | `#1a1b21` | `#eceaf4` | 主文字（`text-ink`） |
+| `--color-muted` | `#5c5f6e` | `#a9acc0` | 次级文字（`text-muted`） |
+| `--color-line` | `#dedbe8` | `#2e3140` | 分隔线/边框（`border-line`） |
+| `--color-primary` | `hsl(240 64% 52%)` | `hsl(240 80% 74%)` | 主操作与强调（`bg-primary`/`text-primary`） |
+| `--color-on-primary` | `#ffffff` | `#191a2e` | 主色上的文字（`text-on-primary`） |
+| `--color-accent-soft` | `hsl(240 60% 95%)` | `hsl(240 30% 20%)` | 弱强调底色（`bg-accent-soft`） |
+| `--radius-card` | `1rem` | `1rem` | 卡片圆角（`rounded-card`） |
+
+> 对比度：浅色 `#1a1b21` on `#f8f7fb`、`#ffffff` on `hsl(240 64% 52%)`；深色 `#eceaf4` on `#14151b`、`#191a2e` on `hsl(240 80% 74%)` 均为高对比组合。新增颜色必须分别验证浅/深色文字对比度（≥ 4.5:1）。
+
+## 排版
+
+- 字体栈：`--font-sans`（body）；等宽：`--font-mono`。
+- 首页标题：`text-4xl sm:text-5xl font-semibold tracking-tight`；正文 `leading-7`；次级说明 `text-sm text-muted`。
+- 行宽约束：正文容器 `max-w-3xl`（骨架首页），错误页 `max-w-xl`。
+
+## 间距与形状
+
+- 页面容器：`mx-auto px-6 py-16 sm:py-24`（首页）、`px-6 py-20`（错误页）。
+- 纵向间距：`gap-5`（大区块）/ `gap-4`（紧凑）。
+- 按钮：`rounded-md px-4 py-2 font-medium`；链接式返回按钮带 `focus-visible` 轮廓。
+- 卡片：`rounded-card`（1rem）+ `bg-surface` + `border border-line`（业务页面使用）。
+
+## 交互与可访问性
+
+- 所有页面顶部有跳到主要内容的 skip link（聚焦时可见）。
+- 交互元素必须有 `focus-visible` 可见轮廓；不以颜色为唯一状态提示。
+- 动画/过渡尊重 `prefers-reduced-motion`（全局降级已在 `global.css` 中定义）。
+- 表单（模块 11 起）：`<label>` 显式关联、错误文案与字段绑定 `aria-describedby`、服务端错误用固定 i18n 文案呈现。
+- 页面 `lang` 跟随请求语言；`/me`、`/admin` 与错误页输出 `noindex`（SITE-11）。
+
+## 扩展规则
+
+1. 新颜色/圆角/字体先加令牌到 `global.css` 的 `@theme`（深色在 `prefers-color-scheme` 中覆写），并同步本表。
+2. 组件只用语义工具类（`bg-canvas`、`text-ink`、`bg-primary` 等）或令牌变量，禁止在组件中写死 hex/hsl。
+3. 业务模块组件放在对应 `modules/<name>/application/components`，类名与令牌沿用本文件。

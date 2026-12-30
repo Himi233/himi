@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* 设计令牌（DESIGN.md 为唯一说明来源）：品牌色相 240，浅/深色跟随系统偏好。 */
+@theme {
+  --color-canvas: #f8f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #1a1b21;
+  --color-muted: #5c5f6e;
+  --color-line: #dedbe8;
+  --color-primary: hsl(240 64% 52%);
+  --color-on-primary: #ffffff;
+  --color-accent-soft: hsl(240 60% 95%);
+  --radius-card: 1rem;
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #14151b;
+    --color-surface: #1c1e26;
+    --color-ink: #eceaf4;
+    --color-muted: #a9acc0;
+    --color-line: #2e3140;
+    --color-primary: hsl(240 80% 74%);
+    --color-on-primary: #191a2e;
+    --color-accent-soft: hsl(240 30% 20%);
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
