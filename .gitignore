@@ -15,3 +15,11 @@ Thumbs.db
 src/generated/
 public/assets/
 public/content/
+
+# 主题兼容层物化产物（由 pnpm theme:sync 生成，不手改、不入库）
+/src/content/
+/src/data/
+/src/user/
+/src/assets/images/
+/src/config/FooterConfig.html
+.himi-cache/

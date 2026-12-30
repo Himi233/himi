@@ -35,11 +35,11 @@ const navItems: readonly NavItem[] = [
   },
   {
     key: "tools",
-    href: "/projects/",
+		href: "/tools/",
     label: t("nav.tools"),
-    isCurrent: (p) => p.startsWith("/projects") || p.startsWith("/tools"),
+		isCurrent: (p) => p.startsWith("/tools"),
   },
-  { key: "about", href: "/about/", label: t("nav.about"), isCurrent: (p) => p.startsWith("/about") || p.startsWith("/skills") },
+		{ key: "about", href: "/about/", label: t("nav.about"), isCurrent: (p) => p.startsWith("/about") },
 ];
 
 const footerHtml = footerConfig.html.replace(/<!--[\s\S]*?-->/g, "").trim();
