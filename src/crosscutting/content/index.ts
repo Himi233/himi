@@ -66,4 +66,5 @@ export function getAboutDocument(): string {
 }
 
 export { resolveContentAssetUrl, resolveDocumentAssetUrl } from "./assets";
+export { renderDocumentMarkdown } from "./markdown";
 export type * from "./types";

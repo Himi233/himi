@@ -1,0 +1,43 @@
+---
+import type { ArticleSummary } from "../../domain/types";
+
+interface Props {
+  items: readonly ArticleSummary[];
+  emptyTitle: string;
+  emptyDescription: string;
+}
+
+const { items, emptyTitle, emptyDescription } = Astro.props;
+---
+
+{
+  items.length === 0 ? (
+    <div class="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
+      <p class="font-medium">{emptyTitle}</p>
+      <p class="text-sm text-muted">{emptyDescription}</p>
+    </div>
+  ) : (
+    <ul class="flex flex-col gap-4">
+      {items.map((item) => (
+        <li>
+          <article class="rounded-card border border-line bg-surface p-5 transition-colors hover:border-primary/50">
+            <h2 class="text-lg font-semibold">
+              <a
+                href={`/posts/${encodeURIComponent(item.slug)}/`}
+                class="rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {item.title}
+              </a>
+            </h2>
+            {item.summary !== undefined && <p class="mt-2 text-sm leading-6 text-muted">{item.summary}</p>}
+            {item.publishedAt !== undefined && (
+              <p class="mt-2 text-xs text-muted">
+                <time datetime={item.publishedAt}>{item.publishedAt}</time>
+              </p>
+            )}
+          </article>
+        </li>
+      ))}
+    </ul>
+  )
+}

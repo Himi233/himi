@@ -1,0 +1,92 @@
+---
+import Icon from "@/shared/ui/atoms/Icon.astro";
+import ToolCard from "../components/ToolCard.astro";
+import type { ToolsPageData } from "../service";
+
+interface Props {
+  data: ToolsPageData;
+}
+
+const { data } = Astro.props;
+---
+
+<section class="flex flex-col gap-8" aria-labelledby="tools-title" data-tools-page>
+  <header class="flex flex-col gap-2">
+    <h1 id="tools-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.title}</h1>
+    <p class="text-muted">{data.description}</p>
+  </header>
+
+  {
+    data.categories.length > 0 && data.tools.length > 0 && (
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label={data.filterLabel}>
+        <button
+          type="button"
+          data-tool-filter="all"
+          aria-pressed="true"
+          class="rounded-full border border-line px-3 py-1 text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary"
+        >
+          {data.filterAllLabel}
+        </button>
+        {data.categories.map((category) => (
+          <button
+            type="button"
+            data-tool-filter={category.key}
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary"
+          >
+            <Icon name={category.icon} class="h-3.5 w-3.5" />
+            {category.label}
+            <span class="text-xs opacity-70">{category.count}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    data.tools.length === 0 ? (
+      <div class="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
+        <p class="font-medium">{data.emptyLabel}</p>
+      </div>
+    ) : (
+      <ul class="grid gap-4 sm:grid-cols-2" data-tool-list>
+        {data.tools.map((tool) => (
+          <li data-tool-category={tool.category}>
+            <ToolCard tool={tool} visitLabel={data.visitLabel} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>
+
+<script>
+  function initToolsFilters(): void {
+    const roots = document.querySelectorAll<HTMLElement>("[data-tools-page]");
+    for (const root of roots) {
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-tool-filter]"));
+      const items = Array.from(root.querySelectorAll<HTMLElement>("[data-tool-category]"));
+      const list = root.querySelector<HTMLElement>("[data-tool-list]");
+      if (buttons.length === 0 || items.length === 0) continue;
+
+      const apply = (filter: string): void => {
+        for (const button of buttons) {
+          button.setAttribute("aria-pressed", String(button.dataset.toolFilter === filter));
+        }
+        let visible = 0;
+        for (const item of items) {
+          const show = filter === "all" || item.dataset.toolCategory === filter;
+          item.hidden = !show;
+          if (show) visible += 1;
+        }
+        if (list !== null) list.hidden = visible === 0;
+      };
+
+      for (const button of buttons) {
+        button.addEventListener("click", () => apply(button.dataset.toolFilter ?? "all"));
+      }
+    }
+  }
+
+  initToolsFilters();
+</script>

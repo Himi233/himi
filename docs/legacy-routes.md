@@ -1,20 +1,20 @@
 # 旧路由对照与迁移口径
 
-> 状态：基础设施第 3 部分（2026-12-31）。本表只冻结“旧 `himi-web` 路由如何映射到新 `himi`”的约定，供业务阶段实现与验收；当前新 `himi` 只有骨架 `/` 占位、`/healthz`、404/500，**下表“新 himi 规划”除标注“已实现”者均尚未实现**。依据：`../Himi产品需求分析.md` v2.0 §SITE、`../Himi基础设施交接.md`。
+> 状态：基础设施第 3 部分（2026-12-31）冻结；**第 3B 部分已落地首页、文章、工具、关于四个公开内容页**。下表“新 himi 现状”中标注“已实现（3B）”的路由已在本地 SSR 构建验证，线上生效需第 4 部分部署验收；其余行仍为业务阶段规划。依据：`../Himi产品需求分析.md` v2.0 §SITE、`../Himi基础设施交接.md`。
 
 ## 1. 路由映射
 
-| 旧 `himi-web` 路由 | 旧用途 / 收敛后现状（module-1） | 新 `himi` 规划（口径） |
+| 旧 `himi-web` 路由 | 旧用途 / 收敛后现状（module-1） | 新 `himi` 现状（口径） |
 | --- | --- | --- |
-| `/`、分页 `/<page>/`（`[...page].astro`） | 首页文章列表（分页） | 业务阶段实现首页文章列表与分页（SSR）；文章为动态主数据源，来自 `himi-api` |
-| `/archive/` | 文章归档 | 业务阶段实现；主导航“文章”（SITE-01） |
+| `/`、分页 `/<page>/`（`[...page].astro`） | 首页文章列表（分页） | **已实现（3B）**：首页 Banner、站长简介与链接、最新文章区（空态）；分页与真实文章列表待模块 7 接入 `himi-api`（不填静态假数据） |
+| `/archive/` | 文章归档 | **已实现（3B）**：主导航“文章”，文章列表与空态；真实数据待模块 7 |
 | `/posts/<slug>/`（`posts/[...slug].astro`） | 文章详情 | 业务阶段实现（SSR，`himi-api` 动态文章） |
 | `/<permalink>/`（`[...permalink].astro`） | 自定义 permalink 的文章页 | 由文章模块按 `himi-api` permalink 语义实现；旧链接是否保留/重定向由文章模块决定 |
 | `/categories/`、`/tags/` | 分类/标签页 | 不进入主导航；是否保留直达页由文章模块按 PRD 决定；基础设施阶段不实现 |
-| `/projects/` | 项目页 | 业务阶段实现“项目·工具”（SITE-01/SITE-06） |
-| `/tools/` | 无独立页（新口径） | 重定向到 `/projects/`（SITE-06）；业务阶段落地（OpenResty 或 Astro 路由） |
-| `/about/` | 关于页（技术栈、个人插画等） | 业务阶段实现（SSR；正文来自 `himi-content` 的 `content/spec/about.md` 物化结果） |
-| `/skills/` | 技能页（module-1 起 meta refresh 到 `/about/#skills`） | 合并到 `/about/#skills`（SITE-03）；业务阶段用 301/302 或页面重定向；不单独保留技能页内容 |
+| `/projects/` | 项目页 | **已实现（3B）**：工具页（显示名“工具”，`/projects/` 为唯一主入口；读 himi-content 的 projects 配置/数据并在浏览器端分类筛选；CRUD/详情/搜索待模块 9） |
+| `/tools/` | 无独立页（新口径） | **已实现（3B）**：Astro 路由 301 到 `/projects/` |
+| `/about/` | 关于页（技术栈、个人插画等） | **已实现（3B）**：渲染 `content/spec/about.md`（`markdown-it`，服务端）与技能清单 `#skills`（21 条） |
+| `/skills/` | 技能页（module-1 起 meta refresh 到 `/about/#skills`） | **已实现（3B）**：Astro 路由 301 到 `/about/#skills`；不单独保留技能页内容 |
 | `/rss/` | RSS 使用指南页 | 保留 RSS 引导页（SITE-05；业务阶段重写文案/样式） |
 | `/rss.xml` | RSS 2.0 XML（旧 `@astrojs/rss`） | 保留 RSS（SITE-05）；按 PRD PUB-05 运行期基于 `himi-api` 生成（业务阶段实现） |
 | `/atom/`、`/atom.xml` | Atom 指南与 Atom 1.0（module-1 已移除） | 已废弃；404（SITE-05） |
@@ -35,7 +35,7 @@
 
 ## 2. 重定向落地约定
 
-- 站点级短表重定向（如 `/skills/`→`/about/#skills`、`/tools/`→`/projects/`）优先由 OpenResty 配置（`himi-deploy` 维护模板与文档），应用级由 Astro 路由处理；二者不重复。
-- 基础设施阶段**不配置**任何上述重定向到线上；第 4 部分只做部署验收，业务重定向随对应模块上线。
+- 站点级短表重定向（如 `/skills/`→`/about/#skills`、`/tools/`→`/projects/`）由 Astro 路由以 301 处理（`src/pages/skills.astro`、`tools.astro`，已实现）；OpenResty 不重复配置；如未来需要站点级跳转再按部署文档新增。
+- 上表标注“已实现（3B）”的路由已在本地 SSR 构建中验证通过；线上生效需第 4 部分部署验收；旧静态站仍在线作为回滚。
 - 旧站二级内容链接（分类/标签/permalink）若需保持可访问，由文章模块上线时给出重定向/跳转表并在 `himi-deploy` 文档记录。
 - 旧站页面在旧 `himi-web` 静态站保留作回滚；新 `himi` 上线验收后旧部署按第 4 部分单独确认清理。

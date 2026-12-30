@@ -23,6 +23,7 @@ describe("i18n", () => {
   it("translates keys for both locales", () => {
     expect(translate("zh-CN", "notFound.title")).toBe("页面不存在");
     expect(translate("en", "notFound.title")).toBe("Page not found");
-    expect(translator("en")("home.badge")).toContain("SSR");
+    expect(translator("zh-CN")("nav.tools")).toBe("工具");
+    expect(translator("en")("nav.tools")).toBe("Tools");
   });
 });

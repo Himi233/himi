@@ -1,6 +1,6 @@
 # himi 架构说明（ADR）
 
-> 状态：基础设施第 2 部分骨架 + 第 3 部分内容同步链路（2026-12-31）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～09）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
+> 状态：基础设施第 2 部分骨架 + 第 3 部分内容同步链路 + 第 3B 部分公开内容页迁移（2026-12-31）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～10）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
 
 ## 1. 目标与形态
 
@@ -16,16 +16,16 @@ src/
   pages/                    Astro 路由（控制层薄壳：装配页面并调用模块应用服务）
   middleware.ts             请求入口横切：requestId、服务装配、语言解析、守卫匹配、安全响应头
   host/                     组合根 ServiceRegister：配置读取与运行时服务装配（config/logger/http）
-  modules/<name>/           按业务模块垂直划分（当前仅 system 占位模块）
+  modules/<name>/           按业务模块垂直划分（当前：home、articles、tools、about、system）
     application/            service（用例编排/数据装配）、pages、components
     domain/                 类型、纯校验规则、状态机/业务规则
     infrastructure/        services 实现、adapter（调用 himi-api / 外部资源）
   shared/
-    ui/                     跨模块通用 UI（BaseLayout）
+    ui/                     跨模块通用 UI（layouts: BaseLayout/SiteLayout；atoms/Icon；molecules/ThemeToggle）
     infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
     contracts/              共享契约（跨上下文接口签名与类型、ProblemDetails、泛型分页、已确认 API 路径；规则见该目录 README）
   crosscutting/             横切能力：config、i18n、logger、error、guards、http 基础头
-  crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）
+  crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）、服务端 Markdown 渲染（markdown.ts）
   generated/content/        物化产物（gitignored）：config/*.json、data/*.json、documents.json、manifest.json
   styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
 scripts/content/            构建期内容同步：pipeline.mjs（校验与产物构建）、sync.mjs（CLI）
@@ -72,11 +72,12 @@ host（组合根）可依赖各模块装配出口
    - 从 `Accept-Language` 解析 `locale`（`zh-CN`/`en`，缺省 `zh-CN`）放入 `locals.locale`；
    - 路由守卫匹配（`ROUTE_GUARDS` 当前为空；骨架期所有请求放行，命中规则时 302 到 `loginPath?next=...`）；
    - `next()` 后统一附加安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`）。
-4. Astro 路由渲染：`src/pages/*.astro` 薄壳 → `modules/system/application/site-overview.ts` → `BaseLayout.astro`（`shared/ui`）。
-5. 响应 HTML（`/` 设置 `Cache-Control: private, no-store`）；JSON 端点 `/healthz` 返回 `{"status":"ok","timestamp":...}`。
+4. Astro 路由渲染（薄壳）：`/` → `modules/home/application/pages/HomePage.astro`；`/archive/` → `modules/articles/.../ArticlesPage.astro`；`/projects/` → `modules/tools/.../ToolsPage.astro`；`/about/` → `modules/about/.../AboutPage.astro`；页面用 `shared/ui/layouts/SiteLayout.astro`（主导航、主题切换、页脚）包裹 `BaseLayout.astro`。
+5. 响应 HTML：公开内容页设置 `Cache-Control: no-cache`（`CACHE_CONTROL.publicPage`；是否启用公共缓存由第 4 部分定稿）；JSON 端点 `/healthz` 返回 `{"status":"ok","timestamp":...}`。
 6. 未匹配路由 → `404.astro`（404 + `noindex` + no-store）；未捕获异常由 Astro 渲染 `500.astro`（固定 i18n 文案，不暴露堆栈/内部地址）。
+7. 短重定向：`/tools/` → `/projects/`、`/skills/` → `/about/#skills` 由 Astro 路由返回 301（`src/pages/tools.astro`、`src/pages/skills.astro`）；OpenResty 不重复配置。
 
-> 登录态页面（`/login`、`/register`、`/me`、`/admin` 等）与内容页面在业务模块阶段实现；当前骨架不包含业务页面可访问入口。
+> 登录态页面（`/login`、`/register`、`/me`、`/admin` 等）在业务模块阶段实现；公开内容页（首页/文章/工具/关于）已在第 3B 部分落地。
 
 ## 5. 配置（运行时）与内容同步（构建期）
 
@@ -100,7 +101,8 @@ host（组合根）可依赖各模块装配出口
 - **manifest**：`src/generated/content/manifest.json` 记录 `schemaVersion: 1`、源目录标识、`sourceDigest`（消费的源文件 + 相对路径的 SHA-256 摘要）、各类计数与文件清单；`sync.mjs` 依据上一份 manifest 清理已移除的旧 public 产物，并在覆盖非上次产物的既有文件前拒绝写入。
 - **校验与测试**：`content:validate` 不写盘；单测覆盖配置/数据校验（未知键、未知配置、分类引用、重名、duration、缺 about.md）、确定性/摘要、public 映射清理、loader 导出与架构边界（除 `crosscutting/content/` 外禁止导入 `@/generated/content`）。`tests/fixtures/content/` 是 CI/单测最小夹具，不代表真实内容。
 - **CI**：公共 `himi` 仓 CI 设置 `CONTENT_DIR=tests/fixtures/content`；真实内容由 `himi-content` 的 workflow 调用本仓可复用 `.github/workflows/content-validate.yml`（只运行 `pnpm content:validate`）；发布构建在可访问真实 `himi-content` 的环境中执行（见 `himi-deploy/docs/deployment.md`）。
-- **迁移边界**：第 3 部分只迁移内容/配置/数据/资源；首页、文章、项目、关于、音乐等业务页面在业务阶段实现。`config/site.yaml` 中引用的 favicon 文件当前未在内容仓 `public/` 中找到（og 图与图片素材存在），在页面使用前需补充或调整；`himi-web` 的主题代码未迁移。
+- **Banner 图片**：`site.yaml` 的 `banner.images.{desktop,mobile}`（可选）在同步时做可选字符串校验并写入 `config/site.json`；页面用 `resolveContentAssetUrl` 转站点 URL（内容仓当前为 `assets/images/banner/desktop/1.webp` 与 `mobile/1.webp`）。
+- **迁移边界**：第 3 部分迁移内容/配置/数据/资源；第 3B 部分已按 `home` / `articles` / `tools` / `about` 模块迁移首页、文章（空态）、工具、关于四个公开内容页；音乐播放器、搜索、RSS/sitemap、分类/标签等仍属业务阶段。`config/site.yaml` 中引用的 favicon 文件当前未在内容仓 `public/` 中找到（当前沿用 himi 仓库自带 `/favicon.svg`，未启用 siteConfig.favicon 列表）；`himi-web` 的主题代码未迁移。
 
 ## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`，基于 ky 2.3.0）
 
@@ -144,14 +146,17 @@ host（组合根）可依赖各模块装配出口
 
 ## 10. 明确的未实现边界（截至 2026-12-31）
 
-- 内容读取层与同步链路已落地（第 3 部分），但**尚未实现任何内容页面**；首页仍为骨架占位。
-- 业务页面与业务模块（首页正式内容、文章、项目、关于、音乐、搜索等）；当前 `/` 仅为骨架占位。
+- 公共内容页已迁移（第 3B 部分）：首页 Banner/简介/最新文章区（空态）、文章列表（空态）、工具（只读展示 + 分类筛选）、关于（Markdown + 技能）。
+- 文章真实列表/详情/分页、自定义 permalink（模块 7，依赖 `himi-api` 文章接口；当前不造假数据）。
+- 工具的 CRUD/详情/搜索（模块 9；当前只读展示 himi-content 静态配置与数据）。
+- 音乐播放器、内容搜索、RSS/sitemap、分类/标签等页面（业务阶段按 PRD）。
 - 账号/认证/受保护路由（模块 11）：`ROUTE_GUARDS` 为空；中间件对命中规则的请求暂一律 302 登录入口，且尚无 `/login` 页面。
 - 管理端、RBAC 界面（模块 12/13）。
 - 页面预渲染/静态快照、Pagefind（新方案不使用 Pagefind；搜索走 himi-api，见 PRD PUB-04）。
-- 公共页面缓存策略（当前仅 `/`、错误页、`/healthz` 设置 no-store/no-cache；OpenResty 缓存在第 4 部分定稿）。
+- 公共页面缓存策略（当前公开页 `no-cache`，错误页/`/healthz` no-store；OpenResty 缓存在第 4 部分定稿）。
 - CSP 与更细的权限策略、限流、告警。
 - Playwright 端到端（按需在业务模块加入）。
+- 内容缺口：`site.yaml` 引用的 favicon 文件在 `himi-content/public` 中不存在（当前沿用 himi 仓库自带 `/favicon.svg`）。
 
 ## 11. 决策记录
 
@@ -169,3 +174,8 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | 内容同步在构建前执行（`scripts/content/sync.mjs`）：配置白名单 6 文件、数据 TS 由 Node 26 类型剥离加载后转 JSON、文档/静态资源按固定映射物化到 `src/generated/content` 与 `public`，并生成 manifest | 单一源与可校验；新 himi 不继承旧同步实现；物化产物可重建 |
 | 2026-12-31 | 旧 `himi-content/config` 仅迁移当前 6 个配置文件（site/profile/projects/skills/music/footer），其余配置域暂不支持 | 导航/评论/公告等属于后续业务页面；严格白名单避免静默忽略 |
 | 2026-12-31 | 公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓 `content-validate.yml` 校验，发布构建用真实内容 | 私有内容仓不可公开拉取；夹具只验证管线，不冒充验收 |
+| 2026-12-31 | 公共内容页按 `home` / `articles` / `tools` / `about` 四个模块迁移；保留 `/projects/` 为工具页唯一主入口，`/tools/` 与 `/skills/` 在 Astro 路由层 301 | 第 3B 部分方案（已批准）；兼容旧路由、不建重复页面 |
+| 2026-12-31 | 文章在 `himi-api` 接口未建前只渲染空态，不接旧静态文章、不造假数据；`about.md` 与技能数据经 `@/crosscutting/content` 读取 | 单一数据源（PRD DATA-06/DATA-07）与第 3B 范围 |
+| 2026-12-31 | 关于页 Markdown 由服务端 `markdown-it` 15.0.1 渲染（`html:false`、相对图片改写、`loading="lazy"`/`decoding="async"`、外链 `noopener noreferrer`）；仅服务端使用 | 不引入客户端依赖、可测试、防内容注入 |
+| 2026-12-31 | `SiteLayout` 统一主导航（首页/文章/工具/关于）、页脚与主题切换（`data-theme` + localStorage `himi-theme`，默认跟随系统）；`Icon` 使用内联 SVG，缺失图标回退字母缩写 | 3B 共享 UI、零外部图标请求、语义令牌不硬编码颜色 |
+| 2026-12-31 | Biome 对 `**/*.svelte` 关闭 `noUnusedVariables`（Svelte 模板中的引用无法被 Biome 解析，会产生误报） | 保留其余规则的有效信号，避免误报阻塞 |

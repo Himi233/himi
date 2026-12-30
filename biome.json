@@ -12,6 +12,10 @@
     {
       "includes": ["src/styles/global.css"],
       "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
+    },
+    {
+      "includes": ["**/*.svelte"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
     }
   ]
 }

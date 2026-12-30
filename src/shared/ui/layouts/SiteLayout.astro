@@ -1,0 +1,123 @@
+---
+import { footerConfig, resolveContentAssetUrl, siteConfig } from "@/crosscutting/content";
+import { type Locale, translator } from "@/crosscutting/i18n";
+import ThemeToggle from "@/shared/ui/molecules/ThemeToggle.svelte";
+import BaseLayout from "./BaseLayout.astro";
+
+type NavKey = "home" | "articles" | "tools" | "about";
+
+interface Props {
+  title: string;
+  description?: string;
+  locale: Locale;
+  noindex?: boolean;
+  activeNav?: NavKey;
+}
+
+interface NavItem {
+  readonly key: NavKey;
+  readonly href: string;
+  readonly label: string;
+  readonly isCurrent: (path: string) => boolean;
+}
+
+const { title, description, locale, noindex = false, activeNav } = Astro.props;
+const t = translator(locale);
+const path = Astro.url.pathname;
+
+const navItems: readonly NavItem[] = [
+  { key: "home", href: "/", label: t("nav.home"), isCurrent: (p) => p === "/" },
+  {
+    key: "articles",
+    href: "/archive/",
+    label: t("nav.articles"),
+    isCurrent: (p) => p.startsWith("/archive") || p.startsWith("/posts/") || p.startsWith("/categories") || p.startsWith("/tags"),
+  },
+  {
+    key: "tools",
+    href: "/projects/",
+    label: t("nav.tools"),
+    isCurrent: (p) => p.startsWith("/projects") || p.startsWith("/tools"),
+  },
+  { key: "about", href: "/about/", label: t("nav.about"), isCurrent: (p) => p.startsWith("/about") || p.startsWith("/skills") },
+];
+
+const footerHtml = footerConfig.html.replace(/<!--[\s\S]*?-->/g, "").trim();
+const year = new Date().getFullYear();
+const resolvedDescription = description ?? siteConfig.subtitle;
+const ogImageUrl =
+  siteConfig.ogImage === undefined ? undefined : resolveContentAssetUrl(siteConfig.ogImage);
+const canonicalPath = noindex ? undefined : path;
+---
+
+<BaseLayout
+  title={title}
+  description={resolvedDescription}
+  locale={locale}
+  noindex={noindex}
+  canonicalPath={canonicalPath}
+  ogImage={ogImageUrl}
+>
+  <div class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-2 px-5 py-3 sm:px-8">
+        <div class="flex items-center justify-between gap-3">
+          <a
+            href="/"
+            class="flex items-baseline gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span class="text-lg font-semibold tracking-tight">{siteConfig.title}</span>
+            <span class="text-xs text-muted">{siteConfig.filingTitle}</span>
+          </a>
+          <div class="sm:hidden">
+            <ThemeToggle client:idle label={t("theme.toggle")} />
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <nav aria-label={t("nav.label")} class="flex flex-wrap items-center gap-1 text-sm">
+            {
+              navItems.map((item) => (
+                <a
+                  href={item.href}
+                  aria-current={item.key === activeNav ? "page" : undefined}
+                  class:list={[
+                    "rounded-md px-3 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    item.key === activeNav
+                      ? "bg-accent-soft font-medium text-primary"
+                      : "text-muted hover:bg-accent-soft/60 hover:text-ink",
+                  ]}
+                >
+                  {item.label}
+                </a>
+              ))
+            }
+          </nav>
+          <div class="hidden sm:block">
+            <ThemeToggle client:idle label={t("theme.toggle")} />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
+      <slot />
+    </main>
+
+    <footer class="border-t border-line">
+      <div
+        class="mx-auto flex w-full max-w-5xl flex-col gap-2 px-5 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8"
+      >
+        <p>© {year} {siteConfig.title} · {siteConfig.filingTitle}</p>
+        <p>{t("footer.serverRendered")}</p>
+      </div>
+      {
+        footerHtml !== "" && (
+          <div
+            class="mx-auto w-full max-w-5xl px-5 pb-6 text-sm text-muted sm:px-8"
+            set:html={footerHtml}
+          />
+        )
+      }
+    </footer>
+  </div>
+</BaseLayout>

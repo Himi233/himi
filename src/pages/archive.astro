@@ -1,0 +1,21 @@
+---
+import { siteConfig } from "@/crosscutting/content";
+import { CACHE_CONTROL } from "@/crosscutting/http/headers";
+import ArticlesPage from "@/modules/articles/application/pages/ArticlesPage.astro";
+import { getArticlesPageData } from "@/modules/articles/application/service";
+import SiteLayout from "@/shared/ui/layouts/SiteLayout.astro";
+
+const { locale } = Astro.locals;
+const data = getArticlesPageData(locale);
+
+Astro.response.headers.set("Cache-Control", CACHE_CONTROL.publicPage);
+---
+
+<SiteLayout
+  title={`${data.title} · ${siteConfig.title}`}
+  description={data.description}
+  locale={locale}
+  activeNav="articles"
+>
+  <ArticlesPage data={data} />
+</SiteLayout>
