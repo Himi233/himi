@@ -13,11 +13,12 @@
     "content:validate": "node scripts/content/sync.mjs --validate",
     "content:check": "node scripts/content/sync.mjs --check",
     "dev": "node scripts/content/sync.mjs && node scripts/theme/sync.mjs && astro dev",
-    "build": "node scripts/content/sync.mjs && node scripts/theme/sync.mjs && astro build",
+    "build": "node scripts/content/sync.mjs && node scripts/theme/sync.mjs && astro build && node scripts/fonts/check-fonts.mjs",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "check": "node scripts/content/sync.mjs && node scripts/theme/sync.mjs && astro check && biome check .",
     "lint": "biome check .",
     "format": "biome format --write .",
+    "fonts:check": "node scripts/fonts/check-fonts.mjs",
     "test": "node scripts/content/sync.mjs && node scripts/theme/sync.mjs && vitest run",
     "test:watch": "vitest",
     "theme:sync": "node scripts/theme/sync.mjs"
