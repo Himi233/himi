@@ -1,6 +1,6 @@
 import { permalinkConfig } from "../config/permalinkConfig.ts";
-import type I18nKey from "../i18n/i18nKey.ts";
-import { i18n } from "../i18n/translation.ts";
+import type I18nKey from "../crosscutting/i18n/legacy/i18nKey.ts";
+import { i18n } from "../crosscutting/i18n/legacy/translation.ts";
 import {
 	getPermalinkPath,
 	hasCustomPermalink,

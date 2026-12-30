@@ -12,7 +12,7 @@ export const THEME_ALIASES: readonly (readonly [string, string])[] = [
 	["@components/", "components"],
 	["@utils/", "utils"],
 	["@layouts/", "layouts"],
-	["@i18n/", "i18n"],
+	["@i18n/", "crosscutting/i18n/legacy"],
 	["@constants/", "constants"],
 	["@assets/", "assets"],
 	["@/", ""],

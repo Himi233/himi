@@ -15,7 +15,7 @@
       "!**/src/plugins",
       "!**/src/integration",
       "!**/src/constants",
-      "!**/src/i18n",
+      "!**/src/crosscutting/i18n/legacy",
       "!**/src/styles",
       "!**/src/content",
       "!**/src/data",
