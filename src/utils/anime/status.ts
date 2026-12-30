@@ -1,5 +1,5 @@
 import type { AnimeStatus } from "../../types/content-items.ts";
-import I18nKey from "../../i18n/i18nKey.ts";
+import I18nKey from "../../crosscutting/i18n/legacy/i18nKey.ts";
 
 /** 状态呈现元数据：筛选 chip 的 i18n 键 / 前置图标 / M3E 语义色与 tonal 容器对偶色 */
 export const ANIME_STATUS_META: Record<

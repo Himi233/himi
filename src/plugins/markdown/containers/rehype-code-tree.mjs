@@ -1,6 +1,6 @@
 import { h } from "hastscript";
-import Key from "../../../i18n/i18nKey-runtime.mjs";
-import { i18n } from "../../../i18n/translation.ts";
+import Key from "../../../crosscutting/i18n/legacy/i18nKey-runtime.mjs";
+import { i18n } from "../../../crosscutting/i18n/legacy/translation.ts";
 import { createDisclosure } from "../core/disclosure.mjs";
 import {
 	createCodeTreeCompressIcon,

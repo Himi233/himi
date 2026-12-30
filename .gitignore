@@ -23,3 +23,5 @@ public/content/
 /src/assets/images/
 /src/config/FooterConfig.html
 .himi-cache/
+# 字体子集为构建生成物（integration 在构建时重新生成），不入库
+src/assets/fonts/.subset/

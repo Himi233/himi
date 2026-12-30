@@ -26,17 +26,20 @@ src/
     infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
     contracts/              共享契约（跨上下文接口签名与类型、ProblemDetails、泛型分页、已确认 API 路径；规则见该目录 README）
   crosscutting/             横切能力：config、i18n、logger、error、guards、http 基础头
+  crosscutting/i18n/        新分层 i18n（index.ts + dictionaries/zh-CN.ts、en.ts）；legacy/ 为过渡期旧主题 i18n 运行时（只减不增）
+  crosscutting/styles/      过渡期旧主题设计令牌 tokens.styl（S2 并入 src/styles/global.css）
   crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）、服务端 Markdown 渲染（markdown.ts）
   generated/content/        物化产物（gitignored）：config/*.json、data/*.json、documents.json、manifest.json
   styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
 scripts/content/            构建期内容同步：pipeline.mjs（校验与产物构建）、sync.mjs（CLI）
 scripts/theme/              过渡期旧主题同步：sync.mjs（物化 src/content、src/data、src/user、src/assets/images、FooterConfig.html）
+scripts/fonts/             字体检查：check-fonts.mjs（扫描 dist 的 html/css/js 中 url(字体) 引用并校验 woff2 与预算；纯 SSR 下字体在 server chunk 的内联 CSS 中）、asset-path.mjs
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
   fixtures/content/         CI/单测最小内容夹具（不是真实内容）
 docs/                       ADR 与开发指南
 ```
 
-> restore-theme 过渡期新增/恢复的目录：`components/`、`config/`、`constants/`、`i18n/`、`integration/`、`layouts/`、`plugins/`、`types/`、`utils/`（旧 `himi-web` 主题源码，MIT 上游，S2 重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/config/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
+> restore-theme 过渡期新增/恢复的目录：`components/`、`config/`、`constants/`、`integration/`、`layouts/`、`plugins/`、`types/`、`utils/`（旧 `himi-web` 主题源码，MIT 上游，S2 重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡存量），旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入）；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/config/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
 
 ## 3. 依赖规则（ARCH-06）
 
@@ -189,3 +192,5 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | 用户选方案 1：取消应用级 301；工具页唯一主路由改为 `/tools/`；删除 `src/pages/projects.astro`、`skills.astro`，`/projects/`、`/skills/` 返回 404；导航直接指向 `/tools/` 与 `/about/#skills` | 不保留旧链接；上方“保留 `/projects/` 主入口、`/tools/`/`/skills/` 301”的决策作废 |
 | 2026-12-31 | S2 PR1a 过渡棘轮：旧主题目录为只减不增存量；`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题；`pages/` 旧主题引用只允许 `LEGACY_PAGE_ALLOWLIST` 条目 | 用测试锁住“只减不增”，避免迁移中继续扩散两套架构 |
 | 2026-12-31 | Icon 单一实现迁至 `src/shared/ui/atoms/Icon.svelte`（含 `.d.ts`）；`@iconify/svelte` 的 tsconfig/Vite 别名、`shared/ui/atoms/Icon.astro` 指向它；`src/components/atoms/display/Icon.svelte` 仅为旧组件包装 | 消除两套图标实现；虚拟集合仍由 integration 生成；PR6 删除旧包装 |
+| 2026-12-31 | S2 PR1b 设计令牌迁至 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入，旧主题边界内）；旧主题 i18n 运行时迁至 `src/crosscutting/i18n/legacy/`（只保留 en/zh_CN，语言取生成后的 site 配置），新分层 i18n 保留在 `src/crosscutting/i18n/`；`tests/unit/architecture.test.ts` 锁定 legacy 子目录为旧主题存量且新层不得引用它 | PR1b 先冻结旧主题的令牌与 i18n 边界，S2 后续切片把样式与文案迁入新分层后再删 legacy |
+| 2026-12-31 | 字体检查 `scripts/fonts/check-fonts.mjs` 扫描 dist 的 `.html/.css/.mjs/.js`（纯 SSR 的 `@font-face` 内联在 server chunk），资源 URL 在 `dist/client` 解析，同时校验 woff2 与字体预算；`build` 末尾执行 | 修复纯 SSR 下只扫 html/css 曾报 0 个字体的问题；当前 4 个 woff2 共 305.4 KB（预算 6144 KB） |

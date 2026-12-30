@@ -1,5 +1,5 @@
 /**
- * Narrow `src/i18n/active-locale.ts` to the configured language in builds.
+ * Narrow `src/crosscutting/i18n/legacy/active-locale.ts` to the configured language in builds.
  *
  * The theme ships ten dictionaries and a site uses one. Left alone, all ten
  * end up in the client chunk every page loads first (about 155 KB before
@@ -12,9 +12,9 @@
 
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { en } from "../../i18n/languages/en.ts";
-import { resolveLocaleName } from "../../i18n/locale-aliases.ts";
-import { getTranslation } from "../../i18n/locales.ts";
+import { en } from "../../crosscutting/i18n/legacy/languages/en.ts";
+import { resolveLocaleName } from "../../crosscutting/i18n/legacy/locale-aliases.ts";
+import { getTranslation } from "../../crosscutting/i18n/legacy/locales.ts";
 import { normalisePath } from "../resolve/paths.ts";
 import type { ResolvedHimiPaths } from "../types.ts";
 
@@ -24,7 +24,7 @@ export function himiActiveLocale(
 	lang: string | undefined,
 ): Plugin {
 	const target = normalisePath(
-		join(paths.packageSrc, "i18n", "active-locale.ts"),
+		join(paths.packageSrc, "crosscutting", "i18n", "legacy", "active-locale.ts"),
 	);
 	const locale = resolveLocaleName(lang);
 	const translation = getTranslation(locale);
