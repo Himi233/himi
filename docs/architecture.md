@@ -43,6 +43,7 @@ host（组合根）可依赖各模块装配出口
 ```
 
 - 只有基础设施层可以发起外部 HTTP 请求（`shared/infrastructure/http` 或模块 `infrastructure`）。
+- **端口与适配器**：每个模块的出站能力由 `domain/ports.ts`（或领域服务接口）定义端口（例如 `AuthGateway`），`application` 用例依赖注入的端口（由组合根装配），`modules/<name>/infrastructure` 用共享 `HttpClient`（内部为 ky）实现端口，负责 API DTO ↔ 领域模型与错误映射；业务模块/application/组件不得直接 `import "ky"` 或调用 `fetch`。
 - 模块组件不得直连 HTTP 或读取服务端状态；浏览器交互经页面动作/路由处理器调用应用服务。
 - 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。
 - 当前由 `tests/unit/architecture.test.ts` 做骨架级静态检查（domain 不引基础设施、模块组件不引 HTTP、shared/ui 不引基础设施/host/modules），其余由评审保证并随模块增加补充规则。
@@ -75,13 +76,16 @@ host（组合根）可依赖各模块装配出口
 
 配置在请求时通过 `loadConfig(process.env)` 读取（不是构建期静态注入），便于运行时覆盖；`.env.example` 为模板，`.env` 不入库。
 
-## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`）
+## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`，基于 ky 2.3.0）
 
-- `createHttpClient({ apiBaseUrl, apiMock, mockHandlers, fetchImpl, timeoutMs })` 返回 `{ request, get }`。
-- JSON 响应解析；`204` 返回 `undefined`；非 2xx 读取 ProblemDetails 并抛 `ApiError(kind="http", status, problem)`；网络错误 → `kind="network", status=502`；超时（`AbortSignal.timeout`）→ `kind="timeout", status=504`；成功但非 JSON/非法 JSON → `kind="parse", status=502`。
+- `createHttpClient({ apiBaseUrl, apiMock, mockHandlers, fetchImpl, timeoutMs, retryLimit })` 返回 `{ request, get }`；内部用 `ky.create()`（`throwHttpErrors: true`，`timeout` 为单次尝试超时，`totalTimeout: false` 保持“每次尝试独立超时”）。
+- **重试**：仅 `GET`/`HEAD` 自动重试（默认 `retryLimit: 2`，可配置为 0 关闭）；重试条件为状态码 `408/429/500/502/503/504` 与网络错误；超时不重试（ky `retry.retryOnTimeout` 默认 `false`）；`POST/PUT/PATCH/DELETE` 不重试；退避由 ky 计算（默认 0.3s、0.6s…）。
+- JSON 响应解析；`204` 返回 `undefined`；非 2xx（ky 抛 `HTTPError`，`error.response` 为最终响应、`error.data` 为已解析响应体）读取 ProblemDetails 并抛 `ApiError(kind="http", status, problem)`；网络错误 → `kind="network", status=502`；超时 → `kind="timeout", status=504`；成功但非 JSON/非法 JSON → `kind="parse", status=502`。
 - 错误对象 `expose` 恒为 `false`，message 只供服务端日志/排查，不下发浏览器。
 - 凭据/Cookie 由调用方通过 `headers` 显式传入（BFF 转发用），客户端不记录任何请求/响应内容。
 - 资源级方法（如 `auth.me`、`auth.login`）在业务模块的 adapter 中按契约添加；骨架期只有通用 `request/get`。
+- **依赖约束**：只有 `shared/infrastructure/http/` 可以 `import "ky"`；由 `tests/unit/architecture.test.ts` 静态检查，其他层违规会使测试失败。
+- 业务模块出站请求的推荐结构：`domain/ports.ts` 定义端口接口（如 `AuthGateway`）→ `application` 用例通过构造/组合根注入使用 → `infrastructure/adapters/http-auth-gateway.ts` 用 `HttpClient` 实现，并负责 DTO ↔ 领域模型与错误映射；`application` 的单测用内存 fake 端口，不需要真实 HTTP。
 
 ## 7. 错误与日志
 
@@ -133,3 +137,5 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | 首个模块为 `system`（占位），不预建业务模块 | 基础设施阶段不开展业务 |
 | 2026-12-31 | `loadConfig` 在请求时读取 `process.env`；生产强制 `HOST=127.0.0.1` | 运行期可覆盖、避免误暴露公网 |
 | 2026-12-31 | `trailingSlash` 使用默认 `ignore`（未强制） | 骨架期 `healthz` 与页面路由行为待业务路由定稿后再统一规范 |
+| 2026-12-31 | 出站 HTTP 统一使用 **ky 2.3.0**，封装在 `shared/infrastructure/http/client.ts`；仅 `GET/HEAD` 自动重试 | 经对比选型（无额外依赖、原生 fetch 兼容、内置超时/重试/JSON）；由架构测试限制 ky 只允许出现在共享 HTTP 客户端 |
+| 2026-12-31 | 模块出站端口接口定义在 `domain`，`application` 依赖端口，`infrastructure` 实现端口 | 遵循 ARCH-06 依赖方向；application 可用 fake 端口单测，infrastructure 可替换 |

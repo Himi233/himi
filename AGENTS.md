@@ -11,6 +11,7 @@
 
 - **全站 SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面请求时由 Node 渲染，不使用构建期页面预渲染。构建产物为 `dist/client/` 与 `dist/server/`。
 - **Node BFF**：浏览器只与本站同源交互；登录态读写经 Node 转发并由 Node 透传 `Set-Cookie`。只有基础设施层（`shared/infrastructure`、`modules/*/infrastructure`）可以发起外部 HTTP 请求。
+- **请求库与端口**：出站 HTTP 统一经 `HttpClient`（`shared/infrastructure/http/client.ts`，内部使用 **ky**）；只有该目录可以 `import "ky"`。模块的出站能力由 `domain` 定义端口接口（例如 `AuthGateway`），`infrastructure` 用共享 `HttpClient` 实现并做 DTO/错误映射；`application` 依赖注入的端口，不依赖具体实现，也不得直接引 ky 或 fetch。
 - **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
 - **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
 - **i18n**：首版只启用 `zh-CN` 与 `en`；所有界面文案走 key 与字典，不散落硬编码；新增/修改 key 必须同步两种语言字典。

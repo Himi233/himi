@@ -9,8 +9,12 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("createHttpClient", () => {
-  it("sends JSON requests with query params and returns parsed data", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+  it("sends JSON requests through ky with query params and returns parsed data", async () => {
+    let capturedBody = "";
+    const fetchImpl = vi.fn(async (request: Request) => {
+      capturedBody = await request.text();
+      return jsonResponse({ ok: true });
+    });
     const client = createHttpClient({
       apiBaseUrl: "http://api.test/",
       fetchImpl: fetchImpl as unknown as typeof fetch,
@@ -25,15 +29,13 @@ describe("createHttpClient", () => {
 
     expect(result).toEqual({ ok: true });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(url.toString()).toBe("http://api.test/api/v1/demo?page=2&flag=true");
-    expect(init.method).toBe("POST");
-    expect(init.headers).toMatchObject({
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      Cookie: "sid=demo-cookie",
-    });
-    expect(init.body).toBe(JSON.stringify({ name: "x" }));
+    const request = fetchImpl.mock.calls[0]?.[0] as Request;
+    expect(request.url).toBe("http://api.test/api/v1/demo?page=2&flag=true");
+    expect(request.method).toBe("POST");
+    expect(request.headers.get("accept")).toBe("application/json");
+    expect(request.headers.get("content-type")).toBe("application/json");
+    expect(request.headers.get("cookie")).toBe("sid=demo-cookie");
+    expect(capturedBody).toBe(JSON.stringify({ name: "x" }));
   });
 
   it("maps ProblemDetails responses to ApiError(http) and keeps traceId", async () => {
@@ -46,6 +48,7 @@ describe("createHttpClient", () => {
     const client = createHttpClient({
       apiBaseUrl: "http://api.test",
       fetchImpl: fetchImpl as unknown as typeof fetch,
+      retryLimit: 0,
     });
 
     await expect(client.get("/api/v1/demo")).rejects.toMatchObject({ kind: "http", status: 400 });
@@ -61,12 +64,40 @@ describe("createHttpClient", () => {
     }
   });
 
+  it("retries only idempotent GET/HEAD requests on retryable statuses", async () => {
+    let getCalls = 0;
+    const getFetch = vi.fn(async () => {
+      getCalls += 1;
+      return getCalls === 1 ? jsonResponse({ title: "busy" }, 503) : jsonResponse({ ok: true });
+    });
+    const getClient = createHttpClient({
+      apiBaseUrl: "http://api.test",
+      fetchImpl: getFetch as unknown as typeof fetch,
+      retryLimit: 1,
+    });
+    await expect(getClient.get("/api/v1/demo")).resolves.toEqual({ ok: true });
+    expect(getFetch).toHaveBeenCalledTimes(2);
+
+    const postFetch = vi.fn(async () => jsonResponse({ title: "busy" }, 503));
+    const postClient = createHttpClient({
+      apiBaseUrl: "http://api.test",
+      fetchImpl: postFetch as unknown as typeof fetch,
+      retryLimit: 2,
+    });
+    await expect(postClient.request("/api/v1/demo", { method: "POST", body: { name: "x" } })).rejects.toMatchObject({
+      kind: "http",
+      status: 503,
+    });
+    expect(postFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("classifies network failures and timeouts", async () => {
     const networkClient = createHttpClient({
       apiBaseUrl: "http://api.test",
       fetchImpl: vi.fn(async () => {
         throw new TypeError("fetch failed");
       }) as unknown as typeof fetch,
+      retryLimit: 0,
     });
     await expect(networkClient.get("/api/v1/demo")).rejects.toMatchObject({ kind: "network", status: 502 });
 
@@ -77,6 +108,7 @@ describe("createHttpClient", () => {
         error.name = "TimeoutError";
         throw error;
       }) as unknown as typeof fetch,
+      retryLimit: 0,
     });
     await expect(timeoutClient.get("/api/v1/demo")).rejects.toMatchObject({ kind: "timeout", status: 504 });
   });
