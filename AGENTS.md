@@ -40,6 +40,7 @@ pnpm.cmd theme:sync        # 过渡期：旧主题物化与站点覆盖合并（
 
 ## 文档与变更纪律
 
+- **旧主题过渡棘轮**：旧主题目录（见 `tests/unit/architecture.test.ts` 的 `LEGACY_DIRECTORIES`）只减不增；`modules/`、`shared/`、`crosscutting/`、`host/` 不得引用旧主题，`pages/` 只允许 `LEGACY_PAGE_ALLOWLIST` 中的条目，每迁完一个就从清单删除（测试会强制清单与现状一致）。唯一 Icon 实现在 `src/shared/ui/atoms/Icon.svelte`（`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 都指向它）；`src/components/atoms/display/Icon.svelte` 仅为旧组件过渡包装，PR6 删除。
 - 改接口先改《Himi接口契约.md》，再同步 `src/shared/contracts`、模块 adapter 与 `himi-api`，并构建验证。
 - 改架构/目录/配置/流程时同步 `docs/architecture.md`、`docs/development.md` 与 README，避免文档与代码漂移。
 - 改内容同步映射、配置白名单或校验规则时，同步 `docs/architecture.md` §5.1、`README.md`、`docs/development.md` 以及 `../himi-content` 的 README / config README。
