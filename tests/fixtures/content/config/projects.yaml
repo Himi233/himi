@@ -1,0 +1,7 @@
+categories:
+  - key: site
+    label: Site
+    icon: material-symbols:language-rounded
+  - key: backend
+    label: Backend
+    icon: material-symbols:dns-rounded

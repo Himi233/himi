@@ -1,6 +1,6 @@
 # himi 架构说明（ADR）
 
-> 状态：基础设施第 2 部分骨架（2026-12-31）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～09）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
+> 状态：基础设施第 2 部分骨架 + 第 3 部分内容同步链路（2026-12-31）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～09）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
 
 ## 1. 目标与形态
 
@@ -25,8 +25,12 @@ src/
     infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
     contracts/              共享契约（跨上下文接口签名与类型、ProblemDetails、泛型分页、已确认 API 路径；规则见该目录 README）
   crosscutting/             横切能力：config、i18n、logger、error、guards、http 基础头
+  crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）
+  generated/content/        物化产物（gitignored）：config/*.json、data/*.json、documents.json、manifest.json
   styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
+scripts/content/            构建期内容同步：pipeline.mjs（校验与产物构建）、sync.mjs（CLI）
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
+  fixtures/content/         CI/单测最小内容夹具（不是真实内容）
 docs/                       ADR 与开发指南
 ```
 
@@ -74,7 +78,7 @@ host（组合根）可依赖各模块装配出口
 
 > 登录态页面（`/login`、`/register`、`/me`、`/admin` 等）与内容页面在业务模块阶段实现；当前骨架不包含业务页面可访问入口。
 
-## 5. 配置（运行时）
+## 5. 配置（运行时）与内容同步（构建期）
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
@@ -85,6 +89,18 @@ host（组合根）可依赖各模块装配出口
 | `NODE_ENV` | `development` | `production` 时日志级别为 `info` |
 
 配置在请求时通过 `loadConfig(process.env)` 读取（不是构建期静态注入），便于运行时覆盖；`.env.example` 为模板，`.env` 不入库。
+
+### 5.1 内容同步与内容模型（第 3 部分，构建期）
+
+- **单一源**：`himi-content` 是唯一内容源；本仓只通过 `scripts/content/sync.mjs`（内部 `pipeline.mjs`）在 `dev` / `build` / `check` / `test` 前物化；不手改 `src/generated/content/**`、`public/assets/**`、`public/content/**`。默认内容仓路径 `../himi-content`，可用 `CONTENT_DIR` 或 `--content-dir` 覆盖；`--validate` 只校验不写盘，`--check` 比对磁盘产物与内容源（不一致退出 1）。
+- **配置（白名单）**：`config/site.yaml`、`profile.yaml`、`projects.yaml`、`skills.yaml`、`music.yaml`、`footer.html` → `src/generated/content/config/*.json`；取值经 `defaults + deepMerge（对象递归合并、数组整体替换）` 与严格校验（未知键、未知配置文件、类型、分类唯一、重名等直接失败）。旧 `himi-web` 的其他配置域（导航、评论、公告等）当前不支持，属于后续模块范围；新增须先改 `CONFIG_SOURCES`/校验/类型与本文。
+- **数据**：`data/*.ts`（skills/projects/music/timeline/anime/compass/devices/friends/games）在同步时由 Node 26 原生类型剥离加载（不执行网络与第三方代码；旧 `@/types/*` 仅类型导入会被剥离），校验后序列化为 `src/generated/content/data/*.json`，并导出到 `crosscutting/content/index.ts`（`skillsData` 等）。
+- **文档**：`content/**/*.md` → `documents.json`（键为相对 `content/` 的 POSIX 路径）；`content/spec/about.md` 为必需文档；`content/` 下非 Markdown 文件（如 `spec/about-illustration.webp`）→ `public/content/**`。
+- **静态资源映射**：`assets/**` → `public/assets/**`（URL `/assets/...`）；`public/**` 原样 → `public/**`（URL `/...`）；`content/` 非 Markdown → `public/content/**`（URL `/content/...`）。`resolveContentAssetUrl` / `resolveDocumentAssetUrl` 负责 URL 解析，文档相对路径越出 `content/` 根时返回空字符串。
+- **manifest**：`src/generated/content/manifest.json` 记录 `schemaVersion: 1`、源目录标识、`sourceDigest`（消费的源文件 + 相对路径的 SHA-256 摘要）、各类计数与文件清单；`sync.mjs` 依据上一份 manifest 清理已移除的旧 public 产物，并在覆盖非上次产物的既有文件前拒绝写入。
+- **校验与测试**：`content:validate` 不写盘；单测覆盖配置/数据校验（未知键、未知配置、分类引用、重名、duration、缺 about.md）、确定性/摘要、public 映射清理、loader 导出与架构边界（除 `crosscutting/content/` 外禁止导入 `@/generated/content`）。`tests/fixtures/content/` 是 CI/单测最小夹具，不代表真实内容。
+- **CI**：公共 `himi` 仓 CI 设置 `CONTENT_DIR=tests/fixtures/content`；真实内容由 `himi-content` 的 workflow 调用本仓可复用 `.github/workflows/content-validate.yml`（只运行 `pnpm content:validate`）；发布构建在可访问真实 `himi-content` 的环境中执行（见 `himi-deploy/docs/deployment.md`）。
+- **迁移边界**：第 3 部分只迁移内容/配置/数据/资源；首页、文章、项目、关于、音乐等业务页面在业务阶段实现。`config/site.yaml` 中引用的 favicon 文件当前未在内容仓 `public/` 中找到（og 图与图片素材存在），在页面使用前需补充或调整；`himi-web` 的主题代码未迁移。
 
 ## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`，基于 ky 2.3.0）
 
@@ -128,7 +144,7 @@ host（组合根）可依赖各模块装配出口
 
 ## 10. 明确的未实现边界（截至 2026-12-31）
 
-- 内容同步链路与内容 collections（第 3 部分）。
+- 内容读取层与同步链路已落地（第 3 部分），但**尚未实现任何内容页面**；首页仍为骨架占位。
 - 业务页面与业务模块（首页正式内容、文章、项目、关于、音乐、搜索等）；当前 `/` 仅为骨架占位。
 - 账号/认证/受保护路由（模块 11）：`ROUTE_GUARDS` 为空；中间件对命中规则的请求暂一律 302 登录入口，且尚无 `/login` 页面。
 - 管理端、RBAC 界面（模块 12/13）。
@@ -150,3 +166,6 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | 出站 HTTP 统一使用 **ky 2.3.0**，封装在 `shared/infrastructure/http/client.ts`；仅 `GET/HEAD` 自动重试 | 经对比选型（无额外依赖、原生 fetch 兼容、内置超时/重试/JSON）；由架构测试限制 ky 只允许出现在共享 HTTP 客户端 |
 | 2026-12-31 | 模块出站端口接口定义在 `domain`，`application` 依赖端口，`infrastructure` 实现端口 | 遵循 ARCH-06 依赖方向；application 可用 fake 端口单测，infrastructure 可替换 |
 | 2026-12-31 | 类型落位：跨上下文接口签名与共享 DTO 放 `shared/contracts`（自包含），领域类型/端口类型留 `domain`，wire DTO 留 `infrastructure`，页面数据/ViewModel 留 `application`；`Pagination<T>` 泛型化；架构测试扩展锁定跨模块边界 | 避免隐式跨上下文依赖与 `unknown` 强转；规则可被静态验证 |
+| 2026-12-31 | 内容同步在构建前执行（`scripts/content/sync.mjs`）：配置白名单 6 文件、数据 TS 由 Node 26 类型剥离加载后转 JSON、文档/静态资源按固定映射物化到 `src/generated/content` 与 `public`，并生成 manifest | 单一源与可校验；新 himi 不继承旧同步实现；物化产物可重建 |
+| 2026-12-31 | 旧 `himi-content/config` 仅迁移当前 6 个配置文件（site/profile/projects/skills/music/footer），其余配置域暂不支持 | 导航/评论/公告等属于后续业务页面；严格白名单避免静默忽略 |
+| 2026-12-31 | 公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓 `content-validate.yml` 校验，发布构建用真实内容 | 私有内容仓不可公开拉取；夹具只验证管线，不冒充验收 |

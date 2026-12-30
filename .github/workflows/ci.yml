@@ -19,6 +19,9 @@ jobs:
     name: Check, test and build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # 公共仓库 CI 使用最小内容夹具（真实 himi-content 为私有仓，由内容仓校验工作流覆盖）
+      CONTENT_DIR: tests/fixtures/content
     steps:
       - name: Checkout theme
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

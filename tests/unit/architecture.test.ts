@@ -151,4 +151,13 @@ describe("architecture boundaries (skeleton-level)", () => {
       }
     }
   });
+
+  it("keeps generated content imports inside crosscutting/content", () => {
+    for (const file of files) {
+      if (file.relativePath.startsWith("crosscutting/content/")) continue;
+      for (const specifier of file.imports) {
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(/^@\/generated\/content(?:\/|$)/);
+      }
+    }
+  });
 });

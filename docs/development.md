@@ -17,11 +17,12 @@ pnpm.cmd install
 
 | 命令 | 作用 |
 | --- | --- |
-| `pnpm.cmd dev` | Astro 开发服务器（默认 `http://127.0.0.1:4321`） |
-| `pnpm.cmd check` | `astro check` + `biome check .` |
-| `pnpm.cmd test` | Vitest 单测（`tests/**/*.test.ts`，不启动网络） |
-| `pnpm.cmd build` | 全站 SSR 构建：`dist/client` + `dist/server` |
-| `pnpm.cmd start` | 以 `.env`（若存在）启动 `dist/server/entry.mjs` |
+| `pnpm.cmd dev` | Astro 开发服务器（默认 `http://127.0.0.1:4321`，先同步内容） |
+| `pnpm.cmd check` | `astro check` + `biome check .`（先同步内容） |
+| `pnpm.cmd test` | Vitest 单测（`tests/**/*.test.ts`，不启动网络；先同步内容） |
+| `pnpm.cmd build` | 全站 SSR 构建：`dist/client` + `dist/server`（先同步内容） |
+| `pnpm.cmd start` | 以 `.env`（若存在）启动 `dist/server/entry.mjs`（先同步内容） |
+| `pnpm.cmd content:sync` / `content:validate` / `content:check` | 手动同步 / 只校验 / 比对物化产物与内容源（后两者不写盘） |
 | `pnpm.cmd lint` / `format` | Biome 检查 / 格式化 |
 
 ## 本地跑起生产构建
@@ -44,6 +45,16 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 见 `.env.example` 与 `docs/architecture.md` §5；`.env` 不入库。测试不依赖真实 `.env` 与网络（HTTP 客户端测试注入 `fetchImpl` / mock handler）。
 
+## 内容同步（第 3 部分）
+
+- 内容源：`himi-content`（默认 `../himi-content`，可用 `CONTENT_DIR` 覆盖）。`dev`、`build`、`check`、`test`、`start` 前自动执行 `content:sync`；也可手动执行 `pnpm.cmd content:sync`。
+- 只校验不写盘：`pnpm.cmd content:validate`；检查物化产物是否与内容源一致（不写盘）：`pnpm.cmd content:check`。
+- 物化产物（不手改）：`src/generated/content/{config,data/*.json,documents.json,manifest.json}`；静态资源：`assets/**` → `public/assets/**`，`content/` 非 Markdown 文件 → `public/content/**`，`public/**` 原样 → `public/**`。
+- 配置只接受 `config/{site,profile,projects,skills,music}.yaml` 与 `config/footer.html`；未知键、未知配置文件、类型错误、分类缺失或名重复会让同步失败。
+- 数据 `data/*.ts` 由 Node 26 类型剥离加载并转 JSON；文档 `content/**/*.md` → `documents.json`（`content/spec/about.md` 必需）。
+- CI 用夹具 `tests/fixtures/content`（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验；发布构建需使用真实 `himi-content`。
+- 映射、校验规则、manifest 与 favicon 缺口说明见 `docs/architecture.md` §5.1。
+
 ## 分层与目录
 
 见 `docs/architecture.md` §2–§3 与 `src/modules/README.md`。要点：
@@ -62,7 +73,7 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## 测试
 
-- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）与架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）。
+- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
 - Playwright 暂未安装；在需要浏览器交互的业务模块按需接入。
 
@@ -78,7 +89,7 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## CI
 
-`.github/workflows/ci.yml` 在 `push main`、`pull_request → main`、`workflow_dispatch` 运行：`pnpm install --frozen-lockfile` → `pnpm check` → `pnpm test` → `pnpm build`（Node 26.13.0，ubuntu-24.04）。**只校验，不部署**。
+`.github/workflows/ci.yml` 在 `push main`、`pull_request → main`、`workflow_dispatch` 运行：`pnpm install --frozen-lockfile` → `pnpm check` → `pnpm test` → `pnpm build`（Node 26.13.0，ubuntu-24.04），`CONTENT_DIR=tests/fixtures/content`（公共仓不拉私有内容仓）。**只校验，不部署**。`.github/workflows/content-validate.yml` 是供 `himi-content` 的 `workflow_call` 可复用校验流程（只运行 `pnpm content:validate`）。
 
 ## 常见问题
 

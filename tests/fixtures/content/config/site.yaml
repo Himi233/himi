@@ -1,0 +1,18 @@
+site: https://himi.net.cn/
+base: /
+title: Himi
+filingTitle: 冰见札记
+subtitle: "氷の向こう"
+lang: zh_CN
+themeColor:
+  hue: 240
+ogImage: assets/images/og/og-cover.webp
+favicon:
+  - src: /favicon/favicon.ico
+    sizes: any
+    type: image/x-icon
+banner:
+  homeText:
+    title: Himi
+    subtitle:
+      - "氷の向こう"
