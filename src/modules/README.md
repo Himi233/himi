@@ -20,4 +20,12 @@ src/modules/<name>/
 - 跨模块只能通过 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；
 - `host` 组合根可依赖各模块的装配出口。
 
+## 类型落位
+
+- 跨上下文共享接口签名、请求/响应 DTO、共享枚举/ID/错误码 → `src/shared/contracts/<context>.ts`（接口与类型同处，规则见该目录 `README.md`）；
+- 模块自己的实体/值对象、出站端口接口及其参数/返回的领域类型 → `domain/`；
+- 与 `himi-api` 对应的 wire DTO 与映射 → `infrastructure/`（多模块共用才提升到 contracts）；
+- 页面数据、ViewModel、用例内部类型 → `application/`，不进 contracts；
+- `pages` 只可调用 `modules/<name>/application/...` 或模块公开出口；`modules/<name>/infrastructure` 仅限本模块 infrastructure、本模块 `index.ts` 与 `host` 组合根引用。
+
 业务模块引入新接口时先改《Himi接口契约.md》（契约先行），再同步 `shared/contracts` 与 `himi-api`。
