@@ -83,7 +83,7 @@ docs/                       架构与开发文档
 
 ## 文档
 
-- 仓内：[docs/architecture.md](docs/architecture.md)、[docs/development.md](docs/development.md)、[DESIGN.md](DESIGN.md)、[AGENTS.md](AGENTS.md)
+- 仓内：[docs/architecture.md](docs/architecture.md)、[docs/development.md](docs/development.md)、[docs/legacy-routes.md](docs/legacy-routes.md)、[DESIGN.md](DESIGN.md)、[AGENTS.md](AGENTS.md)
 - 工作区基线（上级目录）：`Himi产品需求分析.md`（v2.0）、`Himi基础设施交接.md`、`Himi接口契约.md`（v0.2）、`基础设施搭建范式.md`
 
 ## 许可
