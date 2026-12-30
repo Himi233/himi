@@ -2,7 +2,7 @@
 
 Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容由 `himi-content` 经同步脚本物化后进入构建（不手改物化产物）。
 
-> **状态（2026-12-31）**：基础设施阶段第 2 部分（骨架）、第 3 部分（内容/资产迁移）与第 3B 部分（公开内容页迁移）已完成，待复核。已实现首页、文章（空态）、工具、关于四个公开内容页（模块 `home` / `articles` / `tools` / `about`），主导航为 首页 / 文章 / 工具 / 关于；`/tools/` → `/projects/`、`/skills/` → `/about/#skills` 为 Astro 路由 301。文章主数据源为 `himi-api`，接口未建前只呈空态（不造假数据）。账号/认证/管理端等业务模块与第 4 部分部署验收随后进行。
+> **状态（2026-12-31）**：基础设施阶段第 2 部分（骨架，已复核）、第 3 部分（内容/资产迁移）、第 3B 部分（公开内容页迁移）与第 4 部分（部署验收）已完成。已上线：线上 `current` → release `20261231015424`，Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出（详见 `../himi-deploy/docs/` 与 artifacts 记录）。已实现首页、文章（空态）、工具、关于四个公开内容页（模块 `home` / `articles` / `tools` / `about`），主导航为 首页 / 文章 / 工具 / 关于；`/tools/` → `/projects/`、`/skills/` → `/about/#skills` 为 Astro 路由 301。文章主数据源为 `himi-api`，接口未建前只呈空态（不造假数据）。账号/认证/管理端等业务模块随后进行。
 
 ## 环境
 
