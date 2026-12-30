@@ -15,30 +15,30 @@ import type { Component } from "svelte";
  * The two spellings form a discriminated union so exactly one is supplied.
  */
 interface IconAppearance {
-	/** Rendered width. Either dimension may be given alone; the other scales. */
-	width?: number | string;
-	/** Rendered height. */
-	height?: number | string;
-	/** Passed through to the rendered `<svg>`. */
-	class?: string;
-	/** Passed through to the rendered `<svg>`. */
-	style?: string;
-	/** Renders the icon inline instead of as a replaced block. */
-	inline?: boolean;
-	/** Stroke colour, when the icon's own artwork uses `currentColor`. */
-	color?: string;
-	/** Mirrors the artwork horizontally, vertically, or both. */
-	flip?: string;
-	/** Rotation in degrees, clockwise. */
-	rotate?: number;
-	/** Marks the icon decorative for assistive technology. */
-	"aria-hidden"?: boolean | "true" | "false";
+  /** Rendered width. Either dimension may be given alone; the other scales. */
+  width?: number | string;
+  /** Rendered height. */
+  height?: number | string;
+  /** Passed through to the rendered `<svg>`. */
+  class?: string;
+  /** Passed through to the rendered `<svg>`. */
+  style?: string;
+  /** Renders the icon inline instead of as a replaced block. */
+  inline?: boolean;
+  /** Stroke colour, when the icon's own artwork uses `currentColor`. */
+  color?: string;
+  /** Mirrors the artwork horizontally, vertically, or both. */
+  flip?: string;
+  /** Rotation in degrees, clockwise. */
+  rotate?: number;
+  /** Marks the icon decorative for assistive technology. */
+  "aria-hidden"?: boolean | "true" | "false";
 }
 
 /** The current spelling. */
 interface CurrentIconProps extends IconAppearance {
-	icon: string;
-	name?: never;
+  icon: string;
+  name?: never;
 }
 
 /**
@@ -48,8 +48,8 @@ interface CurrentIconProps extends IconAppearance {
  * @deprecated
  */
 interface LegacyIconProps extends IconAppearance {
-	name: string;
-	icon?: never;
+  name: string;
+  icon?: never;
 }
 
 export type IconProps = CurrentIconProps | LegacyIconProps;

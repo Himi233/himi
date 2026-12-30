@@ -161,3 +161,99 @@ describe("architecture boundaries (skeleton-level)", () => {
     }
   });
 });
+
+/**
+ * S2 过渡期棘轮：旧主题目录是只减不增的存量，新分层不得再引用它。
+ * 每迁完一个页面 / 端点，就从 LEGACY_PAGE_ALLOWLIST 删除对应条目；
+ * 列表只允许缩小，新增引用会让测试失败。
+ */
+const LEGACY_DIRECTORIES = [
+  "assets/",
+  "components/",
+  "config/",
+  "constants/",
+  "content/",
+  "data/",
+  "i18n/",
+  "integration/",
+  "layouts/",
+  "plugins/",
+  "styles/",
+  "types/",
+  "user/",
+  "utils/",
+] as const;
+
+const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
+  "@assets/": "assets/",
+  "@components/": "components/",
+  "@constants/": "constants/",
+  "@i18n/": "i18n/",
+  "@layouts/": "layouts/",
+  "@utils/": "utils/",
+};
+
+const LEGACY_ROOT_FILES = new Set(["content.config.ts"]);
+
+const LEGACY_PAGE_ALLOWLIST = [
+  "pages/about.astro",
+  "pages/archive.astro",
+  "pages/index.astro",
+  "pages/shell-styles/[sheet].css.ts",
+  "pages/tools.astro",
+  "pages/widget-data/[name].json.ts",
+] as const;
+
+function legacyTargetOf(fromRelativePath: string, specifier: string): string | undefined {
+  for (const [alias, target] of Object.entries(LEGACY_ALIAS_TARGETS)) {
+    if (specifier.startsWith(alias)) return `${target}${specifier.slice(alias.length)}`;
+  }
+  return toSourcePath(fromRelativePath, specifier);
+}
+
+function isLegacyTarget(target: string | undefined): boolean {
+  if (target === undefined || target === "styles/global.css") return false;
+  return LEGACY_DIRECTORIES.some((directory) => target.startsWith(directory));
+}
+
+function importsLegacyTheme(file: { relativePath: string; imports: string[] }): boolean {
+  return file.imports.some((specifier) => {
+    return isLegacyTarget(legacyTargetOf(file.relativePath, specifier));
+  });
+}
+
+describe("S2 legacy theme isolation (ratchet)", () => {
+  it("keeps new layers free of legacy theme imports", () => {
+    for (const file of files) {
+      if (file.relativePath.startsWith("pages/")) continue;
+      if (LEGACY_ROOT_FILES.has(file.relativePath)) continue;
+      if (LEGACY_DIRECTORIES.some((directory) => file.relativePath.startsWith(directory))) continue;
+      for (const specifier of file.imports) {
+        const target = legacyTargetOf(file.relativePath, specifier);
+        expect(isLegacyTarget(target), `${file.relativePath} -> ${specifier}`).toBe(false);
+      }
+    }
+  });
+
+  it("only lets allowlisted pages import the legacy theme", () => {
+    const pagesUsingLegacy = files
+      .filter((file) => file.relativePath.startsWith("pages/") && importsLegacyTheme(file))
+      .map((file) => file.relativePath)
+      .sort();
+    expect(pagesUsingLegacy).toEqual([...LEGACY_PAGE_ALLOWLIST].sort());
+  });
+
+  it("keeps one Icon implementation behind virtual:himi-icons", () => {
+    const importers = files
+      .filter((file) => file.imports.includes("virtual:himi-icons"))
+      .map((file) => file.relativePath);
+    expect(importers).toEqual(["shared/ui/atoms/Icon.svelte"]);
+
+    const tsconfig = readFileSync(join(process.cwd(), "tsconfig.json"), "utf8");
+    expect(tsconfig).toMatch(/"@iconify\/svelte":\s*\[\s*"src\/shared\/ui\/atoms\/Icon\.svelte"\s*\]/);
+
+    const integration = readFileSync(join(SRC_ROOT, "integration", "index.ts"), "utf8");
+    expect(integration).toContain('join(src, "shared/ui/atoms/Icon.svelte")');
+    expect(integration).not.toContain('join(src, "components/atoms/display/Icon.svelte")');
+  });
+});

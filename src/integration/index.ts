@@ -110,7 +110,7 @@ function createAliases(paths: ResolvedHimiPaths) {
 		// `@iconify/svelte` is swapped for the theme's tree-shaken Icon component.
 		{
 			find: /^@iconify\/svelte$/,
-			replacement: join(src, "components/atoms/display/Icon.svelte"),
+			replacement: join(src, "shared/ui/atoms/Icon.svelte"),
 		},
 		...THEME_ALIASES.map(([prefix, sub]) => ({
 			find: new RegExp(`^${aliasPattern(prefix)}`),
@@ -268,7 +268,7 @@ export function himi(options: HimiOptions = {}): AstroIntegration {
 							`[overrides] ${legacyIconFiles.length} file(s) still import ` +
 								"`astro-icon`, which the theme no longer uses:\n" +
 								`${legacyIconFiles.map((file) => `  - ${file}`).join("\n")}\n` +
-								"  Import `atoms/display/Icon.svelte` instead and pass " +
+								"  Import `shared/ui/atoms/Icon.svelte` instead and pass " +
 								'`icon="prefix:name"` — it renders server-side SVG from a ' +
 								"build-time collection, so no hydration island is needed.",
 						);
