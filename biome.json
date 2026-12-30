@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!**/dist", "!**/.astro", "!**/*.md", "!**/*.astro", "!pnpm-workspace.yaml"] },
+  "files": {
+    "includes": ["**", "!**/dist", "!**/.astro", "!**/src/generated", "!**/*.md", "!**/*.astro", "!pnpm-workspace.yaml"]
+  },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
   "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
   "linter": { "enabled": true, "rules": { "recommended": true } },

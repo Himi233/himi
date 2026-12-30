@@ -5,6 +5,7 @@
 ## 事实基线
 
 - 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
+- 内容基线：`himi-content` 是唯一内容源，经 `scripts/content/sync.mjs` 物化；映射、白名单与校验规则见 `docs/architecture.md` §5.1。
 - 本仓是独立新前端（无上游模板）。业务模块开发在基础设施验收通过后开始；当前只有骨架期 `system` 占位模块。
 
 ## 不可违反的架构约束（PRD ARCH）
@@ -12,6 +13,7 @@
 - **全站 SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面请求时由 Node 渲染，不使用构建期页面预渲染。构建产物为 `dist/client/` 与 `dist/server/`。
 - **Node BFF**：浏览器只与本站同源交互；登录态读写经 Node 转发并由 Node 透传 `Set-Cookie`。只有基础设施层（`shared/infrastructure`、`modules/*/infrastructure`）可以发起外部 HTTP 请求。
 - **请求库与端口**：出站 HTTP 统一经 `HttpClient`（`shared/infrastructure/http/client.ts`，内部使用 **ky**）；只有该目录可以 `import "ky"`。模块的出站能力由 `domain` 定义端口接口（例如 `AuthGateway`），`infrastructure` 用共享 `HttpClient` 实现并做 DTO/错误映射；`application` 依赖注入的端口，不依赖具体实现，也不得直接引 ky 或 fetch。
+- **内容同步**：`himi-content` → 本仓只经 `scripts/content/sync.mjs`（`pnpm.cmd content:sync`）；不手改 `src/generated/content/**`、`public/assets/**`、`public/content/**`。配置只接受白名单 `site/profile/projects/skills/music.yaml` 与 `footer.html`；新增或变更映射、白名单、校验规则时须同步校验、测试与文档。公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验，发布构建使用真实内容。
 - **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
 - **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
 - **i18n**：首版只启用 `zh-CN` 与 `en`；所有界面文案走 key 与字典，不散落硬编码；新增/修改 key 必须同步两种语言字典。
@@ -29,11 +31,15 @@ pnpm.cmd check      # astro check + biome check
 pnpm.cmd test       # Vitest
 pnpm.cmd build
 pnpm.cmd start
+pnpm.cmd content:sync      # himi-content → src/generated/content + public（dev/check/test/build/start 前自动执行）
+pnpm.cmd content:validate  # 只校验内容源，不写盘
+pnpm.cmd content:check     # 比对物化产物与内容源，不写盘
 ```
 
 ## 文档与变更纪律
 
 - 改接口先改《Himi接口契约.md》，再同步 `src/shared/contracts`、模块 adapter 与 `himi-api`，并构建验证。
 - 改架构/目录/配置/流程时同步 `docs/architecture.md`、`docs/development.md` 与 README，避免文档与代码漂移。
+- 改内容同步映射、配置白名单或校验规则时，同步 `docs/architecture.md` §5.1、`README.md`、`docs/development.md` 以及 `../himi-content` 的 README / config README。
 - 不删/弱化已有测试；新增纯逻辑应有 Vitest 测试。不手改 `dist/`、`.astro/` 生成物；不提交 `.env`、日志与临时产物。
 - 不直接运行可能改动线上服务器的命令；部署按 `../himi-deploy` 文档单独执行。
