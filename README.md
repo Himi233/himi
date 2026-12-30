@@ -2,7 +2,9 @@
 
 Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容由 `himi-content` 经同步脚本物化后进入构建（不手改物化产物）。
 
-> **状态（2026-12-31，restore-theme 已上线）**：基础设施第 2/3/3B/4 部分与 S0 外观还原已完成并上线——`main` 已合并 PR #1（`8da1f0a`），线上 `current` → release `20261231025347`（Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
+> **状态（2026-12-31，图片热修 H 与 S1 治理完成）**：基础设施第 2/3/3B/4 部分、S0 外观还原与图片热修（H）已完成并上线——线上 `current` → release `20261231030914`（`main` `02ff8ce`；Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出；镜像已含 `client/` 供 Astro `/_image/` 自取源图，Nginx 直出 `/favicon/` 与 `/site.webmanifest`）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
+>
+> **治理（S1，2026-12-31）**：`Himi233/himi` 已转私有；`himi-content`、`himi-api`、`himi-deploy` 的 `infra/himi-v2` 已合并 main（`ade9356` / `47098de` / `2251bda`）；旧 `himi-web` 静态部署已清理并归档（服务器备份 `himi-web-static-releases-20261231.tar.gz`）。GitHub 免费账户的个人私有仓不支持分支保护/Rulesets（API 403），`main` 保护暂无法启用，继续以人工流程执行 PR + CI；待维护者在“升级 GitHub Pro / 改为公开 / 维持私有+手工约束”之间决定。S2（旧主题重写进新分层）、S3（开源治理）尚未开始。
 
 ## 环境
 
@@ -60,7 +62,7 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 - 配置白名单：`config/site.yaml`、`profile.yaml`、`projects.yaml`、`skills.yaml`、`music.yaml`、`footer.html`；旧 `himi-web` 的其他配置文件（导航、评论等）**当前不支持**，新增支持须同步校验与文档。
 - 数据：`data/*.ts` 在同步时按 Node 26 原生类型剥离加载并转为 JSON 校验落盘（`skills` / `projects` / `music` / `timeline` / `anime` / `compass` / `devices` / `friends` / `games`）；旧 `himi-web` 的 `@/types/*` 类型导入在同步时被剥离，不进入本仓。
 - 映射：`content/**/*.md` → `documents.json`；`content/` 其他文件 → `public/content/`；`assets/**` → `public/assets/**`；`public/**` 原样进入 `public/**`；`config/*` 与 `data/*` → `src/generated/content/{config,data}/*.json`；生成 `manifest.json`（源摘要、计数、文件清单）。
-- CI 公共仓库无法拉取私有内容仓，故 CI 与单测使用 `tests/fixtures/content/` 最小夹具（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 的校验 workflow 调用本仓可复用 `content-validate.yml`，发布构建在本机/发布环境用真实 `himi-content` 执行。详见 [docs/architecture.md](docs/architecture.md) §5。
+- CI 与单测不拉取真实内容仓，使用 `tests/fixtures/content/` 最小夹具（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 的校验 workflow 调用本仓可复用 `content-validate.yml`（`himi` 已私有：`himi-content` 使用 `THEME_REPO_TOKEN`，且 `himi` 的 Actions 访问权限设为 `user`），发布构建在本机/发布环境用真实 `himi-content` 执行。详见 [docs/architecture.md](docs/architecture.md) §5。
 
 ## 主题同步（过渡期 restore-theme）
 
