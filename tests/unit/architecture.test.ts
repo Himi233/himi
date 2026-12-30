@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -173,8 +173,8 @@ const LEGACY_DIRECTORIES = [
   "config/",
   "constants/",
   "content/",
+  "crosscutting/i18n/legacy/",
   "data/",
-  "i18n/",
   "integration/",
   "layouts/",
   "plugins/",
@@ -188,7 +188,7 @@ const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@assets/": "assets/",
   "@components/": "components/",
   "@constants/": "constants/",
-  "@i18n/": "i18n/",
+  "@i18n/": "crosscutting/i18n/legacy/",
   "@layouts/": "layouts/",
   "@utils/": "utils/",
 };
@@ -241,6 +241,15 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       .map((file) => file.relativePath)
       .sort();
     expect(pagesUsingLegacy).toEqual([...LEGACY_PAGE_ALLOWLIST].sort());
+  });
+
+  it("keeps the legacy i18n isolated with only en/zh_CN dictionaries", () => {
+    expect(existsSync(join(SRC_ROOT, "i18n"))).toBe(false);
+    expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "dictionaries")).sort()).toEqual(["en.ts", "zh-CN.ts"]);
+    expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "legacy", "languages")).sort()).toEqual([
+      "en.ts",
+      "zh_CN.ts",
+    ]);
   });
 
   it("keeps one Icon implementation behind virtual:himi-icons", () => {

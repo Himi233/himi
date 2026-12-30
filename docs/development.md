@@ -60,11 +60,11 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## 主题同步与公共内容页（restore-theme 过渡态）
 
-- **旧主题恢复**：`restore-theme` 分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/i18n`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils`、旧样式等）并接管 `src/pages/{index,archive,tools,about}.astro` 的渲染（旧主题外壳、音乐栏、Swup、主题切换随之恢复）。这些目录为过渡态，S2 重写进新分层后删除；Biome 已排除旧主题目录。
+- **旧主题恢复**：`restore-theme` 分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils`、旧样式等）并接管 `src/pages/{index,archive,tools,about}.astro` 的渲染（旧主题外壳、音乐栏、Swup、主题切换随之恢复）。这些目录为过渡态，S2 重写进新分层后删除；Biome 已排除旧主题目录。旧主题 i18n 运行时已迁到 `src/crosscutting/i18n/legacy/`（`@i18n/*` 别名指向该目录，仅 en/zh_CN），旧主题设计令牌迁到 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入）。
 - **theme:sync**：`scripts/theme/sync.mjs` 物化 `src/content/`、`src/data/`、`src/user/user-config.ts`、`src/assets/images/`、`src/config/FooterConfig.html`（不手改）；`src/assets/fonts/`（如 Yozai-Medium.ttf）入仓。站点/配置覆盖经 `src/user/user-config.ts` 合并旧主题 `src/config/*` 默认值与 himi-content 白名单配置。
 - **路由**：`/`（首页）、`/archive/`（文章空态）、`/tools/`（工具页唯一主入口）、`/about/`（关于 + `#skills` 锚点）、`/healthz`；`/projects/` 与 `/skills/` 不设路由（404，无重定向；用户 2026-12-31 选方案 1）。`src/pages/tools.astro` 为工具页（旧主题 `ProjectSection`），`src/pages/projects.astro`、`skills.astro` 已删除；新分层模块 `home/articles/tools/about` 保留，待 S2 重写接回。
 - **数据来源**：旧主题页面经 `src/utils/feature-data` 等旧主题工具读取 `theme:sync` 生成的 `src/data`/`src/content`；`himi-content` 仍是唯一内容源（`content:sync`）。文章在 `himi-api` 接口未建前只呈空态（PRD DATA-06/DATA-07；文章真实数据在模块 7 接入）。
-- **i18n 限制**：旧主题 i18n 由站点配置 `zh_CN` 决定，运行时 `en` 切换尚未恢复（S2 重写 i18n 时按新架构 `crosscutting/i18n` + `Accept-Language` 恢复）；新分层代码/测试仍使用 `src/crosscutting/i18n` 双语字典。
+- **i18n 限制**：旧主题 i18n 在 `src/crosscutting/i18n/legacy/`，语言取生成后的站点配置（当前 `zh_CN`），运行时 `en` 切换尚未恢复（S2 重写后统一到 `src/crosscutting/i18n` 新层 + `Accept-Language`）；新分层代码/测试仍使用 `src/crosscutting/i18n/index.ts` 的双语字典。`tests/unit/architecture.test.ts` 锁定 legacy 子目录为旧主题存量，`modules/`、`shared/`、`crosscutting/`（legacy 之外）、`host/` 不得引用它。
 - **测试夹具**：`tests/fixtures/content/` 含 `content/spec/about-illustration.webp`，因此内容管线夹具的 `publicFiles` 期望为 1 个文件（`content/spec/about-illustration.webp`）。
 - 新增/调整公开页面时同步更新 `docs/legacy-routes.md`、`README.md` 路由表与本文件；新分层文案必须同时补 `zh-CN`/`en` 字典。
 
@@ -81,13 +81,14 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 ## i18n
 
 - 新分层：文案 key 在 `src/crosscutting/i18n/index.ts` 中由 `zh-CN` 字典推导类型；`en` 必须覆盖同一组 key（`satisfies` 在类型检查时约束）；新增 key 同时改 `src/crosscutting/i18n/dictionaries/zh-CN.ts` 与 `en.ts`，使用 `translate(locale, key)` / `translator(locale)`；语言由 middleware 从 `Accept-Language` 解析并放入 `Astro.locals.locale`。
-- 过渡态（restore-theme）：旧主题页面使用 `src/i18n/`（旧主题字典，当前按 `siteConfig.lang = zh_CN` 渲染）；运行时 `Accept-Language: en` 尚未切换旧主题界面，S2 重写时统一到新 `crosscutting/i18n`。
+- 过渡态（restore-theme）：旧主题页面使用 `src/crosscutting/i18n/legacy/`（旧主题字典 `en.ts`/`zh_CN.ts`，当前按站点配置 `lang = zh_CN` 渲染；`@i18n/*` 别名指向它）；运行时 `Accept-Language: en` 尚未切换旧主题界面，S2 重写时统一到新 `crosscutting/i18n`。legacy 目录以外的 `src/i18n` 已不存在。
 
 ## 测试
 
 - `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
-- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 52 项测试（含内容管线夹具 `about-illustration.webp` 与工具页文案/路由变更适配）。
+- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 56 项测试（含内容管线夹具 `about-illustration.webp`、工具页文案/路由变更适配、旧主题过渡棘轮与 legacy i18n 隔离断言）。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
+- 字体：`pnpm.cmd fonts:check` 在 build 末尾自动执行，扫描 `dist` 下 `.html/.css/.mjs/.js` 中的 `url(...)` 字体引用并在 `dist/client` 解析（纯 SSR 的 `@font-face` 内联在 server chunk），校验无远程/未压缩字体与预算；当前 4 个 woff2 共 305.4 KB（预算 6144 KB）。
 - Playwright 未加入项目依赖；本地外观验收使用缓存中的 playwright-core + Edge headless（截图见 artifacts `20261231-Himi样式还原/screenshots`）。
 
 ## 新增模块（速查）
