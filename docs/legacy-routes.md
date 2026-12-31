@@ -1,6 +1,6 @@
 # 旧路由对照与迁移口径
 
-> 状态（2026-12-31，restore-theme 已上线；H2 静态图片与静态端点已落地）：旧站外观已最大程度恢复（恢复旧 `himi-web` 主题外壳/组件/样式/音乐栏/Swup）；工具页唯一主入口为 `/tools/`，用户选定不保留旧链接（`/projects/` 与 `/skills/` 不设路由、不重定向，返回 404）；技能清单固定展示在 `/about/` 的 `#skills` 锚点。H2 后图片直出 `/media/images/**`，`robots.txt`、`shell-styles`、`widget-data` 为构建期静态文件。S2 重写后删除旧主题过渡代码。依据：`../Himi产品需求分析.md` v2.0、`../Himi基础设施交接.md`。
+> 状态（2026-12-31，restore-theme 已上线；H2 静态图片与静态端点已落地；S2 PR-G2 关于页已重写）：旧站外观已最大程度恢复（恢复旧 `himi-web` 主题外壳/组件/样式/音乐栏/Swup）；工具页唯一主入口为 `/tools/`，用户选定不保留旧链接（`/projects/` 与 `/skills/` 不设路由、不重定向，返回 404）；技能清单固定展示在 `/about/` 的 `#skills` 锚点。关于页已按新分层重写（`modules/about/application/pages/AboutPage.astro` + `SkillSection.svelte`，`AboutGateway` 端口由 adapter 读取 `crosscutting/content`），其余首页/文章/工具内容区仍为旧主题过渡实现。H2 后图片直出 `/media/images/**`，`robots.txt`、`shell-styles`、`widget-data` 为构建期静态文件。S2 重写后删除旧主题过渡代码。依据：`../Himi产品需求分析.md` v2.0、`../Himi基础设施交接.md`。
 
 ## 1. 路由映射
 
@@ -13,7 +13,7 @@
 | `/categories/`、`/tags/` | 分类/标签页 | 不进入主导航；是否保留直达页由文章模块按 PRD 决定；基础设施阶段不实现 |
 | `/tools/` | 无独立页（新口径） | **已实现（restore-theme）**：工具页唯一主入口（200），显示名“工具”，读 `himi-content` 的 `projects` 配置/数据，分类筛选在浏览器端；CRUD/详情/搜索待模块 9 |
 | `/projects/` | 项目页 | **不提供（404）**：用户 2026-12-31 选方案 1，删除 `src/pages/projects.astro`，不设重定向；旧的“保留 `/projects/` 主入口”口径作废 |
-| `/about/` | 关于页（技术栈、个人插画等） | **已实现（restore-theme 过渡）**：旧主题关于页 + 技能清单 `#skills` |
+| `/about/` | 关于页（技术栈、个人插画等） | **已实现（新分层，PR-G2）**：`AboutPage.astro` + `SkillSection.svelte`，渲染 `about.md` 与技能清单 `#skills`；旧主题 Markdown/SkillCard/SkillSection 已删除 |
 | `/skills/` | 技能页（module-1 起 meta refresh 到 `/about/#skills`） | **不提供（404）**：删除 `src/pages/skills.astro`，不设重定向；技能清单固定在 `/about/#skills` |
 | `/rss/` | RSS 使用指南页 | 保留 RSS 引导页（SITE-05；业务阶段重写文案/样式） |
 | `/rss.xml` | RSS 2.0 XML（旧 `@astrojs/rss`） | 保留 RSS（SITE-05）；按 PRD PUB-05 运行期基于 `himi-api` 生成（业务阶段实现） |

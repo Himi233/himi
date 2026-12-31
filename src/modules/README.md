@@ -1,20 +1,20 @@
 # `src/modules/`
 
-按业务模块（限界上下文）垂直划分。当前模块与页面归属（S2 PR-D 起页面组合由各模块 `application/pages/` 承载；过渡期仍由旧主题渲染，重写完成后删除旧主题代码）：
+按业务模块（限界上下文）垂直划分。当前模块与页面归属（S2 PR-D 起页面组合由各模块 `application/pages/` 承载；PR-G2 已完成关于页重写，其余过渡页仍由旧主题渲染，重写完成后删除旧主题代码）：
 
 - `home`：首页公共展示（Banner、站长简介与链接、最新文章区壳）；
 - `articles`：文章列表（空态；文章主数据源在 himi-api，模块 7 接入）；
 - `tools`：工具页（读取 himi-content 的 projects 配置与数据，显示名“工具”，主路由 `/tools/`）；
-- `about`：关于页（`spec/about.md` 渲染 + 技能清单 `#skills`）；
+- `about`：关于页（PR-G2 新分层：`spec/about.md` 渲染 + 技能清单 `#skills`；`domain/model.ts` 定义 `AboutContent`、`domain/ports.ts` 定义 `AboutGateway`，由 `infrastructure/about-gateway.ts` 读取 `crosscutting/content`）；
 - `system`：`/healthz` 健康检查纯函数。
 
-这些公共内容页面由第 3B 部分以新分层实现；restore-theme 过渡期外观由旧主题渲染。PR-D 起 `src/pages/*.astro` 只做薄壳，页面组合位于各模块 `application/pages/*.astro`，过渡期这些页面渲染旧主题并被 `tests/unit/architecture.test.ts` 的 `LEGACY_MODULE_PAGE_ALLOWLIST` 锁定（只减不增）；重写完成一页即从白名单移除，旧主题代码最终删除。不涉及动态接口、账号与认证（业务开发阶段才试点）。
+这些公共内容页面由第 3B 部分以新分层实现；restore-theme 过渡期外观由旧主题渲染。PR-D 起 `src/pages/*.astro` 只做薄壳，页面组合位于各模块 `application/pages/*.astro`；PR-G2 后剩余过渡页（`home`、`articles`、`tools`）仍被 `tests/unit/architecture.test.ts` 的 `LEGACY_MODULE_PAGE_ALLOWLIST` 锁定（只减不增），重写完成一页即从白名单移除，旧主题代码最终删除。不涉及动态接口、账号与认证（业务开发阶段才试点）。
 
 ## 顶层目录与依赖倒置（PR-G1）
 
 `src/` 顶层目标是 `assets/`、`crosscutting/`、`generated/`、`host/`、`modules/`、`pages/`、`shared/`、`styles/`（根文件 `env.d.ts`、`middleware.ts`）；`generated/` 是内容同步与图片清单的机器生成区，`styles/` 是全局样式入口，`assets/fonts/` 入仓长期保留。过渡存量顶层 `components/`、`content/`、`data/` 与旧根文件只减不增，完整并集与目标清单见 `tests/unit/architecture.test.ts` 的 `TARGET_SRC_*`/`LEGACY_*` 与 `docs/architecture.md` §2。
 
-DDD 依赖倒置不是给每个模块都造接口，而是只在出现外部能力或可替换数据边界时落地：`domain/ports.ts` 用领域语言定义端口，`application` 的工厂通过构造参数接收端口并返回用例服务，`infrastructure` 用共享 `HttpClient`（ky）实现端口并做 DTO ↔ 领域模型/错误映射。存在 `infrastructure/` 的模块必须同时提供 `domain/ports.ts` 与 `index.ts` 装配工厂（工厂实例化端口实现并注入 application）；纯静态内容或 `/healthz` 这类纯规则模块不需要空端口。`host` 组合根（`src/host/runtime.ts` 的 `RuntimeDependencies` 与 `services.ts`）只调用模块 `index.ts` 工厂，并只在 `Services` 上暴露模块服务；页面从 `Astro.locals.services` 取服务。服务端 DI 不使用 Svelte 的 `setContext`/`getContext`（组件树内客户端上下文），请求级数据（Cookie、locale、requestId）显式传参，不能被放进进程级可变单例。
+DDD 依赖倒置不是给每个模块都造接口，而是只在出现外部能力或可替换数据边界时落地：`domain/ports.ts` 用领域语言定义端口，`application` 的工厂通过构造参数接收端口并返回用例服务，`infrastructure` 实现端口并做 DTO ↔ 领域模型/错误映射（调用外部 HTTP 时用共享 `HttpClient`/ky；如 `about` 的本地内容读取 adapter 读取 `crosscutting/content`）。存在 `infrastructure/` 的模块必须同时提供 `domain/ports.ts` 与 `index.ts` 装配工厂（工厂实例化端口实现并注入 application）；纯静态内容或 `/healthz` 这类纯规则模块不需要空端口。`host` 组合根（`src/host/runtime.ts` 的 `RuntimeDependencies` 与 `services.ts`）只调用模块 `index.ts` 工厂，并只在 `Services` 上暴露模块服务；页面从 `Astro.locals.services` 取服务。服务端 DI 不使用 Svelte 的 `setContext`/`getContext`（组件树内客户端上下文），请求级数据（Cookie、locale、requestId）显式传参，不能被放进进程级可变单例。
 
 ## 新增模块
 

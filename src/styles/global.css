@@ -10,6 +10,9 @@
   --color-primary: hsl(240 64% 52%);
   --color-on-primary: #ffffff;
   --color-accent-soft: hsl(240 60% 95%);
+  /* 阅读正文：沿用旧主题 Markdown 的 Tailwind Typography 灰阶，保持大字正文与深色标题层次。 */
+  --color-prose-body: oklch(37.3% 0.034 259.733);
+  --color-prose-heading: oklch(21% 0.034 264.665);
   --radius-card: 1rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -26,6 +29,8 @@
     --color-primary: hsl(240 80% 74%);
     --color-on-primary: #191a2e;
     --color-accent-soft: hsl(240 30% 20%);
+    --color-prose-body: oklch(87.2% 0.01 258.338);
+    --color-prose-heading: #ffffff;
   }
 }
 
@@ -38,6 +43,8 @@
   --color-primary: hsl(240 80% 74%);
   --color-on-primary: #191a2e;
   --color-accent-soft: hsl(240 30% 20%);
+  --color-prose-body: oklch(87.2% 0.01 258.338);
+  --color-prose-heading: #ffffff;
 }
 
 @layer base {

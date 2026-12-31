@@ -26,4 +26,16 @@ describe("renderDocumentMarkdown", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
   });
+
+  it("adds stable heading ids and hidden anchors without linkifying technical names", () => {
+    const html = renderDocumentMarkdown(
+      "spec/about.md",
+      "# Himi\n\n## 工具\n\n## 工具\n\n.NET / ASP.NET Core / EF Core",
+    );
+    expect(html).toContain('<h1 id="himi">Himi<a class="anchor" href="#himi">');
+    expect(html).toContain('<h2 id="工具">工具<a class="anchor" href="#工具">');
+    expect(html).toContain('<h2 id="工具-1">工具<a class="anchor" href="#工具-1">');
+    expect(html).toContain("ASP.NET Core");
+    expect(html).not.toContain('<a href="http://asp.net"');
+  });
 });

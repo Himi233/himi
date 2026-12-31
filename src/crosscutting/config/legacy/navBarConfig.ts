@@ -1,6 +1,5 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { aboutConfig } from "@/crosscutting/config/legacy/aboutConfig";
 import { albumsConfig } from "@/crosscutting/config/legacy/albumsConfig";
 import { animeConfig } from "@/crosscutting/config/legacy/animeConfig";
 import { compassConfig } from "@/crosscutting/config/legacy/compassConfig";
@@ -173,7 +172,6 @@ const unavailableFeatureRoutes: ReadonlySet<string> = new Set([
 	...(devicesConfig.enable ? [] : ["/devices"]),
 	...(gamesConfig.enable ? [] : ["/games"]),
 	...(timelineConfig.enable ? [] : ["/timeline"]),
-	...(aboutConfig.enable ? [] : ["/about"]),
 	...(seriesConfig.enable ? [] : ["/series"]),
 ]);
 

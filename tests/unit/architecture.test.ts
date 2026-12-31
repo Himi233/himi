@@ -262,7 +262,6 @@ const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
 const LEGACY_ROOT_FILES = new Set<string>(LEGACY_SRC_ROOT_FILES);
 
 const LEGACY_PAGE_ALLOWLIST = [
-  "pages/about.astro",
   "pages/shell-styles/[sheet].css.ts",
   "pages/tools.astro",
   "pages/widget-data/[name].json.ts",
@@ -273,7 +272,6 @@ const LEGACY_PAGE_ALLOWLIST = [
  * 该清单只减不增：某页面重写完成（不再引用旧主题）后，立即从清单删除对应条目。
  */
 const LEGACY_MODULE_PAGE_ALLOWLIST = [
-  "modules/about/application/pages/AboutPage.astro",
   "modules/articles/application/pages/ArticlesPage.astro",
   "modules/home/application/pages/HomePage.astro",
   "modules/tools/application/pages/ToolsPage.astro",

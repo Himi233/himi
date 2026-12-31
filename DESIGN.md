@@ -1,6 +1,6 @@
 # DESIGN.md — Himi 设计基础
 
-> 状态：基础设施第 2 部分骨架 + 第 3B 部分公开内容页（2026-12-31）。新分层令牌定义在 `src/styles/global.css`，旧主题（过渡期）令牌定义在 `src/styles/theme/tokens.css`；本文是说明来源，修改令牌必须同步两处。
+> 状态：基础设施第 2 部分骨架 + 第 3B 部分公开内容页 + S2 PR-G2 关于页重写（2026-12-31）。新分层令牌定义在 `src/styles/global.css`，旧主题（过渡期）令牌定义在 `src/styles/theme/tokens.css`；本文是说明来源，既有共同令牌修改须同步两处，仅新分层使用的令牌（如 about 正文色）只定义在 `global.css`。
 
 ## 品牌与调性
 
@@ -20,6 +20,8 @@
 | `--color-primary` | `hsl(240 64% 52%)` | `hsl(240 80% 74%)` | 主操作与强调（`bg-primary`/`text-primary`） |
 | `--color-on-primary` | `#ffffff` | `#191a2e` | 主色上的文字（`text-on-primary`） |
 | `--color-accent-soft` | `hsl(240 60% 95%)` | `hsl(240 30% 20%)` | 弱强调底色（`bg-accent-soft`） |
+| `--color-prose-body` | `oklch(37.3% 0.034 259.733)` | `oklch(87.2% 0.01 258.338)` | 关于页 Markdown 正文（与旧主题 Tailwind Typography 外观对齐） |
+| `--color-prose-heading` | `oklch(21% 0.034 264.665)` | `#ffffff` | 关于页 Markdown 标题与正文链接强调色 |
 | `--radius-card` | `1rem` | `1rem` | 卡片圆角（`rounded-card`） |
 
 > 对比度：浅色 `#1a1b21` on `#f8f7fb`、`#ffffff` on `hsl(240 64% 52%)`；深色 `#eceaf4` on `#14151b`、`#191a2e` on `hsl(240 80% 74%)` 均为高对比组合。新增颜色必须分别验证浅/深色文字对比度（≥ 4.5:1）。
@@ -31,7 +33,7 @@
 - 字体栈：`--font-sans`（body）；等宽：`--font-mono`。
 - 首页标题：`text-4xl sm:text-5xl font-semibold tracking-tight`；正文 `leading-7`；次级说明 `text-sm text-muted`。
 - 行宽约束：正文容器 `max-w-3xl`（骨架首页），错误页 `max-w-xl`。
-- 关于页 Markdown 正文使用 `.prose-himi`（`global.css` 的 `@layer components`）渲染标题、段落、列表、链接、代码、图片、引用与分隔线，只使用语义令牌；图片带圆角与边框。
+- 关于页 Markdown 正文由 `src/modules/about/application/pages/AboutPage.astro` 的 `.about-prose` 渲染标题、段落、列表、链接、代码、图片、引用与分隔线，颜色使用 `--color-prose-body`/`--color-prose-heading` 语义令牌；标题带 `id` 与隐藏的 `#` 锚点（hover/focus 显示），图片带圆角。
 
 ## 间距与形状
 
