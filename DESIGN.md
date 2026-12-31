@@ -1,12 +1,12 @@
 # DESIGN.md — Himi 设计基础
 
-> 状态：基础设施第 2 部分骨架 + 第 3B 部分公开内容页 + S2 PR-G2 关于页重写（2026-12-31）。新分层令牌定义在 `src/styles/global.css`，旧主题（过渡期）令牌定义在 `src/styles/theme/tokens.css`；本文是说明来源，既有共同令牌修改须同步两处，仅新分层使用的令牌（如 about 正文色）只定义在 `global.css`。
+> 状态（2026-12-31）：S2 主题重写完成，旧主题目录已删除。新分层语义令牌定义在 `src/styles/global.css`；共享壳层沿用的 `--mc-*` 主题令牌与字体声明在 `src/styles/app/tokens.css`、`src/styles/app/font-faces.css`（由构建期字体子集生成 woff2）。本文是说明来源，涉及共同明暗/强调色的修改须同步 `global.css` 与 `styles/app/tokens.css`，仅新分层使用的令牌（如 about 正文色）只定义在 `global.css`。
 
 ## 品牌与调性
 
 - Himi / 氷の向こう：冷静、克制、清晰，偏内容阅读体验。
 - 品牌色相：**240**（蓝紫方向）。默认跟随系统浅/深色偏好（`prefers-color-scheme`）；`ThemeToggle` 可手动切换并记忆（`data-theme` + localStorage `himi-theme`）。
-- 字体使用系统字体栈，不加载 webfont；中文优先 PingFang SC / Microsoft YaHei，英文优先 system-ui。
+- 基础文字使用系统字体栈（中文优先 PingFang SC / Microsoft YaHei，英文优先 system-ui），不请求外部字体；品牌标题沿用本地子集化的 Yozai 字体（源文件 `src/assets/fonts/Yozai-Medium.ttf`，构建生成 woff2）。
 
 ## 语义令牌
 
@@ -20,7 +20,7 @@
 | `--color-primary` | `hsl(240 64% 52%)` | `hsl(240 80% 74%)` | 主操作与强调（`bg-primary`/`text-primary`） |
 | `--color-on-primary` | `#ffffff` | `#191a2e` | 主色上的文字（`text-on-primary`） |
 | `--color-accent-soft` | `hsl(240 60% 95%)` | `hsl(240 30% 20%)` | 弱强调底色（`bg-accent-soft`） |
-| `--color-prose-body` | `oklch(37.3% 0.034 259.733)` | `oklch(87.2% 0.01 258.338)` | 关于页 Markdown 正文（与旧主题 Tailwind Typography 外观对齐） |
+| `--color-prose-body` | `oklch(37.3% 0.034 259.733)` | `oklch(87.2% 0.01 258.338)` | 关于页 Markdown 正文（与既有 Tailwind Typography 排版观感对齐） |
 | `--color-prose-heading` | `oklch(21% 0.034 264.665)` | `#ffffff` | 关于页 Markdown 标题与正文链接强调色 |
 | `--radius-card` | `1rem` | `1rem` | 卡片圆角（`rounded-card`） |
 

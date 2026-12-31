@@ -198,12 +198,6 @@ describe("architecture boundaries (skeleton-level)", () => {
   });
 });
 
-/**
- * S2 PR-G1 目标目录基线：src/ 顶层只允许目标分层加过渡存量。
- * - TARGET_SRC_ROOT_FILES / TARGET_SRC_DIRECTORIES 是最终结构；
- * - LEGACY_ROOT_FILES / LEGACY_SRC_DIRECTORIES 只减不增，删除后同步收窄并集。
- * 新增顶层目录或文件前，先更新架构文档与这里的目标结构，而不是扩过渡清单。
- */
 const TARGET_SRC_DIRECTORIES = [
   "assets/",
   "crosscutting/",
@@ -215,119 +209,59 @@ const TARGET_SRC_DIRECTORIES = [
   "styles/",
 ] as const;
 const TARGET_SRC_ROOT_FILES = ["env.d.ts", "middleware.ts"] as const;
-const LEGACY_SRC_DIRECTORIES = ["components/", "content/", "data/"] as const;
-const LEGACY_SRC_ROOT_FILES = ["content.config.ts", "env-legacy.d.ts", "global.d.ts"] as const;
 
-describe("S2 target directory map (PR-G1)", () => {
-  it("keeps src top-level directories within the target map plus shrink-only legacy roots", () => {
+describe("S2 target directory map (final)", () => {
+  it("keeps src top-level directories within the target map", () => {
     const directories = readdirSync(SRC_ROOT, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => `${entry.name}/`)
       .sort();
-    expect(directories).toEqual([...TARGET_SRC_DIRECTORIES, ...LEGACY_SRC_DIRECTORIES].sort());
+    expect(directories).toEqual([...TARGET_SRC_DIRECTORIES].sort());
   });
 
-  it("keeps src root files within Astro conventions plus shrink-only legacy files", () => {
+  it("keeps src root files within the target map", () => {
     const rootFiles = readdirSync(SRC_ROOT, { withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
       .sort();
-    expect(rootFiles).toEqual([...TARGET_SRC_ROOT_FILES, ...LEGACY_SRC_ROOT_FILES].sort());
+    expect(rootFiles).toEqual([...TARGET_SRC_ROOT_FILES].sort());
   });
-});
 
-/**
- * S2 过渡期棘轮：旧主题目录是只减不增的存量，新分层不得再引用它。
- * 每迁完一个页面 / 端点，就从 LEGACY_PAGE_ALLOWLIST 删除对应条目；
- * 列表只允许缩小，新增引用会让测试失败。
- */
-const LEGACY_DIRECTORIES = [
-  "assets/images/",
-  "components/",
-  "content/",
-  "crosscutting/config/legacy/",
-  "data/",
-  "shared/types/",
-  "shared/utils/",
-  "styles/theme/",
-] as const;
-
-const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
-  "@assets/": "assets/",
-  "@components/": "components/",
-  "@config/": "crosscutting/config/legacy/",
-  "@utils/": "shared/utils/",
-};
-
-const LEGACY_ROOT_FILES = new Set<string>(LEGACY_SRC_ROOT_FILES);
-
-const LEGACY_PAGE_ALLOWLIST = [
-  "pages/shell-styles/[sheet].css.ts",
-  "pages/tools.astro",
-  "pages/widget-data/[name].json.ts",
-] as const;
-
-/**
- * S2 PR-D 过渡：页面组合从 `src/pages` 迁入模块应用层页面文件后，旧主题组件仍由这些文件渲染。
- * 该清单只减不增：某页面重写完成（不再引用旧主题）后，立即从清单删除对应条目。
- */
-const LEGACY_MODULE_PAGE_ALLOWLIST = [
-  "modules/articles/application/pages/ArticlesPage.astro",
-  "modules/home/application/pages/HomePage.astro",
-  "modules/tools/application/pages/ToolsPage.astro",
-] as const;
-
-function legacyTargetOf(fromRelativePath: string, specifier: string): string | undefined {
-  for (const [alias, target] of Object.entries(LEGACY_ALIAS_TARGETS)) {
-    if (specifier.startsWith(alias)) return `${target}${specifier.slice(alias.length)}`;
-  }
-  return toSourcePath(fromRelativePath, specifier);
-}
-
-function isLegacyTarget(target: string | undefined): boolean {
-  if (target === undefined || target === "styles/global.css") return false;
-  return LEGACY_DIRECTORIES.some((directory) => target.startsWith(directory));
-}
-
-function importsLegacyTheme(file: { relativePath: string; imports: string[] }): boolean {
-  return file.imports.some((specifier) => {
-    return isLegacyTarget(legacyTargetOf(file.relativePath, specifier));
-  });
-}
-
-describe("S2 legacy theme isolation (ratchet)", () => {
-  it("keeps new layers free of legacy theme imports", () => {
-    for (const file of files) {
-      if (file.relativePath.startsWith("pages/")) continue;
-      if (LEGACY_ROOT_FILES.has(file.relativePath)) continue;
-      if (LEGACY_DIRECTORIES.some((directory) => file.relativePath.startsWith(directory))) continue;
-      if ((LEGACY_MODULE_PAGE_ALLOWLIST as readonly string[]).includes(file.relativePath)) continue;
-      for (const specifier of file.imports) {
-        const target = legacyTargetOf(file.relativePath, specifier);
-        expect(isLegacyTarget(target), `${file.relativePath} -> ${specifier}`).toBe(false);
-      }
+  it("keeps removed legacy theme paths removed", () => {
+    for (const path of [
+      "components",
+      "content",
+      "data",
+      "layouts",
+      "user",
+      "i18n",
+      "shared/constants",
+      "shared/utils",
+      "shared/types",
+      "shared/infrastructure/http/legacy-client.ts",
+      "crosscutting/config/legacy",
+      "crosscutting/i18n/legacy",
+      "styles/theme",
+      "assets/images",
+      "content.config.ts",
+      "env-legacy.d.ts",
+      "global.d.ts",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
     }
   });
 
-  it("only lets allowlisted pages import the legacy theme", () => {
-    const pagesUsingLegacy = files
-      .filter((file) => file.relativePath.startsWith("pages/") && importsLegacyTheme(file))
-      .map((file) => file.relativePath)
-      .sort();
-    expect(pagesUsingLegacy).toEqual([...LEGACY_PAGE_ALLOWLIST].sort());
+  it("keeps legacy path aliases out of source imports", () => {
+    for (const file of files) {
+      for (const specifier of file.imports) {
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(/^@(components|utils|config|assets)\//);
+      }
+    }
   });
+});
 
-  it("only lets allowlisted module application pages render the legacy theme", () => {
-    const modulePagesUsingLegacy = files
-      .filter((file) => file.relativePath.startsWith("modules/") && importsLegacyTheme(file))
-      .map((file) => file.relativePath)
-      .sort();
-    expect(modulePagesUsingLegacy).toEqual([...LEGACY_MODULE_PAGE_ALLOWLIST].sort());
-  });
-
+describe("S2 theme runtime and UI boundaries", () => {
   it("keeps one i18n implementation with only en and zh-CN dictionaries", () => {
-    expect(existsSync(join(SRC_ROOT, "i18n"))).toBe(false);
-    expect(existsSync(join(SRC_ROOT, "crosscutting", "i18n", "legacy"))).toBe(false);
     expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "dictionaries")).sort()).toEqual(["en.ts", "zh-CN.ts"]);
   });
 
@@ -340,37 +274,20 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       "preferences-storage.ts",
       "default-scheme-style.ts",
     ]) {
-      expect(existsSync(join(SRC_ROOT, "shared", "utils", name))).toBe(false);
-      expect(existsSync(join(SRC_ROOT, "crosscutting", "theme", name))).toBe(true);
+      expect(existsSync(join(SRC_ROOT, "crosscutting", "theme", name)), name).toBe(true);
     }
-    expect(existsSync(join(SRC_ROOT, "shared", "constants"))).toBe(false);
-    expect(existsSync(join(SRC_ROOT, "crosscutting", "site", "icon.ts"))).toBe(true);
-    expect(existsSync(join(SRC_ROOT, "crosscutting", "site", "site-config.ts"))).toBe(true);
-    expect(existsSync(join(SRC_ROOT, "user"))).toBe(false);
+    for (const path of [
+      "crosscutting/site/icon.ts",
+      "crosscutting/site/site-config.ts",
+      "crosscutting/site/fonts.ts",
+      "crosscutting/site/font-options.ts",
+      "crosscutting/site/font-types.ts",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(true);
+    }
   });
 
-  it("keeps the shared shell in shared/ui with the legacy copies removed", () => {
-    for (const path of [
-      "components/organisms/TopAppBar.astro",
-      "components/organisms/Footer.astro",
-      "components/organisms/SiteNavigationDrawer.svelte",
-      "components/atoms/blog/FooterBar.astro",
-      "components/atoms/overlay/Snackbar.svelte",
-      "components/organisms/BannerStage.astro",
-      "components/organisms/CategoryBar.astro",
-      "components/organisms/ContextMenu.svelte",
-      "components/organisms/DisplaySettings.svelte",
-      "components/organisms/FloatingControls.astro",
-      "components/organisms/LightDarkSwitch.svelte",
-      "components/organisms/RouteProgress.svelte",
-      "components/organisms/Search.svelte",
-      "components/organisms/SideBar.astro",
-      "components/system/ConfigCarrier.astro",
-      "components/system/ImageFallback.astro",
-      "components/system/UmamiRuntime.astro",
-    ]) {
-      expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
-    }
+  it("keeps the shared shell in shared/ui and the legacy copies removed", () => {
     for (const path of [
       "shared/ui/organisms/TopAppBar.astro",
       "shared/ui/organisms/Footer.astro",
@@ -392,11 +309,18 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     ]) {
       expect(existsSync(join(SRC_ROOT, path)), path).toBe(true);
     }
-    const shellFiles = files.filter((file) => file.relativePath.startsWith("shared/ui/"));
-    expect(shellFiles.some((file) => importsLegacyTheme(file))).toBe(false);
+    for (const path of [
+      "components/organisms/TopAppBar.astro",
+      "components/organisms/Footer.astro",
+      "components/organisms/SiteNavigationDrawer.svelte",
+      "components/atoms/blog/FooterBar.astro",
+      "components/system/ConfigCarrier.astro",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
+    }
   });
 
-  it("keeps the shared app layout in shared/ui with the legacy layouts removed", () => {
+  it("keeps the shared app layout in shared/ui for all four pages", () => {
     for (const path of ["layouts/Layout.astro", "layouts/MainGridLayout.astro"]) {
       expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
     }
@@ -422,20 +346,11 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     expect(integration).not.toContain('join(src, "components/atoms/display/Icon.svelte")');
   });
 
-  it("keeps src/ from reaching into build-time sources except the known adapters", () => {
-    // `build/` holds the Astro integration and the Markdown plugins: build-only
-    // code with no server or browser counterpart. Site code may only borrow the
-    // Markdown helpers that still need the plugin implementation, and this
-    // allowlist is shrink-only — S2 removes these adapters with the legacy theme.
+  it("keeps src/ out of build-time sources now that the legacy adapters are gone", () => {
     const importers = files
       .filter((file) => file.imports.some((specifier) => specifier.includes("/build/")))
       .map((file) => file.relativePath)
       .sort();
-    expect(importers).toEqual([
-      "shared/utils/acfun.ts",
-      "shared/utils/bilibili.ts",
-      "shared/utils/markdown-assets.ts",
-      "shared/utils/youtube.ts",
-    ]);
+    expect(importers).toEqual([]);
   });
 });

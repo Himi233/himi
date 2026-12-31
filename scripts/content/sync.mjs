@@ -7,6 +7,25 @@ import { buildContent, ContentSyncError, DEFAULT_CONTENT_DIR } from "./pipeline.
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const GENERATED_DIR = join(REPO_ROOT, "src", "generated", "content");
 const PUBLIC_DIR = join(REPO_ROOT, "public");
+const USER_CONFIG_FILE = join(REPO_ROOT, "src", "crosscutting", "site", "generated-user-config.ts");
+const CONFIG_NAMES = ["site", "profile", "projects", "skills", "music"];
+
+function userConfigSource(result) {
+  const overrides = {};
+  for (const name of CONFIG_NAMES) {
+    const raw = result.generatedFiles.get(`config/${name}.json`);
+    if (typeof raw !== "string") {
+      throw new ContentSyncError([`缺少配置生成产物 config/${name}.json`]);
+    }
+    overrides[name] = JSON.parse(raw);
+  }
+  return [
+    "/** 由 scripts/content/sync.mjs 从 himi-content 物化生成；不要手改。 */",
+    `export const userConfigOverrides: Readonly<Record<string, unknown>> = ${JSON.stringify(overrides, null, 2)};`,
+    `export const userConfigSources: readonly string[] = ${JSON.stringify(CONFIG_NAMES)};`,
+    "",
+  ].join("\n");
+}
 
 const USAGE = `用法: node scripts/content/sync.mjs [选项]
 
@@ -83,6 +102,9 @@ function printSummary(result, contentDir) {
 
 function compareWithDisk(result, previousManifest) {
   const problems = [];
+  if (!existsSync(USER_CONFIG_FILE) || readFileSync(USER_CONFIG_FILE, "utf8") !== userConfigSource(result)) {
+    problems.push("缺少或过期: src/crosscutting/site/generated-user-config.ts");
+  }
   const diskGenerated = listDiskFiles(GENERATED_DIR);
   for (const rel of [...result.generatedFiles.keys()].sort()) {
     const abs = join(GENERATED_DIR, rel);
@@ -125,6 +147,8 @@ function writeOutputs(result, previousManifest) {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, text, "utf8");
   }
+  mkdirSync(dirname(USER_CONFIG_FILE), { recursive: true });
+  writeFileSync(USER_CONFIG_FILE, userConfigSource(result), "utf8");
   for (const rel of previousManifest?.publicFiles ?? []) {
     if (!result.publicFiles.has(rel)) {
       const abs = join(PUBLIC_DIR, rel);
