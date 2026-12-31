@@ -279,6 +279,27 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     expect(existsSync(join(SRC_ROOT, "user"))).toBe(false);
   });
 
+  it("keeps the shared shell in shared/ui with the legacy copies removed", () => {
+    for (const path of [
+      "components/organisms/TopAppBar.astro",
+      "components/organisms/Footer.astro",
+      "components/organisms/SiteNavigationDrawer.svelte",
+      "components/atoms/blog/FooterBar.astro",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
+    }
+    for (const path of [
+      "shared/ui/organisms/TopAppBar.astro",
+      "shared/ui/organisms/Footer.astro",
+      "shared/ui/organisms/SiteNavigationDrawer.svelte",
+      "shared/ui/atoms/FooterBar.astro",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(true);
+    }
+    const shellFiles = files.filter((file) => file.relativePath.startsWith("shared/ui/"));
+    expect(shellFiles.some((file) => importsLegacyTheme(file))).toBe(false);
+  });
+
   it("keeps one Icon implementation behind virtual:himi-icons", () => {
     const importers = files
       .filter((file) => file.imports.includes("virtual:himi-icons"))
