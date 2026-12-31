@@ -25,7 +25,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const url = new URL(context.request.url);
 
   context.locals.requestId = requestId;
-  context.locals.services = createServices(process.env);
+  context.locals.services = createServices(process.env, { requestId });
   context.locals.locale = detectLocale(context.request.headers.get("accept-language"));
 
   const guard = matchRouteGuard(url.pathname);
