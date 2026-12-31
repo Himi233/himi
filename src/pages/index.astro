@@ -5,7 +5,7 @@ import { getListedPosts } from "@utils/content-utils";
 import { normalizePageSize } from "@utils/pagination";
 import type { Page } from "astro";
 import type { CollectionEntry } from "astro:content";
-import { postListConfig } from "@/config/postListConfig";
+import { postListConfig } from "@/crosscutting/config/legacy/postListConfig";
 
 const allPosts = await getListedPosts();
 const pageSize = normalizePageSize(postListConfig.pageSize);

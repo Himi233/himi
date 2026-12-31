@@ -14,10 +14,11 @@
     "paths": {
       "@/*": ["src/*"],
       "@components/*": ["src/components/*"],
-      "@utils/*": ["src/utils/*"],
+      "@utils/*": ["src/shared/utils/*"],
       "@layouts/*": ["src/layouts/*"],
       "@i18n/*": ["src/crosscutting/i18n/legacy/*"],
-      "@constants/*": ["src/constants/*"],
+      "@config/*": ["src/crosscutting/config/legacy/*"],
+      "@constants/*": ["src/shared/constants/*"],
       "@assets/*": ["src/assets/*"],
       "@iconify/svelte": ["src/shared/ui/atoms/Icon.svelte"],
       "@himi/iconify-offline": ["node_modules/@iconify/svelte/dist/OfflineIcon.svelte"],

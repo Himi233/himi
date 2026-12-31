@@ -5,13 +5,13 @@ import Tooltip from "@components/atoms/overlay/Tooltip.svelte";
 import Icon from "@iconify/svelte";
 import { collapse } from "@utils/motion";
 import { onMount } from "svelte";
-import type { ResolvedMusicOptions } from "@/config/musicConfig";
+import type { ResolvedMusicOptions } from "@/crosscutting/config/legacy/musicConfig";
 import type {
 	MusicErrorCode,
 	MusicRuntime,
 	MusicSnapshot,
 	PlaybackMode,
-} from "@/types/musicConfig";
+} from "@/shared/types/musicConfig";
 
 interface Labels {
 	previous: string;

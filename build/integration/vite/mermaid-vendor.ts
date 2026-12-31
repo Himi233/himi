@@ -5,7 +5,7 @@
  * (`dist/mermaid.esm.min.mjs` plus `dist/chunks/mermaid.esm.min/`). A
  * production build copies those files into the assets directory, under a
  * directory named after the Mermaid version, and replaces
- * `src/utils/mermaid-loader.ts` with a module that imports the copy by URL.
+ * `src/shared/utils/mermaid-loader.ts` with a module that imports the copy by URL.
  * Vite then has nothing of Mermaid to bundle or minify.
  *
  * The files sit next to the hashed chunks on purpose: whatever caching and CDN
@@ -91,7 +91,7 @@ export function mermaidVendorUrl(
 }
 
 /**
- * Replace `src/utils/mermaid-loader.ts` in production builds.
+ * Replace `src/shared/utils/mermaid-loader.ts` in production builds.
  *
  * `getTarget` is called when the module is loaded, not when the plugin is
  * created, so it sees the final Astro config.
@@ -102,7 +102,7 @@ export function himiMermaidVendor(
 	getTarget: () => MermaidVendorTarget,
 ): Plugin {
 	const loader = normalisePath(
-		join(paths.packageSrc, "utils", "mermaid-loader.ts"),
+		join(paths.packageSrc, "shared", "utils", "mermaid-loader.ts"),
 	);
 
 	return {

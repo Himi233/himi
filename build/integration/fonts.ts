@@ -10,9 +10,9 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
-import { FONT_ROLES } from "../../src/types/fontConfig.ts";
-import type { MetingMusicConfig, MusicProvider } from "../../src/types/musicConfig.ts";
-import { buildMetingUrl } from "../../src/utils/music/meting.ts";
+import { FONT_ROLES } from "../../src/shared/types/fontConfig.ts";
+import type { MetingMusicConfig, MusicProvider } from "../../src/shared/types/musicConfig.ts";
+import { buildMetingUrl } from "../../src/shared/utils/music/meting.ts";
 import { getFontFallbackOptions } from "./font-fallback.ts";
 import { collectMetingSongText, metingTextSource } from "./meting-text.ts";
 import { loadConfigModule } from "./resolve/load-config.ts";
@@ -135,7 +135,7 @@ export async function collectSiteText(
 	}
 
 	if (subsetting.includeI18n ?? true) {
-		for (const file of await walkFiles(join(paths.packageSrc, "i18n"), [
+		for (const file of await walkFiles(join(paths.packageSrc, "crosscutting", "i18n", "legacy"), [
 			".ts",
 			".js",
 		])) {

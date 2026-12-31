@@ -4,8 +4,8 @@ import Icon from "@iconify/svelte";
 import { resolveImageAsset } from "@utils/asset-utils";
 import { getStaticImageSet } from "@utils/static-images";
 import { url } from "@utils/url-utils";
-import { siteConfig } from "@/config";
-import type { SidebarPage } from "@/types/sidebarConfig";
+import { siteConfig } from "@/crosscutting/config/legacy";
+import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 interface Props {
 	page?: SidebarPage;
@@ -266,7 +266,7 @@ const initialMobileBanner = page === "home";
 	} from "@utils/motion";
 	import { getStoredWallpaperMode } from "@utils/setting-utils";
 	import { WALLPAPER_MODE_CHANGE_EVENT, THEME_CHANGE_EVENT } from "@constants/constants";
-	import type { SidebarPage } from "@/types/sidebarConfig";
+	import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 	interface BannerRuntime {
 		activeGroup: BannerViewport | null;

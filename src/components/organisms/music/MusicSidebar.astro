@@ -5,9 +5,9 @@ import { i18n } from "@i18n/translation";
 import { resolveImageAsset } from "@utils/asset-utils";
 import { getShellStylesheetHref } from "@utils/shell-stylesheets";
 import { getStaticImageSet } from "@utils/static-images";
-import { musicConfig, resolveMusicOptions } from "@/config/musicConfig";
+import { musicConfig, resolveMusicOptions } from "@/crosscutting/config/legacy/musicConfig";
 import { musicTracks } from "@/data/music";
-import type { MusicWidget } from "@/types/sidebarConfig";
+import type { MusicWidget } from "@/shared/types/sidebarConfig";
 import MusicSidebarClient from "./MusicSidebarClient.svelte";
 
 interface Props {

@@ -1,8 +1,8 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolvedFontOptions } from "../../src/config/fontConfig.ts";
-import { siteConfig } from "../../src/config/siteConfig.ts";
+import { resolvedFontOptions } from "../../src/crosscutting/config/legacy/fontConfig.ts";
+import { siteConfig } from "../../src/crosscutting/config/legacy/siteConfig.ts";
 import { resolveFontAssetPath } from "./asset-path.mjs";
 
 const projectRoot = fileURLToPath(new URL("../../", import.meta.url));

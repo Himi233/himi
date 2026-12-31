@@ -17,8 +17,8 @@ import {
 	isDualColumn,
 } from "@utils/responsive-utils";
 import type { MarkdownHeading } from "astro";
-import { contextMenuConfig, sidebarConfig } from "@/config";
-import type { SidebarPage } from "@/types/sidebarConfig";
+import { contextMenuConfig, sidebarConfig } from "@/crosscutting/config/legacy";
+import type { SidebarPage } from "@/shared/types/sidebarConfig";
 import Layout from "./Layout.astro";
 
 interface Props {

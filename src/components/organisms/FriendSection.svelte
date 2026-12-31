@@ -13,7 +13,7 @@ import { createListHistory } from "@utils/list-history";
 import { reveal } from "@utils/motion";
 import { normalizePage, normalizePageSize } from "@utils/pagination";
 import { onMount } from "svelte";
-import type { FriendItem } from "../../types/content-items";
+import type { FriendItem } from "../../shared/types/content-items";
 
 let {
 	friends = [] as FriendItem[],
