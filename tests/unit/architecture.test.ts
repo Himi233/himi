@@ -172,7 +172,6 @@ const LEGACY_DIRECTORIES = [
   "components/",
   "content/",
   "crosscutting/config/legacy/",
-  "crosscutting/i18n/legacy/",
   "data/",
   "layouts/",
   "shared/constants/",
@@ -187,7 +186,6 @@ const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@components/": "components/",
   "@config/": "crosscutting/config/legacy/",
   "@constants/": "shared/constants/",
-  "@i18n/": "crosscutting/i18n/legacy/",
   "@layouts/": "layouts/",
   "@utils/": "shared/utils/",
 };
@@ -260,13 +258,10 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     expect(modulePagesUsingLegacy).toEqual([...LEGACY_MODULE_PAGE_ALLOWLIST].sort());
   });
 
-  it("keeps the legacy i18n isolated with only en/zh_CN dictionaries", () => {
+  it("keeps one i18n implementation with only en and zh-CN dictionaries", () => {
     expect(existsSync(join(SRC_ROOT, "i18n"))).toBe(false);
+    expect(existsSync(join(SRC_ROOT, "crosscutting", "i18n", "legacy"))).toBe(false);
     expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "dictionaries")).sort()).toEqual(["en.ts", "zh-CN.ts"]);
-    expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "legacy", "languages")).sort()).toEqual([
-      "en.ts",
-      "zh_CN.ts",
-    ]);
   });
 
   it("keeps one Icon implementation behind virtual:himi-icons", () => {
