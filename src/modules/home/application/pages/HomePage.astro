@@ -1,103 +1,29 @@
 ---
-import Icon from "@/shared/ui/atoms/Icon.astro";
-import type { HomePageData } from "../service";
+/**
+ * 首页（`/`）页面组合：S2 过渡期仍由旧主题组件（PostPage + MainGridLayout）渲染，
+ * 路由薄壳在 `src/pages/index.astro`。PR-D 从 `pages/` 迁入，逻辑不变；重写该页时移除旧主题引用。
+ */
+import PostPage from "@components/organisms/PostPage.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getListedPosts } from "@utils/content-utils";
+import { normalizePageSize } from "@utils/pagination";
+import type { Page } from "astro";
+import type { CollectionEntry } from "astro:content";
+import { postListConfig } from "@/crosscutting/config/legacy/postListConfig";
 
-interface Props {
-  data: HomePageData;
-}
-
-const { data } = Astro.props;
+const allPosts = await getListedPosts();
+const pageSize = normalizePageSize(postListConfig.pageSize);
+const page = {
+	data: allPosts.slice(0, pageSize),
+	currentPage: 1,
+	lastPage: 1,
+	start: 0,
+	end: allPosts.length,
+	total: allPosts.length,
+	url: { current: "/", prev: undefined, next: undefined },
+} as unknown as Page<CollectionEntry<"posts">>;
 ---
 
-<div class="flex flex-col gap-8">
-  <section
-    class="relative isolate overflow-hidden rounded-card border border-line bg-surface"
-    aria-labelledby="home-banner-title"
-  >
-    {
-      data.banner.desktopUrl && (
-        <picture>
-          {data.banner.mobileUrl && (
-            <source media="(max-width: 640px)" srcset={data.banner.mobileUrl} />
-          )}
-          <img
-            src={data.banner.desktopUrl}
-            alt=""
-            class="absolute inset-0 -z-10 h-full w-full object-cover"
-            loading="eager"
-            decoding="async"
-            fetchpriority="high"
-          />
-        </picture>
-      )
-    }
-    <div
-      class="absolute inset-0 -z-10 bg-gradient-to-t from-canvas via-canvas/75 to-canvas/15"
-      aria-hidden="true"
-    >
-    </div>
-    <div class="flex min-h-72 flex-col justify-end gap-2 p-6 sm:min-h-96 sm:p-8">
-      <h1 id="home-banner-title" class="text-4xl font-semibold tracking-tight sm:text-5xl">
-        {data.banner.title}
-      </h1>
-      {
-        data.banner.lines.map((line) => (
-          <p class="text-lg text-muted">{line}</p>
-        ))
-      }
-    </div>
-  </section>
-
-  <section
-    aria-labelledby="home-profile-name"
-    class="rounded-card border border-line bg-surface p-5 sm:p-6"
-  >
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div class="flex items-center gap-4">
-        {
-          data.profile.avatarUrl !== "" && (
-            <img
-              src={data.profile.avatarUrl}
-              alt=""
-              class="h-14 w-14 rounded-full border border-line object-cover"
-              loading="lazy"
-              decoding="async"
-              width="56"
-              height="56"
-            />
-          )
-        }
-        <div>
-          <h2 id="home-profile-name" class="text-xl font-semibold">{data.profile.name}</h2>
-          {data.profile.bio !== "" && <p class="text-sm text-muted">{data.profile.bio}</p>}
-        </div>
-      </div>
-      {
-        data.profile.links.length > 0 && (
-          <ul class="flex flex-wrap gap-2">
-            {data.profile.links.map((link) => (
-              <li>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-primary/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <Icon name={link.icon} class="h-4 w-4" />
-                  {link.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-    </div>
-  </section>
-
-  <section aria-labelledby="home-articles-title" class="flex flex-col gap-4">
-    <h2 id="home-articles-title" class="text-2xl font-semibold tracking-tight">
-      {data.latestArticlesHeading}
-    </h2>
-    <slot />
-  </section>
-</div>
+<MainGridLayout page="home">
+	<PostPage page={page} />
+</MainGridLayout>

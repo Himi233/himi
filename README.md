@@ -2,9 +2,9 @@
 
 Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容由 `himi-content` 经同步脚本物化后进入构建（不手改物化产物）。
 
-> **状态（2026-12-31，H2 静态图片与静态端点已完成，随本次发布上线）**：基础设施第 2/3/3B/4 部分、S0 外观还原与图片热修（H）已完成并上线——H2 前线上 `current` → release `20261231030914`（`main` `02ff8ce`；Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出；镜像已含 `client/` 供 Astro `/_image/` 自取源图，Nginx 直出 `/favicon/` 与 `/site.webmanifest`）。**H2（本次）**：站点图片改为构建期由 `scripts/images/build-static-images.mjs` 用 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（`/media/...` 静态直出），页面不再使用 Astro `/_image` 优化端点；`shell-styles`、`widget-data`、`robots.txt` 改为构建期 `prerender` 静态文件，Nginx 模板同步补齐静态直出与 `^~ /api/`（H2 的线上发布记录见 `../himi-deploy/docs/deployment.md`）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
+> **状态（2026-12-31，S2 重写进行中；H2 静态图片与静态端点已上线）**：基础设施第 2/3/3B/4 部分、S0 外观还原与图片热修（H）已完成并上线——H2 前线上 `current` → release `20261231030914`（`main` `02ff8ce`；Node 容器 `himi-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出；镜像已含 `client/` 供 Astro `/_image/` 自取源图，Nginx 直出 `/favicon/` 与 `/site.webmanifest`）。**H2**：站点图片改为构建期由 `scripts/images/build-static-images.mjs` 用 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（`/media/...` 静态直出），页面不再使用 Astro `/_image` 优化端点；`shell-styles`、`widget-data`、`robots.txt` 改为构建期 `prerender` 静态文件，Nginx 模板同步补齐静态直出与 `^~ /api/`（线上发布记录见 `../himi-deploy/docs/deployment.md`）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。**S2 重写进度**：PR-A（构建期源码外移）、PR-B（样式/令牌归位）、PR-C（核心目录归位）、PR-D（页面薄壳——`src/pages/*.astro` 只做路由与守卫开关，页面组合在 `modules/<name>/application/pages/*.astro`，过渡期仍渲染旧主题）已合并；后续逐页重写并最终删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
 >
-> **治理（S1，2026-12-31）**：`Himi233/himi` 已转私有；`himi-content`、`himi-api`、`himi-deploy` 的 `infra/himi-v2` 已合并 main（`ade9356` / `47098de` / `2251bda`）；旧 `himi-web` 静态部署已清理并归档（服务器备份 `himi-web-static-releases-20261231.tar.gz`）。GitHub 免费账户的个人私有仓不支持分支保护/Rulesets（API 403），`main` 保护暂无法启用，继续以人工流程执行 PR + CI；待维护者在“升级 GitHub Pro / 改为公开 / 维持私有+手工约束”之间决定。S2（旧主题重写进新分层）、S3（开源治理）尚未开始。
+> **治理（S1，2026-12-31）**：`Himi233/himi` 已转私有；`himi-content`、`himi-api`、`himi-deploy` 的 `infra/himi-v2` 已合并 main（`ade9356` / `47098de` / `2251bda`）；旧 `himi-web` 静态部署已清理并归档（服务器备份 `himi-web-static-releases-20261231.tar.gz`）。GitHub 免费账户的个人私有仓不支持分支保护/Rulesets（API 403），`main` 保护暂无法启用，继续以人工流程执行 PR + CI；待维护者在“升级 GitHub Pro / 改为公开 / 维持私有+手工约束”之间决定。S2（旧主题重写进新分层）进行中——PR-A/B/C/D 已合并；S3（开源治理）尚未开始。
 
 ## 环境
 
@@ -73,9 +73,9 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 
 ## 主题同步（过渡期 restore-theme）
 
-- 为最大程度保留旧站外观，本分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils` 及旧 `src/styles/*`（构建期集成与 Markdown 插件另见 `build/integration`、`build/plugins`）），并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。旧主题 i18n 运行时已收口到 `src/crosscutting/i18n/legacy/`（仅 en/zh_CN，过渡期）；旧主题样式与设计令牌集中在 `src/styles/theme/`（`tokens.css`），`src/styles/global.css` 为新分层入口。
+- 为最大程度保留旧站外观，从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。S2 已归位：PR-B 样式与设计令牌集中在 `src/styles/theme/`（`tokens.css`），`src/styles/global.css` 为分层入口；PR-C `src/utils`→`src/shared/utils`、`src/types`→`src/shared/types`、`src/constants`→`src/shared/constants`、`src/config`→`src/crosscutting/config/legacy`，构建期集成与 Markdown 插件在 `build/integration`、`build/plugins`；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（仅 en/zh_CN，过渡期）；目前 `src/components`、`src/layouts` 仍为旧主题原归属，均属只减不增存量。
 - `scripts/theme/sync.mjs` 在 `dev`/`build`/`check`/`test` 前物化旧主题依赖的内容：`src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/crosscutting/config/legacy/FooterConfig.html`（这些目录/文件不手改；`src/assets/fonts/` 入仓）。
-- 新分层代码（`modules/*`、`shared/*`、`crosscutting/*`）仍保留，待 S2 将主题重写进新分层后替换；旧主题目录为过渡态。
+- S2 PR-D：`src/pages/{index,archive,tools,about}.astro` 改为路由薄壳，页面组合迁入 `modules/<name>/application/pages/*.astro`；过渡期这些模块页面仍渲染旧主题并被 `tests/unit/architecture.test.ts` 的 `LEGACY_MODULE_PAGE_ALLOWLIST` 锁定（只减不增，重写完成一页即移除条目）；旧主题目录为过渡态，最终删除。
 - 已知限制：旧主题 i18n 由站点配置（当前 zh_CN）决定，运行时 `en` 切换尚未恢复；恢复的旧主题源码的许可与第三方声明需随重写补齐。
 
 ## 静态图片与静态端点（H2）
@@ -99,29 +99,36 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 
 ```text
 src/
-  pages/                    Astro 路由（控制层薄壳）
+  pages/                    Astro 路由薄壳（解析路由与配置开关守卫，渲染 modules/<name>/application/pages/*.astro）
   middleware.ts             请求入口横切
   host/                     组合根（配置与运行时服务装配）
-  modules/                  公共内容模块 home / articles / tools / about；system（/healthz）
+  modules/                  公共内容模块 home / articles / tools / about（application/pages 为页面组合，PR-D 过渡期仍渲染旧主题）；system（/healthz）
   shared/ui/                通用 UI（BaseLayout、SiteLayout、atoms/Icon、molecules/ThemeToggle）
   shared/infrastructure/    共享基础设施（基于 ky 的 HTTP 客户端，唯一允许 import ky 的目录）
   shared/contracts/         共享契约（ProblemDetails、分页、健康检查响应）
+  shared/{types,constants,utils}/  PR-C 归位的旧主题类型/常量/工具（只减不增存量；shared/utils/static-images.ts 为 H2 静态图片查询）
   crosscutting/             config / i18n / logger / error / guards / http headers
+  crosscutting/config/legacy/  旧主题配置（PR-C 由 src/config 迁入）
+  crosscutting/i18n/legacy/    旧主题 i18n 运行时（只减不增）
   crosscutting/content/     内容读取层：生成 JSON 类型化入口、manifest、资源 URL 解析、服务端 Markdown 渲染（markdown-it）
   generated/content/        物化产物（gitignored，只由 content:sync 生成）
--  styles/global.css         Tailwind 4 + 设计令牌
-  utils/static-images.ts     静态图片 manifest 查询（过渡期位于旧主题 utils/；纯函数 buildStaticImageSet 可单测）
+  styles/global.css         Tailwind 4 + 设计令牌（新层入口）
+  styles/theme/             过渡期旧主题样式与 tokens.css（S2 重写后删除）
   generated/images/manifest.ts  H2 静态图片产物清单（gitignored，只由 images:build 生成）
-  scripts/content/            内容同步：pipeline.mjs（校验/构建产物）与 sync.mjs（CLI）
-  scripts/images/             静态图片构建：build-static-images.mjs（sharp → public/media/images/** + manifest）
+  components/、layouts/     旧主题组件与布局（过渡存量，逐页重写后删除）
+scripts/content/            内容同步：pipeline.mjs（校验/构建产物）与 sync.mjs（CLI）
+scripts/theme/              过渡期旧主题物化与站点覆盖合并
+scripts/images/             静态图片构建：build-static-images.mjs（sharp → public/media/images/** + manifest）
+scripts/fonts/              字体子集与预算检查
+build/integration、build/plugins  构建期源码（不进浏览器/SSR 运行时）
 tests/unit/                 Vitest 单元测试
   fixtures/content/         CI/单测用最小内容夹具（非真实内容）
 docs/                       架构与开发文档
 ```
 
-说明：`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils` 与 `src/styles/theme/**` 旧样式，以及已移出 `src/` 的构建期 `build/integration`、`build/plugins`、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`、设计令牌在 `src/styles/theme/tokens.css`（同样为过渡存量）；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
+说明：`src/components`、`src/layouts`、`src/styles/theme/**` 旧样式、`src/shared/{types,constants,utils}`（PR-C 迁入）、`src/crosscutting/config/legacy`（PR-C 迁入）、旧主题 i18n `src/crosscutting/i18n/legacy/`、构建期 `build/integration`、`build/plugins`，以及 `src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码（`LEGACY_DIRECTORIES` 只减不增清单）；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
 
-> **S2 过渡约束（2026-12-31 起）**：旧主题目录是只减不增的存量——`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题，`pages/` 的旧主题引用只允许 `tests/unit/architecture.test.ts` 的 `LEGACY_PAGE_ALLOWLIST` 条目（迁完即删）；`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 统一到唯一实现 `src/shared/ui/atoms/Icon.svelte`，旧 `components/atoms/display/Icon.svelte` 仅为包装。
+> **S2 过渡约束（2026-12-31 起）**：旧主题目录是只减不增的存量——`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题（唯一例外：`LEGACY_MODULE_PAGE_ALLOWLIST` 中的 4 个模块 `application/pages`，重写完成一页即移除对应条目）；`pages/` 的旧主题引用只允许 `tests/unit/architecture.test.ts` 的 `LEGACY_PAGE_ALLOWLIST` 条目（当前 `about.astro`、`tools.astro` 仅配置开关 import，以及两个静态端点）；`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 统一到唯一实现 `src/shared/ui/atoms/Icon.svelte`，旧 `components/atoms/display/Icon.svelte` 仅为包装。
 
 ## 文档
 

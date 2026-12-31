@@ -196,11 +196,20 @@ const LEGACY_ROOT_FILES = new Set(["content.config.ts"]);
 
 const LEGACY_PAGE_ALLOWLIST = [
   "pages/about.astro",
-  "pages/archive.astro",
-  "pages/index.astro",
   "pages/shell-styles/[sheet].css.ts",
   "pages/tools.astro",
   "pages/widget-data/[name].json.ts",
+] as const;
+
+/**
+ * S2 PR-D 过渡：页面组合从 `src/pages` 迁入模块应用层页面文件后，旧主题组件仍由这些文件渲染。
+ * 该清单只减不增：某页面重写完成（不再引用旧主题）后，立即从清单删除对应条目。
+ */
+const LEGACY_MODULE_PAGE_ALLOWLIST = [
+  "modules/about/application/pages/AboutPage.astro",
+  "modules/articles/application/pages/ArticlesPage.astro",
+  "modules/home/application/pages/HomePage.astro",
+  "modules/tools/application/pages/ToolsPage.astro",
 ] as const;
 
 function legacyTargetOf(fromRelativePath: string, specifier: string): string | undefined {
@@ -227,6 +236,7 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       if (file.relativePath.startsWith("pages/")) continue;
       if (LEGACY_ROOT_FILES.has(file.relativePath)) continue;
       if (LEGACY_DIRECTORIES.some((directory) => file.relativePath.startsWith(directory))) continue;
+      if ((LEGACY_MODULE_PAGE_ALLOWLIST as readonly string[]).includes(file.relativePath)) continue;
       for (const specifier of file.imports) {
         const target = legacyTargetOf(file.relativePath, specifier);
         expect(isLegacyTarget(target), `${file.relativePath} -> ${specifier}`).toBe(false);
@@ -240,6 +250,14 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       .map((file) => file.relativePath)
       .sort();
     expect(pagesUsingLegacy).toEqual([...LEGACY_PAGE_ALLOWLIST].sort());
+  });
+
+  it("only lets allowlisted module application pages render the legacy theme", () => {
+    const modulePagesUsingLegacy = files
+      .filter((file) => file.relativePath.startsWith("modules/") && importsLegacyTheme(file))
+      .map((file) => file.relativePath)
+      .sort();
+    expect(modulePagesUsingLegacy).toEqual([...LEGACY_MODULE_PAGE_ALLOWLIST].sort());
   });
 
   it("keeps the legacy i18n isolated with only en/zh_CN dictionaries", () => {
