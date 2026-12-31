@@ -97,12 +97,14 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 
 ## 目录
 
+`src/` 目标顶层目录为 `assets/`、`crosscutting/`、`generated/`、`host/`、`modules/`、`pages/`、`shared/`、`styles/`，根文件为 `env.d.ts`、`middleware.ts`；当前过渡存量顶层 `components/`、`content/`、`data/` 与旧根文件只减不增（清单与目标由 `tests/unit/architecture.test.ts` 的 `TARGET_SRC_*`/`LEGACY_*` 锁定，见 `docs/architecture.md` §2）。
+
 ```text
 src/
   pages/                    Astro 路由薄壳（解析路由与配置开关守卫，渲染 modules/<name>/application/pages/*.astro）
   middleware.ts             请求入口横切
-  host/                     组合根（配置与运行时服务装配）
-  modules/                  公共内容模块 home / articles / tools / about（application/pages 为页面组合，PR-D 过渡期仍渲染旧主题）；system（/healthz）
+  host/                     组合根：runtime.ts 定义 RuntimeDependencies，services.ts 传给模块工厂并组装 Services（配置/日志/HTTP 与模块服务）
+  modules/                  公共内容模块 home / articles / tools / about（application/pages 为页面组合，PR-D 过渡期仍渲染旧主题；含 domain/ports.ts 与 index.ts 装配工厂的模块遵循 DDD 依赖倒置）；system（/healthz）
   shared/ui/                通用 UI/共享壳层：layouts/{BaseLayout,SiteLayout,AppLayout}、atoms/{Icon,FooterBar,ConfigCarrier,ImageFallback,UmamiRuntime}、molecules/ThemeToggle、organisms/{TopAppBar,Footer,SiteNavigationDrawer,SideBar,BannerStage,CategoryBar,ContextMenu,DisplaySettings,FloatingControls,LightDarkSwitch,RouteProgress,Search,Snackbar}、music/、sidebar/、overlay/、scripts/、media/static-images.ts、layouts/styles/{app,textures}.css（PR-F1/F2a）
   shared/infrastructure/    共享基础设施（基于 ky 的 HTTP 客户端，唯一允许 import ky 的目录）
   shared/contracts/         共享契约（ProblemDetails、分页、健康检查响应）
@@ -113,10 +115,14 @@ src/
   crosscutting/site/           站点配置运行时（PR-E2）：types.ts、constants.ts、icon.ts、config-overlay.ts、site-config.ts、expressive-code-config.ts、generated-user-config.ts（物化产物，gitignored）
   crosscutting/theme/          主题运行时（PR-E2）：mc-types.ts、mc-utils.ts、preferences-storage.ts、theme-utils.ts、setting-utils.ts、default-scheme-style.ts
   crosscutting/content/     内容读取层：生成 JSON 类型化入口、manifest、资源 URL 解析、服务端 Markdown 渲染（markdown-it）
-  generated/content/        物化产物（gitignored，只由 content:sync 生成）
-  styles/global.css         Tailwind 4 + 设计令牌（新层入口）
+  generated/content/        机器生成区（gitignored，只由 content:sync 生成）
+  generated/images/manifest.ts  机器生成区（gitignored，只由 images:build 生成）
+  styles/                   新层全局样式入口（global.css + 语义令牌，与 DESIGN.md 同步）
   styles/theme/             过渡期旧主题样式与 tokens.css（S2 重写后删除）
-  generated/images/manifest.ts  H2 静态图片产物清单（gitignored，只由 images:build 生成）
+  content/                  过渡期主题物化文本（theme:sync 生成，逐页重写后删除）
+  data/                     过渡期主题物化数据（theme:sync 生成，逐页重写后删除）
+  assets/fonts/             入仓字体（长期保留，Yozai-Medium.ttf）
+  assets/images/            过渡期主题图片（theme:sync 生成，逐页重写后删除）
   components/               旧主题内容组件（过渡存量，逐页重写后删除；旧 layouts 已由 shared/ui/layouts/AppLayout.astro 取代）
 scripts/content/            内容同步：pipeline.mjs（校验/构建产物）与 sync.mjs（CLI）
 scripts/theme/              过渡期旧主题物化与站点覆盖合并
@@ -131,6 +137,8 @@ docs/                       架构与开发文档
 说明：`src/components`、`src/styles/theme/**` 旧样式、`src/shared/{types,utils}`（PR-C 迁入的剩余旧主题存量）、`src/crosscutting/config/legacy`（PR-C 迁入）、构建期 `build/integration`、`build/plugins`，以及 `src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码（`LEGACY_DIRECTORIES` 只减不增清单）；`src/crosscutting/site`、`src/crosscutting/theme` 与 i18n 已统一到新分层（PR-E1/E2），旧主题组件直接引用它们，旧路径 shim 仅用于兼容；PR-F1/F2a 的新壳层位于 `src/shared/ui/`；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
 
 > **S2 过渡约束（2026-12-31 起）**：旧主题目录是只减不增的存量——`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题（唯一例外：`LEGACY_MODULE_PAGE_ALLOWLIST` 中的 4 个模块 `application/pages`，重写完成一页即移除对应条目）；`pages/` 的旧主题引用只允许 `tests/unit/architecture.test.ts` 的 `LEGACY_PAGE_ALLOWLIST` 条目（当前 `about.astro`、`tools.astro` 仅配置开关 import，以及两个静态端点）；`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 统一到唯一实现 `src/shared/ui/atoms/Icon.svelte`，旧 `components/atoms/display/Icon.svelte` 仅为包装。PR-F1/F2a 起共享壳层与布局位于 `src/shared/ui/`（`layouts/AppLayout.astro`、`organisms/{TopAppBar,Footer,SiteNavigationDrawer,SideBar,BannerStage,CategoryBar,DisplaySettings,FloatingControls,Search,ContextMenu,Snackbar,RouteProgress,LightDarkSwitch}.astro/svelte`、`atoms/{FooterBar,ConfigCarrier,ImageFallback,UmamiRuntime}.astro` 等），旧 `src/layouts/{Layout,MainGridLayout}.astro` 与旧壳层组件已删除；页面通过 `AppLayout.astro` 渲染。
+
+> **S2 PR-G1（2026-12-31）**：目录目标与 DDD 依赖倒置规则已固化。出站端口仅在模块存在外部能力/可替换数据边界时定义在 `domain/ports.ts`；`application` 通过工厂构造参数接收端口，`infrastructure` 用共享 `HttpClient`（ky）实现；有 `infrastructure/` 的模块必须同时有 `domain/ports.ts` 与 `index.ts` 装配工厂，`host` 组合根（`host/runtime.ts`、`host/services.ts`）只经模块公开工厂装配，页面从 `Astro.locals.services` 取服务。`application` 不依赖 infrastructure/HTTP，纯静态内容与 `/healthz` 不造空端口；服务端 DI 不用 Svelte `setContext`/`getContext`（那是组件树内的客户端上下文），请求级数据显式传入，不能放进进程级可变单例。规则由 `tests/unit/architecture.test.ts` 的目录清单、端口/工厂要求及依赖方向静态检查锁定；见 `docs/architecture.md` §2–§4、`src/modules/README.md` 与 `AGENTS.md`。
 
 ## 文档
 

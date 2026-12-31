@@ -1,6 +1,6 @@
 # himi 架构说明（ADR）
 
-> 状态：基础设施第 2/3/3B/4 部分已上线；S2 重写进行中——PR-A（构建期源码外移）、PR-B（样式与令牌归位）、PR-C（核心目录归位）、PR-D（页面薄壳）、PR-E1（i18n 统一）、PR-E2（站点/主题运行时迁入 `crosscutting/site`、`crosscutting/theme`）、PR-F1（顶栏/页脚/移动抽屉重写为 `shared/ui` 共享壳层）、PR-F2a（应用布局与内容壳层重写为 `shared/ui` 共享实现，删除旧布局与旧壳层组件）已落地。页面内容区外观仍由旧 `himi-web` 主题以过渡态渲染（组合在 `modules/<name>/application/pages/`），旧主题代码在 S2 逐页重写完成后删除。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～10）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
+> 状态：基础设施第 2/3/3B/4 部分已上线；S2 重写进行中——PR-A（构建期源码外移）、PR-B（样式与令牌归位）、PR-C（核心目录归位）、PR-D（页面薄壳）、PR-E1（i18n 统一）、PR-E2（站点/主题运行时迁入 `crosscutting/site`、`crosscutting/theme`）、PR-F1（顶栏/页脚/移动抽屉重写为 `shared/ui` 共享壳层）、PR-F2a（应用布局与内容壳层重写为 `shared/ui` 共享实现，删除旧布局与旧壳层组件）、PR-G1（目标顶层目录、依赖倒置与组合根装配规则固化）已落地。页面内容区外观仍由旧 `himi-web` 主题以过渡态渲染（组合在 `modules/<name>/application/pages/`），旧主题代码在 S2 逐页重写完成后删除。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～10）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
 
 ## 1. 目标与形态
 
@@ -8,19 +8,22 @@
 - 构建产物：`dist/client/`（CSS/JS/静态资源）与 `dist/server/`（Node 入口 `entry.mjs`）。
 - **Node BFF**：浏览器只与本站同源交互；登录态读写由 Node 页面动作/路由处理器接收、校验并转发到 `himi-api`（内部网络 `192.0.2.1 → 192.0.2.2:8080`），`Set-Cookie` 由 `himi-api` 下发并经 Node 透传；OpenResty `/api/` 直连保留给契约明确允许的公开只读接口/健康探测。
 - 目标部署拓扑（第 4 部分执行）：OpenResty（HTTPS、页面 `location /` 反代 `127.0.0.1:4321`、静态前缀直出 `client`、`/api/` 代理）→ Node 26 只监听回环 → `himi-api`。
-- **过渡态（restore-theme，2026-12-31）**：为最大程度还原旧站外观，从旧 `himi-web`（MIT）恢复了主题源码并接入页面（音乐栏、Swup、主题切换；见 §2）；`src/pages/{index,archive,tools,about}.astro` 为薄壳，渲染 `modules/<name>/application/pages/*.astro`，这些页面在 PR-D 过渡期仍由旧主题内容组件渲染（`/`、`/archive/`、`/tools/`、`/about/`），`/projects/` 与 `/skills/` 返回 404（不设重定向）。旧主题文件为只减不增存量（`LEGACY_DIRECTORIES`、`LEGACY_PAGE_ALLOWLIST`、`LEGACY_MODULE_PAGE_ALLOWLIST`），S2 逐页重写后移除条目并最终删除旧主题代码；PR-E1 已把旧端与新层 i18n 统一到 `crosscutting/i18n/`；PR-E2 已将站点与主题运行时（配置、类型、常量、图标、主题算法与偏好存储）统一到 `crosscutting/site` 与 `crosscutting/theme`，旧路径只保留兼容 shim；PR-F1 已把顶栏、页脚与移动抽屉重写为 `shared/ui` 共享组件，PR-F2a 已将应用布局与内容壳层（侧栏、音乐栏、搜索、显示设置、右键菜单、横幅、分类栏、浮动控件及客户端脚本）一并重写为 `shared/ui` 实现并删除旧 `src/layouts/{Layout,MainGridLayout}.astro`；共享壳层按 `Astro.locals.locale` 渲染中/英文，旧主题内容区仍按站点配置 `zh_CN` 渲染，运行时 `en` 全站切换待逐页重写完成。
+- **过渡态（restore-theme，2026-12-31）**：为最大程度还原旧站外观，从旧 `himi-web`（MIT）恢复了主题源码并接入页面（音乐栏、Swup、主题切换；见 §2）；`src/pages/{index,archive,tools,about}.astro` 为薄壳，渲染 `modules/<name>/application/pages/*.astro`，这些页面在 PR-D 过渡期仍由旧主题内容组件渲染（`/`、`/archive/`、`/tools/`、`/about/`），`/projects/` 与 `/skills/` 返回 404（不设重定向）。旧主题文件为只减不增存量（`LEGACY_DIRECTORIES`、`LEGACY_PAGE_ALLOWLIST`、`LEGACY_MODULE_PAGE_ALLOWLIST`），S2 逐页重写后移除条目并最终删除旧主题代码；PR-E1 已把旧端与新层 i18n 统一到 `crosscutting/i18n/`；PR-E2 已将站点与主题运行时（配置、类型、常量、图标、主题算法与偏好存储）统一到 `crosscutting/site` 与 `crosscutting/theme`，旧路径只保留兼容 shim；PR-F1 已把顶栏、页脚与移动抽屉重写为 `shared/ui` 共享组件，PR-F2a 已将应用布局与内容壳层（侧栏、音乐栏、搜索、显示设置、右键菜单、横幅、分类栏、浮动控件及客户端脚本）一并重写为 `shared/ui` 实现并删除旧 `src/layouts/{Layout,MainGridLayout}.astro`；共享壳层按 `Astro.locals.locale` 渲染中/英文，旧主题内容区仍按站点配置 `zh_CN` 渲染，运行时 `en` 全站切换待逐页重写完成。PR-G1 把目标顶层目录与依赖倒置/组合根规则写成架构测试（见 §2、§3）。
 
 ## 2. 目录与职责
+
+> **顶层基线（PR-G1）**：`src/` 顶层目录目标是 `assets/`、`crosscutting/`、`generated/`、`host/`、`modules/`、`pages/`、`shared/`、`styles/`，根文件只保留 Astro 约定的 `env.d.ts` 与 `middleware.ts`。`generated/` 是机器生成区（内容同步与图片清单，gitignored、不手改）；`styles/` 是新分层的全局样式入口（`global.css` + 令牌，`styles/theme/**` 只是随旧主题删除的过渡子目录）；`assets/` 长期保留入仓字体 `assets/fonts/`，`assets/images/` 是 `theme:sync` 产物。过渡存量顶层目录仅 `components/`、`content/`、`data/`，过渡根文件仅 `content.config.ts`、`env-legacy.d.ts`、`global.d.ts`，均为只减不增；迁移一个页面就从 `LEGACY_*` 清单删除对应条目，不改目标清单来放行新代码。`tests/unit/architecture.test.ts` 的 `TARGET_SRC_DIRECTORIES`/`LEGACY_SRC_DIRECTORIES` 与根文件清单锁定当前并集。
 
 ```text
 src/
   pages/                    Astro 路由薄壳（解析路由与配置开关守卫，渲染模块 application/pages/*.astro）
   middleware.ts             请求入口横切：requestId、服务装配、语言解析、守卫匹配、安全响应头
-  host/                     组合根 ServiceRegister：配置读取与运行时服务装配（config/logger/http）
+  host/                     组合根 ServiceRegister：配置读取与运行时服务装配（config/logger/http）；runtime.ts 定义传给模块工厂的 RuntimeDependencies
   modules/<name>/           按业务模块垂直划分（home、articles、tools、about、system；新分层）
     application/            service（用例编排/数据装配）、pages（页面组合；PR-D 过渡期这 4 个页面渲染旧主题，重写后接管）、components（Svelte 岛）
-    domain/                 类型、纯校验规则、状态机/业务规则
-    infrastructure/        services 实现、adapter（调用 himi-api / 外部资源）
+    domain/                 类型、纯校验规则、状态机/业务规则；需要外部或可替换边界时，在 ports.ts 定义端口接口
+    infrastructure/        端口实现、adapter（调用 himi-api / 外部资源）、DTO ↔ 领域映射；仅在模块存在外部能力时需要
+    index.ts               模块公开入口与装配工厂；拥有 infrastructure 时必须提供，host 只从这里装配
   shared/
     ui/                     跨模块通用 UI/共享壳层（layouts: BaseLayout/SiteLayout/AppLayout；atoms/{Icon,FooterBar,ConfigCarrier,ImageFallback,UmamiRuntime}；molecules/ThemeToggle；organisms/{TopAppBar,Footer,SiteNavigationDrawer,SideBar,BannerStage,CategoryBar,ContextMenu,DisplaySettings,FloatingControls,LightDarkSwitch,RouteProgress,Search,Snackbar}；music/、sidebar/、overlay/、scripts/、media/static-images.ts、layouts/styles/{app,textures}.css）
     infrastructure/         共享基础设施（http/client.ts 统一 HTTP 客户端）
@@ -34,7 +37,6 @@ src/
   crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）、服务端 Markdown 渲染（markdown.ts）
   generated/content/        物化产物（gitignored）：config/*.json、data/*.json、documents.json、manifest.json
   generated/images/         H2 静态图片清单（gitignored）：manifest.ts，由 scripts/images/build-static-images.mjs 生成
-  styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
 scripts/content/            构建期内容同步：pipeline.mjs（校验与产物构建）、sync.mjs（CLI）
 scripts/theme/              过渡期旧主题同步：sync.mjs（物化 src/content、src/data、src/crosscutting/site/generated-user-config.ts、src/assets/images、FooterConfig.html）
 scripts/images/             H2 静态图片构建：build-static-images.mjs（sharp 预生成 public/media/images/** 的 WebP/AVIF 与 manifest.ts）
@@ -56,17 +58,18 @@ docs/                       ADR 与开发指南
 ```text
 pages → modules/<name>/application → modules/<name>/domain
                                    → shared/contracts
-                                   → shared/infrastructure
-                                   → crosscutting
+                                   → crosscutting（仅编排需要的 i18n 等共享能力）
 
-modules/<name>/infrastructure 实现该模块 domain 定义的能力
-host（组合根）可依赖各模块装配出口
+modules/<name>/infrastructure → modules/<name>/domain + shared/infrastructure + crosscutting
+modules/<name>/index.ts（公开装配出口；存在 infrastructure 时必需）
+host → RuntimeDependencies + 各模块 index.ts 装配出口 + shared/infrastructure/http（构建共享 HttpClient）
 ```
 
 - 只有基础设施层可以发起外部 HTTP 请求（`shared/infrastructure/http` 或模块 `infrastructure`）。
-- **端口与适配器**：每个模块的出站能力由 `domain/ports.ts`（或领域服务接口）定义端口（例如 `AuthGateway`），`application` 用例依赖注入的端口（由组合根装配），`modules/<name>/infrastructure` 用共享 `HttpClient`（内部为 ky）实现端口，负责 API DTO ↔ 领域模型与错误映射；业务模块/application/组件不得直接 `import "ky"` 或调用 `fetch`。
+- **端口与适配器（PR-G1）**：仅当模块需要外部能力或可替换数据边界时定义端口——`domain/ports.ts` 用领域语言声明能力（例如 `AuthGateway`、`ArticleCatalog`），`application` 的工厂以构造参数接收端口并在用例中使用（`create<Name>Service({ port, ... })`），`modules/<name>/infrastructure` 用共享 `HttpClient`（内部为 ky）实现端口并负责 DTO ↔ 领域模型与错误映射；纯静态内容读取或 `/healthz` 这类纯规则模块不造空端口。模块拥有 `infrastructure/` 时必须同时提供 `domain/ports.ts` 与 `index.ts` 装配工厂；`host` 组合根只调用工厂，把 adapter/端口实现注入 application，并在 `Services` 上暴露模块服务给 `pages`（页面不自行 `new` adapter）。`application` 不得依赖任何 `modules/*/infrastructure`、`shared/infrastructure`、`ky` 或直接 `fetch`；无构造注入的模块也可以导出无依赖工厂，但不强制引入端口。
+- **请求级注入**：模块服务和 adapter 按请求创建，Cookie、`requestId`、locale 等请求数据作为工厂或用例的显式参数传递，不能放进进程级可变单例。服务端依赖注入不使用 Svelte 的 `setContext`/`getContext`：那是组件树内的客户端上下文，不跨 Astro 页面、SSR 请求或领域层；它最多在确有父子 Svelte 组件共享能力时用于纯 UI 能力（如提示/浮层端口）的实现细节，不是本项目的服务容器。
 - 模块组件不得直连 HTTP 或读取服务端状态；浏览器交互经页面动作/路由处理器调用应用服务。
-- 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。`pages` 只可调用 `modules/<name>/application/...` 或模块公开出口；`modules/<name>/infrastructure` 仅限本模块 infrastructure、本模块 `index.ts` 与 `host` 组合根引用。
+- 跨模块只能经 `shared/contracts` 或模块公开出口（`modules/<name>/index.ts`）；禁止反向依赖与跨模块内部深导入。`pages` 只可调用 `modules/<name>/application/...` 或模块公开出口；`modules/<name>/infrastructure` 仅限本模块 infrastructure 与本模块 `index.ts` 引用，其他模块和 `host` 都不得直接深导入，统一通过模块 `index.ts` 工厂装配。
 - **类型落位**（与 `src/shared/contracts/README.md` 一致）：
 
   | 类型类别 | 落位 |
@@ -77,7 +80,7 @@ host（组合根）可依赖各模块装配出口
   | 页面数据、ViewModel、用例编排内部类型 | `modules/<name>/application/`（不进 contracts） |
 
   `contracts` 只含编译期类型与常量字面量，不依赖 `host`/`modules`/`infrastructure`/`crosscutting`（文件自包含）；运行时参数校验由 `domain`/`application` 纯函数承担。跨上下文共享的查询/服务接口在契约中定义签名，由对应模块的 `infrastructure` 实现、由 `host` 装配。
-- 骨架级静态检查由 `tests/unit/architecture.test.ts` 断言：domain 不引基础设施、模块组件不引 HTTP、`shared/ui` 不引基础设施/host/modules、`ky` 只在共享 HTTP 客户端、**contracts 自包含**、**跨模块只能经 contracts 或模块公开出口**、**模块 infrastructure 私有（仅本模块 infrastructure、本模块 index 与 host 可引）**；类型层契约由 `tests/unit/contracts.test.ts` 覆盖（`Pagination<T>` 泛型等）。
+- 静态检查由 `tests/unit/architecture.test.ts` 断言：domain 不引 application/infrastructure/host/shared-ui/HTTP，application 不引模块或共享 infrastructure、`ky` 或调用 `fetch`；有 `infrastructure/` 的模块必须存在 `domain/ports.ts` 与 `index.ts`；模块基础设施仅在自身 infrastructure 与自己的 `index.ts` 可见（`host` 不再可直接引用）；`shared/ui` 不引基础设施/host/modules、`ky` 只在共享 HTTP 客户端、**contracts 自包含**、**跨模块只能经 contracts 或模块公开出口**；顶层 `src/` 目录/根文件受 `TARGET_SRC_DIRECTORIES`/`TARGET_SRC_ROOT_FILES` 与只减不增的 legacy 清单约束。类型层契约由 `tests/unit/contracts.test.ts` 覆盖（`Pagination<T>` 泛型等）。
 
 ## 4. 一次请求的生命周期
 
@@ -85,7 +88,7 @@ host（组合根）可依赖各模块装配出口
 2. 页面请求（`location /`）→ 反代 `http://127.0.0.1:4321`（Node 26；静态资源由 OpenResty 从 `current/client` 直出）。
 3. `middleware.ts`：
    - 生成 `requestId`（UUID），放入 `locals.requestId` 并附加响应头 `X-Request-Id`；
-   - `createServices(process.env)` 装配 `config`/`logger`/`http` 到 `locals.services`；
+   - `createServices(process.env)` 装配 `config`/`logger`/`http` 到 `locals.services`（对应 `host/runtime.ts` 的 `RuntimeDependencies`）；模块服务落位后由 `host/services.ts` 在组合根调用各模块 `index.ts` 的工厂创建，并作为 `Services` 的属性提供给路由/页面；
    - 从 `Accept-Language` 解析 `locale`（`zh-CN`/`en`，缺省 `zh-CN`）放入 `locals.locale`；
    - 路由守卫匹配（`ROUTE_GUARDS` 当前为空；骨架期所有请求放行，命中规则时 302 到 `loginPath?next=...`）；
    - `next()` 后统一附加安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`）。
@@ -162,11 +165,11 @@ host（组合根）可依赖各模块装配出口
 1. **契约先行**：在 `../Himi接口契约.md` 对应资源章节写接口（方法、路径、字段、错误、权限），评审。
 2. 在 `src/shared/contracts/` 增加跨上下文接口签名与请求/响应 DTO 类型（接口与类型同处，经 `index.ts` 导出；仅模块内部使用的领域类型放 `domain/`、wire DTO 放 `infrastructure/`、ViewModel 放 `application/`，不塞进契约）。
 3. 新建 `src/modules/<name>/`：
-   - `domain/`：类型、纯校验函数（浏览器与 Node 共用）、状态规则；
-   - `infrastructure/`：`adapter` 使用 `services.http` 调 `himi-api`（只有这一层发请求），`services` 实现 `domain` 抽象；
-   - `application/`：用例编排与页面数据装配（`service.ts`）、模块页面片段（`pages/`）、可交互岛（`components/`）；
-   - `index.ts`：模块公开出口（仅导出跨模块允许使用的内容）。
-4. 在 `src/pages/` 新增路由薄壳（只装配组件与调用模块应用服务）；需要受保护的路由登记到 `src/crosscutting/guards/guards.ts` 的 `ROUTE_GUARDS`（并在中间件接入会话校验后生效）。
+   - `domain/`：类型、纯校验函数（浏览器与 Node 共用）、状态规则；需要调用外部服务或允许替换数据边界时，在 `domain/ports.ts` 定义端口接口（不为了形式给纯静态/纯函数模块造空端口）；
+   - `infrastructure/`：实现 `domain` 端口，`adapter` 接收或使用 `HttpClient` 调 `himi-api`（只有这一层发请求），做 DTO ↔ 领域模型与错误映射；只有存在外部能力时才创建；
+   - `application/`：用例编排与页面数据装配（`service.ts`）、模块页面片段（`pages/`）、可交互岛（`components/`）；服务通过工厂参数接收端口，不导入 `infrastructure` 或 `shared/infrastructure`；
+   - `index.ts`：模块公开出口与组合根装配工厂（存在 `infrastructure/` 时必需）；只导出跨模块允许使用的类型/工厂，不深导出 adapter；工厂接收它需要的 `RuntimeDependencies` 子集，实例化端口实现并注入 application；
+4. 在 `src/host/services.ts` 中把 `RuntimeDependencies` 传给模块工厂，把模块服务加入 `Services`；在 `src/pages/` 新增路由薄壳（只装配组件与调用 `Astro.locals.services` 的模块服务，不自行创建 adapter）；需要受保护的路由登记到 `src/crosscutting/guards/guards.ts` 的 `ROUTE_GUARDS`（并在中间件接入会话校验后生效）。请求级数据（Cookie、locale、requestId）由 middleware 或页面显式传入用例/工厂，不能放进进程级单例；Svelte 组件用 props/端点回调获得客户端能力，不用 `setContext` 实现服务端 DI。
 5. 文案加入 `src/crosscutting/i18n/dictionaries/zh-CN.ts` 与 `en.ts`（两边同步）。
 6. 补 Vitest 测试（校验、adapter 映射、guards 等）并运行 `pnpm check`、`pnpm test`、`pnpm build`。
 7. 同步文档与 `../Himi接口契约.md`/部署文档。
@@ -223,3 +226,4 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | S2 PR-E2：站点与主题运行时统一到 `src/crosscutting/site/`（types、constants、icon、config-overlay、site-config、expressive-code-config）与 `src/crosscutting/theme/`（mc-types、mc-utils、preferences-storage、theme-utils、setting-utils、default-scheme-style）；`scripts/theme/sync.mjs` 物化 `crosscutting/site/generated-user-config.ts`；删除 `src/shared/constants/`、`src/user/` 与 `@constants/` 别名，旧路径只保留 5 个兼容 shim 且以相对 `.ts` 路径导入（供 Node 直接加载）；`tests/unit/architecture.test.ts` 锁定运行时位置与旧路径 shim | 旧主题组件直接复用新分层运行时，消除新层引用旧主题的根源；shim 仅作过渡，壳层重写后清理 |
 | 2026-12-31 | S2 PR-F1：旧主题顶栏/页脚/导航抽屉/页脚条重写为 `src/shared/ui/organisms/{TopAppBar.astro,Footer.astro,SiteNavigationDrawer.svelte}` 与 `src/shared/ui/atoms/FooterBar.astro`；新增 `crosscutting/site/{navigation,route-key,url}.ts`；`MainGridLayout.astro` 引用新壳层，删除 4 个旧组件；壳层按 `Astro.locals.locale` 渲染 zh-CN/en 文案，导航为首页/文章/工具/关于（`/tools/` 唯一入口） | 外壳先脱离旧主题并覆盖真实 SSR，再逐页重写内容区；导航名称统一走新层 i18n，旧主题 active-locale 暂无 en 切换导致中英混显；`FooterBar` 文案改为必填 props 避免组件内硬编码 |
 | 2026-12-31 | S2 PR-F2a：应用布局重写为 `src/shared/ui/layouts/AppLayout.astro`（壳层样式由 `layouts/styles/app.css` 聚合，`shell-layout.ts`/`shell-styles.ts` 管理配置与样式表）；侧栏、音乐栏、搜索、显示设置、右键菜单、横幅、分类栏、浮动控件及脚本迁入 `src/shared/ui/{organisms,scripts,media}`；删除旧 `src/layouts/{Layout,MainGridLayout}.astro` 与旧壳层组件（含 14 个旧壳层/支撑文件）；4 个模块页面改用 `AppLayout`；新增 `tests/unit/shell-scripts.test.ts` | 页面只需组合 `AppLayout`，应用布局与内容壳层彻底脱离旧主题；共享壳层按 locale 渲染；旧主题内容组件保留至逐页重写 |
+| 2026-12-31 | S2 PR-G1：固化目标顶层目录（`assets/`、`crosscutting/`、`generated/`、`host/`、`modules/`、`pages/`、`shared/`、`styles/`；根文件 `env.d.ts`、`middleware.ts`）与只减不增过渡顶层（`components/`、`content/`、`data/`；旧根文件）；`generated/` 为机器生成区、`styles/` 为全局入口长期保留；新增 `host/runtime.ts` 的 `RuntimeDependencies` 作为模块工厂依赖基线；架构测试锁定顶层清单、有 infrastructure 模块必须含 `domain/ports.ts` 与 `index.ts`、application 不依赖基础设施/HTTP、domain 不依赖外层/HTTP、模块 infrastructure 仅模块自身与其 index 可引 | 将“目录过渡栈”和“DDD 依赖倒置”从文档约定变成可复现的静态约束；不为一刀切强迁必要目录，也不为纯静态/健康模块制造空端口；host 仅经模块工厂装配，服务端 DI 不使用 Svelte 组件上下文 |

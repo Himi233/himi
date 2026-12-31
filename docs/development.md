@@ -84,8 +84,9 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 见 `docs/architecture.md` §2–§3 与 `src/modules/README.md`。要点：
 
 - `src/pages` 只做薄壳（路由解析与守卫开关）；页面组合放 `modules/<name>/application/pages/`，交互岛放 `application/components/`；PR-D 过渡期这些模块页面仍受 `LEGACY_MODULE_PAGE_ALLOWLIST` 约束渲染旧主题，重写后删除白名单条目；
+- 顶层目录基线（PR-G1）：目标是 `assets/`（仅 `assets/fonts/` 入仓长期保留，`assets/images/` 为过渡生成物）、`crosscutting/`、`generated/`（内容同步/图片清单生成区，不手改）、`host/`、`modules/`、`pages/`、`shared/`、`styles/`（`global.css` 与令牌为新层入口，`styles/theme/` 随旧主题删除）；顶层过渡存量仅 `components/`、`content/`、`data/`，旧根文件 `content.config.ts`、`env-legacy.d.ts`、`global.d.ts` 只减不增。`tests/unit/architecture.test.ts` 的 `TARGET_SRC_DIRECTORIES`/`TARGET_SRC_ROOT_FILES` 与 `LEGACY_*` 清单锁定当前并集，新增顶层目录或文件须先改架构文档与目标清单；
 - 只有基础设施层发外部 HTTP；浏览器只与本站同源交互；
-- 模块出站端口定义在 `domain`，`application` 通过注入的端口调用，`infrastructure` 用共享 `HttpClient`（ky）实现；业务层不得直接 `import "ky"` 或调用 `fetch`；
+- 依赖倒置（PR-G1）：仅当模块需要外部能力或可替换数据边界时，在 `domain/ports.ts` 定义端口；`application` 的工厂通过构造参数接收端口并返回用例服务，`infrastructure` 用共享 `HttpClient`（ky）实现端口并做 DTO↔领域模型映射；模块有 `infrastructure/` 时必须提供 `domain/ports.ts` 与公开装配入口 `index.ts`，由 `host` 组合根（`host/runtime.ts` 的 `RuntimeDependencies`）调用工厂并注入实现；纯静态内容或 `/healthz` 这类模块不强制造空端口。业务层不得直接 `import "ky"`、依赖 infrastructure 或调用 `fetch`。服务端请求级 DI 使用组合根与显式参数，不使用 Svelte `setContext`/`getContext`；请求数据不进进程级单例；
 - 跨模块经 `shared/contracts` 或模块 `index.ts`；
 - 不手改 `dist/`、`.astro/`。
 
@@ -96,8 +97,8 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 
 ## 测试
 
-- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`、PR-F1/F2a 新壳层/旧布局与壳层删除断言）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
-- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）、`static-images.test.ts`（H2：key 归一化 / 档位过滤 / 无 `/_image` 候选）、`navigation.test.ts`（PR-F1 四路由归一化、zh-CN/en 导航名与 URL）、`shell-scripts.test.ts`（F2a 壳层脚本行为与 SSR guard）；当前共 14 文件 73 项测试（含内容管线夹具 `about-illustration.webp`、工具页文案/路由变更适配、旧主题过渡棘轮、i18n 统一（旧键 `home`/`goToAboutPage` 可经新层 `translate()` 翻译 + 两份字典 key 集合一致）、PR-D 页面薄壳/模块页面白名单、PR-E2 运行时位置与旧路径 shim、PR-F1 新壳层与旧壳层删除断言、PR-F2a AppLayout/旧布局删除断言）。
+- `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`、PR-F1/F2a 新壳层/旧布局与壳层删除断言、PR-G1 顶层目录清单/端口与工厂要求/application 与 domain 依赖方向断言）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
+- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）、`static-images.test.ts`（H2：key 归一化 / 档位过滤 / 无 `/_image` 候选）、`navigation.test.ts`（PR-F1 四路由归一化、zh-CN/en 导航名与 URL）、`shell-scripts.test.ts`（F2a 壳层脚本行为与 SSR guard）；当前共 14 文件 78 项测试（含内容管线夹具 `about-illustration.webp`、工具页文案/路由变更适配、旧主题过渡棘轮、i18n 统一（旧键 `home`/`goToAboutPage` 可经新层 `translate()` 翻译 + 两份字典 key 集合一致）、PR-D 页面薄壳/模块页面白名单、PR-E2 运行时位置与旧路径 shim、PR-F1 新壳层与旧壳层删除断言、PR-F2a AppLayout/旧布局删除断言、PR-G1 目录/依赖倒置断言）。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
 - 字体：`pnpm.cmd fonts:check` 在 build 末尾自动执行，扫描 `dist` 下 `.html/.css/.mjs/.js` 中的 `url(...)` 字体引用并在 `dist/client` 解析（纯 SSR 的 `@font-face` 内联在 server chunk），校验无远程/未压缩字体与预算；PR-F2a 构建 4 个 woff2 共 288.3 KB（预算 6144 KB；字体子集随页面输出文本变化）。
 - Playwright 未加入项目依赖；本地外观验收使用缓存中的 playwright-core + Edge headless（截图见 artifacts `20261231-Himi样式还原/screenshots`）。
@@ -106,16 +107,18 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 - PR-E2 站点/主题运行时验证（2026-12-31）：`pnpm.cmd check`（Astro 352 文件 0 errors 0 warnings 1 hint；Biome 85 文件 1 info `biome.json:33` recommended 已弃用）、`pnpm.cmd test`（12 文件 64 项通过）、`pnpm.cmd build`（成功；字体 292.3 KB / 6144 KB 预算）；本地 SSR 冒烟 `/`、`/archive/`、`/tools/`、`/about/`、`/healthz` 200，`/projects/`、`/skills/`、`/nope/` 404，首页含 favicon 资产引用与 `--mc-primary` 主题变量、`lang="zh-CN"`。Node 直接加载（字体检查/主题同步等）不经 `@/` 别名，旧路径 shim 改相对 `.ts` 导入后构建通过。
 - PR-F1 共享壳层验证（2026-12-31）：`pnpm.cmd check`（Astro 356 文件 0 errors 0 warnings 1 hint；Biome 90 文件 1 info）、`pnpm.cmd test`（13 文件 68 项通过）、`pnpm.cmd build`（成功；字体 292.3 KB / 6144 KB 预算）；本地 SSR 冒烟 `/`、`/archive/`、`/tools/`、`/about/`、`/healthz` 200，`/projects/`、`/skills/` 404，zh-CN 与 `Accept-Language: en` 的顶栏/页脚文案正确。浏览器（Edge headless）验证桌面四页、工具入口、显示设置、桌面隐藏/移动显示抽屉按钮、移动抽屉打开/关闭与焦点回收、Swup 点击导航后 URL 与 active 同步，无 console/page error；截图与 PR-D 基线差异仅在首页页脚中文化文案（y686–721）及横幅动画时序噪声，无结构性回归。`src/shared/ui/` 新壳层不引用旧主题组件；`tests/unit/architecture.test.ts` 同步锁定旧壳层已删除。
 - PR-F2a 应用布局/内容壳层验证（2026-12-31）：`pnpm.cmd check`（Astro 388 文件 0 errors 0 warnings 2 hints；Biome 129 文件 23 warnings 1 info）、`pnpm.cmd test`（14 文件 73 项通过）、`pnpm.cmd build`（成功；字体 288.3 KB / 6144 KB 预算）；本地 SSR 冒烟四页 200、`/healthz` 200、`/projects/`、`/skills/` 404，无 console/page error；桌面壳层几何与 PR-F1 基线逐项一致（顶栏/横幅/主区/侧栏/Swup 容器坐标与尺寸相同），显示设置、Spinner/轻提示、右键菜单、音乐栏 31 元素、Swup 导航与移动抽屉均通过。截图对基线有少量像素差，来自字体子集文件名/字形抗锯齿（虚拟字体 CSS 变量 hash 不同、woff2 244,112→240,044 bytes）；头像改用 `getStaticImageSet` 后头像区域与基线一致；未发现结构性视觉差异。`src/shared/ui/` 全量不引用旧主题组件，`src/layouts/{Layout,MainGridLayout}.astro` 与旧壳层组件已删除，`tests/unit/architecture.test.ts` 同步锁定 `AppLayout` 与旧布局删除。
+- PR-G1 目录与依赖倒置规则验证（2026-12-31）：`pnpm.cmd check` 退出码 0（Astro check 通过；Biome 130 文件 24 warnings 1 info，均为既有提示）；`pnpm.cmd test` 退出码 0（14 文件 78 项通过，其中 `architecture.test.ts` 23 项）；`pnpm.cmd build` 退出码 0（成功；字体子集 4 个 woff2 共 288.3 KB / 6144 KB 预算）。PR-G1 固化规则与文档并新增 `src/host/runtime.ts`，未改可见页面；当前各模块均没有 `infrastructure/` 目录：`home/articles/tools/about` 为纯静态内容模块，`system` 的 `/healthz` 为纯函数，不创建空端口；后续接入 himi-api 的业务模块按 `domain/ports.ts` + `infrastructure/` + `index.ts` 工厂落地。
 
 ## 新增模块（速查）
 
 1. 先改 `../Himi接口契约.md`；
-2. `src/modules/<name>/{domain,infrastructure,application,index.ts}`；
-3. `src/pages/<route>.astro` 薄壳；
-4. 需要守卫的路由登记 `src/crosscutting/guards/guards.ts` 的 `ROUTE_GUARDS`；
-5. 两个语言字典同步 key；
-6. 补测试 + `pnpm.cmd check && pnpm.cmd test && pnpm.cmd build`；
-7. 同步文档。
+2. 新建 `src/modules/<name>/{domain,application,index.ts}`；只有需要外部能力或可替换数据边界时才加 `domain/ports.ts` 与 `infrastructure/`（存在 `infrastructure/` 时这两者必需），无外部能力的模块不造空端口；
+3. 在 `src/host/services.ts` 把 `RuntimeDependencies` 传给模块 `index.ts` 工厂，把模块服务加入 `Services`；请求级数据（Cookie、locale、requestId）由 middleware/页面显式传参，不放进程单例；
+4. `src/pages/<route>.astro` 薄壳只读 `Astro.locals.services` 与调用模块 application，不自行创建 adapter；
+5. 需要守卫的路由登记 `src/crosscutting/guards/guards.ts` 的 `ROUTE_GUARDS`；
+6. 两个语言字典同步 key；
+7. 补测试 + `pnpm.cmd check && pnpm.cmd test && pnpm.cmd build`；
+8. 同步文档。
 
 ## CI
 
