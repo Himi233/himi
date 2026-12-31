@@ -15,7 +15,6 @@
       "@/*": ["src/*"],
       "@components/*": ["src/components/*"],
       "@utils/*": ["src/shared/utils/*"],
-      "@layouts/*": ["src/layouts/*"],
       "@i18n/*": ["src/crosscutting/i18n/*"],
       "@config/*": ["src/crosscutting/config/legacy/*"],
       "@assets/*": ["src/assets/*"],

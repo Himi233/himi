@@ -1,0 +1,41 @@
+---
+/**
+ * 标签侧栏组件（S2 重写版）。新内容层当前无文章/标签数据，标签列表为空；
+ * 保留 WidgetLayout + TagList DOM 与空态。
+ */
+import { type Locale, translate } from "@/crosscutting/i18n";
+import type { SidebarWidget } from "@/crosscutting/site/shell-config";
+import TagList from "./atoms/TagList.astro";
+import WidgetLayout from "./WidgetLayout.astro";
+import { SIDEBAR_EMPTY, withBase } from "./lib";
+
+interface Props {
+	class?: string;
+	style?: string;
+	widget?: SidebarWidget;
+	locale: Locale;
+}
+const { class: className, style, widget, locale } = Astro.props;
+
+const tags = SIDEBAR_EMPTY.tags;
+const DISPLAY_LIMIT = Math.max(1, widget?.collapseAfter ?? 20);
+const hasOverflow = tags.length > DISPLAY_LIMIT;
+
+const tagItems = tags.slice(0, DISPLAY_LIMIT).map((t) => ({
+	name: t.name.trim(),
+	href: withBase(t.href),
+}));
+---
+
+<WidgetLayout
+	locale={locale}
+	name={translate(locale, "tags")}
+	id="tags"
+	class={className}
+	style={style}
+	footerLink={hasOverflow
+		? { href: withBase("/tags/"), label: translate(locale, "tagsViewAll") }
+		: undefined}
+>
+	<TagList tags={tagItems} />
+</WidgetLayout>

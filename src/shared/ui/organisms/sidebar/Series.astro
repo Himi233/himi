@@ -1,0 +1,43 @@
+---
+/**
+ * 系列侧栏组件（S2 重写版）。旧主题在没有任何系列时整体不渲染；
+ * 新内容层不提供系列集合，因此当前始终不渲染（与旧行为一致）。
+ */
+import { type Locale, translate } from "@/crosscutting/i18n";
+import type { SidebarWidget } from "@/crosscutting/site/shell-config";
+import CategoryList from "./atoms/CategoryList.astro";
+import WidgetLayout from "./WidgetLayout.astro";
+import { SIDEBAR_EMPTY, withBase } from "./lib";
+
+interface Props {
+	class?: string;
+	style?: string;
+	widget?: SidebarWidget;
+	locale: Locale;
+}
+const { class: className, style, widget, locale } = Astro.props;
+
+const DISPLAY_LIMIT = Math.max(1, widget?.collapseAfter ?? 5);
+const seriesItems = SIDEBAR_EMPTY.series;
+const visibleItems = seriesItems.slice(0, DISPLAY_LIMIT).map((item) => ({
+	name: item.name.trim(),
+	href: withBase(item.href),
+	count: item.count,
+}));
+const hasOverflow = seriesItems.length > DISPLAY_LIMIT;
+---
+
+{seriesItems.length > 0 && (
+	<WidgetLayout
+		locale={locale}
+		name={translate(locale, "series")}
+		id="series"
+		class={className}
+		style={style}
+		footerLink={hasOverflow
+			? { href: withBase("/series/"), label: translate(locale, "seriesViewAll") }
+			: undefined}
+	>
+		<CategoryList categories={visibleItems} icon="material-symbols:auto-stories-outline-rounded" />
+	</WidgetLayout>
+)}

@@ -1,0 +1,184 @@
+---
+/**
+ * 侧栏公告（S2 重写版）：文案/链接来自 shell-config 的 announcementPresentation，
+ * 关闭状态与旧主题共用 localStorage 键（announcementClosed / announcementClosedTime）。
+ */
+import { announcementPresentation } from "@/crosscutting/site/shell-config";
+import { type Locale, translate } from "@/crosscutting/i18n";
+import IconButton from "./atoms/IconButton.svelte";
+import WidgetLayout from "./WidgetLayout.astro";
+
+interface Props {
+	class?: string;
+	style?: string;
+	locale: Locale;
+}
+
+const { class: className, style, locale } = Astro.props;
+const config = announcementPresentation;
+const contentText = config.content ?? "";
+const link = config.link;
+const hasLink = Boolean(link && link.enable !== false && link.text && link.url);
+const isExternal =
+	hasLink && (link.external === true || (/^https?:\/\//i.test(link.url) && link.external !== false));
+const closeDuration = 86400;
+---
+
+{contentText && (
+	<WidgetLayout
+		locale={locale}
+		name={config.title || translate(locale, "announcement")}
+		id="announcement"
+		class={className}
+		style={style}
+		footerLink={hasLink
+			? { href: link.url, label: link.text, external: Boolean(isExternal) }
+			: undefined}
+	>
+		{config.closable && (
+			<IconButton
+				slot="action"
+				class="announcement-close-btn"
+				size="xsmall"
+				icon="material-symbols:close-rounded"
+				label={translate(locale, "announcementClose")}
+			/>
+		)}
+		<div class="announcement-wrapper" data-close-duration={String(closeDuration)}>
+			<div class="announcement-content">{contentText}</div>
+		</div>
+	</WidgetLayout>
+)}
+
+<style lang="stylus">
+.announcement-content
+	font: var(--m3e-type-body-medium)
+	color: var(--on-surface-variant)
+	line-height: 1.6
+	overflow-wrap: anywhere
+	white-space: pre-line
+</style>
+
+<script>
+	const STORAGE_KEY_CLOSED = "announcementClosed";
+	const STORAGE_KEY_TIME = "announcementClosedTime";
+	const EASING_EMPHASIZED = "cubic-bezier(0.4, 0, 0.2, 1)";
+
+	function readPreference(key: string): string | null {
+		try {
+			return localStorage.getItem(key);
+		} catch {
+			return null;
+		}
+	}
+	function writePreference(key: string, value: string): void {
+		try {
+			localStorage.setItem(key, value);
+		} catch {
+			/* 存储不可用时仅本次会话生效 */
+		}
+	}
+	function clearPreference(key: string): void {
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			/* ignore */
+		}
+	}
+	function prefersReducedMotion(): boolean {
+		return (
+			typeof window.matchMedia === "function" &&
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		);
+	}
+
+	function isAnnouncementExpired(durationSeconds: number): boolean {
+		if (Number.isNaN(durationSeconds) || durationSeconds <= 0) return false;
+		const closedTime = readPreference(STORAGE_KEY_TIME);
+		if (!closedTime) return true;
+		const elapsedSeconds = (Date.now() - Number(closedTime)) / 1000;
+		return elapsedSeconds > durationSeconds;
+	}
+
+	function closeAnnouncement() {
+		const widgetLayouts = document.querySelectorAll<HTMLElement>(
+			'widget-layout[data-id="announcement"]',
+		);
+		if (widgetLayouts.length > 0) {
+			widgetLayouts.forEach(async (widget) => {
+				const container = widget.closest<HTMLElement>(".sidebar-widget") || widget;
+				if (!prefersReducedMotion() && container.offsetHeight) {
+					const gap = getComputedStyle(container.parentElement!).rowGap;
+					container.inert = true;
+					const animation = container.animate(
+						[
+							{ height: `${container.offsetHeight}px`, opacity: 1, overflow: "hidden" },
+							{ height: "0px", opacity: 0, overflow: "hidden", marginBottom: `-${gap}` },
+						],
+						{ duration: 240, easing: EASING_EMPHASIZED },
+					);
+					await animation.finished.catch(() => {});
+					container.inert = false;
+				}
+				container.style.display = "none";
+			});
+			writePreference(STORAGE_KEY_CLOSED, "true");
+			writePreference(STORAGE_KEY_TIME, Date.now().toString());
+		}
+	}
+
+	function checkAnnouncementClosed() {
+		const widgetLayouts = document.querySelectorAll<HTMLElement>(
+			'widget-layout[data-id="announcement"]',
+		);
+		if (widgetLayouts.length === 0) return;
+
+		const wrapper = document.querySelector<HTMLElement>(".announcement-wrapper");
+		const durationAttr = wrapper?.getAttribute("data-close-duration");
+		const durationSeconds = durationAttr ? Number.parseFloat(durationAttr) : 86400;
+
+		const isClosed = readPreference(STORAGE_KEY_CLOSED) === "true";
+		if (!isClosed) {
+			widgetLayouts.forEach((widget) => {
+				const container = widget.closest<HTMLElement>(".sidebar-widget") || widget;
+				container.style.display = "";
+				widget.style.display = "";
+			});
+			return;
+		}
+
+		if (isAnnouncementExpired(durationSeconds)) {
+			clearPreference(STORAGE_KEY_CLOSED);
+			clearPreference(STORAGE_KEY_TIME);
+			widgetLayouts.forEach((widget) => {
+				const container = widget.closest<HTMLElement>(".sidebar-widget") || widget;
+				container.style.display = "";
+				widget.style.display = "";
+			});
+		} else {
+			widgetLayouts.forEach((widget) => {
+				const container = widget.closest<HTMLElement>(".sidebar-widget") || widget;
+				container.style.display = "none";
+			});
+		}
+	}
+
+	document.querySelectorAll(".announcement-close-btn").forEach((button) => {
+		button.addEventListener("click", closeAnnouncement);
+	});
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", checkAnnouncementClosed);
+	} else {
+		checkAnnouncementClosed();
+	}
+
+	document.addEventListener("swup:content:replace", checkAnnouncementClosed);
+
+	const globalObj = window as unknown as {
+		closeAnnouncement: () => void;
+		checkAnnouncementClosed: () => void;
+	};
+	globalObj.closeAnnouncement = closeAnnouncement;
+	globalObj.checkAnnouncementClosed = checkAnnouncementClosed;
+</script>

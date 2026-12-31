@@ -1,0 +1,4 @@
+/* 过渡期样式入口：在 F2 重写布局期间继续复刻旧主题外观。后续逐页迁移后删减。 */
+@import "../../../../styles/theme/tokens.css";
+@import "../../../../styles/theme/main.css";
+@import "../../../../styles/theme/font-faces.css";
