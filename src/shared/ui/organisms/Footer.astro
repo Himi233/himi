@@ -1,0 +1,43 @@
+---
+/**
+ * 页脚：只消费新内容层与站点配置，不再读取磁盘上的旧 FooterConfig 路径。
+ * 自定义 HTML 来自内容仓物化的 footer.json；去掉注释后为空则不产生额外 DOM。
+ */
+import { footerConfig, profileConfig, siteConfig } from "@/crosscutting/content";
+import { translate, type Locale } from "@/crosscutting/i18n";
+import FooterBar from "../atoms/FooterBar.astro";
+import packageMetadata from "../../../../package.json";
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const currentYear = new Date().getFullYear();
+const siteAlias = siteConfig.filingTitle
+	? `${siteConfig.filingTitle}（${siteConfig.title}）`
+	: "";
+const links = [
+	{ label: "RSS", href: "/rss/", external: true },
+	{ label: translate(locale, "footerSitemap"), href: "/sitemap-index.xml", external: true },
+];
+const poweredBy = [
+	{ label: "Astro", href: "https://astro.build", external: true },
+	{ label: "Himi", href: "https://github.com/Himi233", external: true },
+];
+const customFooterHtml = footerConfig.html.replace(/<!--[\s\S]*?-->/g, "").trim();
+---
+
+<FooterBar
+	name={profileConfig.name}
+	year={currentYear}
+	siteAlias={siteAlias}
+	links={links}
+	poweredBy={poweredBy}
+	version={packageMetadata.version}
+	versionHref="https://github.com/Himi233"
+	customHtml={customFooterHtml}
+	rightsLabel={translate(locale, "footerRightsReserved")}
+	poweredByLabel={translate(locale, "footerPoweredBy")}
+	versionLabel={translate(locale, "footerVersion")}
+/>

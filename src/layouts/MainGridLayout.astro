@@ -3,11 +3,11 @@ import BannerStage from "@components/organisms/BannerStage.astro";
 import CategoryBar from "@components/organisms/CategoryBar.astro";
 import ContextMenu from "@components/organisms/ContextMenu.svelte";
 import FloatingControls from "@components/organisms/FloatingControls.astro";
-import Footer from "@components/organisms/Footer.astro";
+import DisplaySettings from "@components/organisms/DisplaySettings.svelte";
+import LightDarkSwitch from "@components/organisms/LightDarkSwitch.svelte";
+import Search from "@components/organisms/Search.svelte";
 import RouteProgress from "@components/organisms/RouteProgress.svelte";
 import SideBar from "@components/organisms/SideBar.astro";
-import SiteNavigationDrawer from "@components/organisms/SiteNavigationDrawer.svelte";
-import TopAppBar from "@components/organisms/TopAppBar.astro";
 import {
 	generateGridClasses,
 	generateMainContentClasses,
@@ -18,7 +18,14 @@ import {
 } from "@utils/responsive-utils";
 import type { MarkdownHeading } from "astro";
 import { contextMenuConfig, sidebarConfig } from "@/crosscutting/config/legacy";
+import { translate } from "@/crosscutting/i18n";
+import { resolveSiteNavigation } from "@/crosscutting/site/navigation";
+import { resolveSitePageKey } from "@/crosscutting/site/route-key";
+import { siteConfig } from "@/crosscutting/site/site-config";
 import type { SidebarPage } from "@/shared/types/sidebarConfig";
+import Footer from "@/shared/ui/organisms/Footer.astro";
+import SiteNavigationDrawer from "@/shared/ui/organisms/SiteNavigationDrawer.svelte";
+import TopAppBar from "@/shared/ui/organisms/TopAppBar.astro";
 import Layout from "./Layout.astro";
 
 interface Props {
@@ -55,6 +62,10 @@ const {
 	hasComments,
 	canonical,
 } = Astro.props;
+const { locale } = Astro.locals;
+const navigation = resolveSiteNavigation(locale);
+const activePage = resolveSitePageKey(Astro.url.pathname);
+const navigationLabel = translate(locale, "navigationDrawer");
 
 // 响应式侧栏配置（数据驱动布局）
 const sidebarResponsive = getResponsiveSidebarConfig();
@@ -92,7 +103,13 @@ const hasTocWidget =
 <slot slot="head" name="head"></slot>
 <header id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
     <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
-        <TopAppBar></TopAppBar>
+        <TopAppBar locale={locale} links={navigation} activePage={activePage}>
+            <Fragment slot="search"><Search client:only="svelte" /></Fragment>
+            <Fragment slot="theme"><LightDarkSwitch client:only="svelte" /></Fragment>
+            <Fragment slot="settings">
+                <DisplaySettings client:only="svelte" class="top-full right-4 max-w-[calc(100vw-2rem)] md:right-4"></DisplaySettings>
+            </Fragment>
+        </TopAppBar>
     </div>
 </header>
 
@@ -128,7 +145,7 @@ const hasTocWidget =
                         <!-- make id different from windows.swup global property -->
                         <slot></slot>
                         <div class="footer col-span-2 onload-animation hidden lg:block">
-                            <Footer></Footer>
+                            <Footer locale={locale} />
                         </div>
                     </div>
                 </main>
@@ -139,7 +156,7 @@ const hasTocWidget =
             )}
 
             <div class="footer col-span-2 onload-animation block lg:hidden">
-                <Footer></Footer>
+                <Footer locale={locale} />
             </div>
         </div>
 
@@ -148,7 +165,12 @@ const hasTocWidget =
     </div>
 </div>
 
-<SiteNavigationDrawer client:load />
+<SiteNavigationDrawer
+	client:load
+	links={navigation}
+	brand={{ title: siteConfig.title, subtitle: siteConfig.subtitle }}
+	navigationLabel={navigationLabel}
+/>
 {contextMenuConfig.enable && (
 	<ContextMenu
 		actions={contextMenuConfig.actions}
