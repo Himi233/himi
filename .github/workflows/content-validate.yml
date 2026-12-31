@@ -4,17 +4,17 @@ on:
   workflow_call:
     inputs:
       theme_repository:
-        description: "前端主题仓，形如 OWNER/REPO"
+        description: "Frontend repository in OWNER/REPO form"
         type: string
         required: true
       theme_ref:
-        description: "主题仓 ref"
+        description: "Frontend repository ref"
         type: string
         required: false
         default: main
     secrets:
       theme_token:
-        description: "主题仓为私有时的 checkout token（himi 公开时不需要）"
+        description: "Optional checkout token when the frontend repository is private"
         required: false
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
     env:
       CI: true
     steps:
-      # 无 repository 参数时 checkout 的是调用方，即内容仓本身。
+      # Without a repository parameter this checks out the calling repository: the content repository itself.
       - name: Checkout content
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

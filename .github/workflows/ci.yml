@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      # 公共仓库 CI 使用最小内容夹具（真实 himi-content 为私有仓，由内容仓校验工作流覆盖）
+      # CI uses a small fixture content tree; real content is supplied at build time.
       CONTENT_DIR: tests/fixtures/content
     steps:
       - name: Checkout theme
@@ -40,6 +40,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Documentation hygiene
+        run: pnpm docs:check
 
       - name: Check (astro check + Biome)
         run: pnpm check

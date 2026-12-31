@@ -1,21 +1,20 @@
-# `src/shared/contracts/`
+# Shared contracts
 
-跨上下文共享契约的唯一落点（与根目录 `../Himi接口契约.md` 对齐）。只放跨上下文共享的接口签名、类型与常量；接口和它的参数/返回类型必须定义在同一份契约文件里，不允许两个模块各写一份。
+Cross-context interfaces, types and constants belong here. Keep each interface together with its request/response types in one file and export the public surface through `index.ts`.
 
-## 类型落位
+| Kind of type | Location |
+| --- | --- |
+| Interfaces and request/response shapes shared by multiple contexts, shared enums, IDs and error codes | `src/shared/contracts/<context>.ts` |
+| Module entities, value objects and outbound ports with their domain types | `modules/<name>/domain/` |
+| Wire DTOs that mirror `himi-api` responses | `modules/<name>/infrastructure/`; promote only genuinely shared shapes to contracts |
+| Page data, view models and use-case-internal types | `modules/<name>/application/` |
 
-| 类型类别 | 落位 | 说明 |
-| --- | --- | --- |
-| 跨上下文共享接口签名、请求/响应 DTO、共享枚举/ID/错误码 | `src/shared/contracts/<context>.ts`，经 `index.ts` 导出 | 例如 `SessionUser`、`LoginRequest`、`LoginResponse` |
-| 模块自己的实体、值对象、出站端口接口及其参数/返回的领域类型 | `modules/<name>/domain/` | 例如 `AuthGateway` 定义在 auth 的 domain；默认不对外 |
-| 与 `himi-api` 对应的 wire DTO | `modules/<name>/infrastructure/` | 多模块共用的响应才提升到 contracts；adapter 做 DTO ↔ domain 映射，页面只见到 domain/契约类型 |
-| 页面数据、ViewModel、用例编排内部类型 | `modules/<name>/application/` | 例如 `SiteOverview`；不进入 contracts |
+Constraints:
 
-## 约束
+- This directory contains only compile-time types and constant literals: no implementations, environment access, network, storage or browser APIs.
+- It must not import `host`, `modules`, `crosscutting`, infrastructure or external packages. Each file is self-contained.
+- Types do not validate runtime input. Parsing and validation stay in domain/application pure functions.
+- Shared query/service signatures can live here; the owning module's infrastructure implements them and the host composition root wires them. Callers depend on the contract, not the implementation.
+- Change the upstream API contract first, then update these types, adapters and the backend. Verify with `pnpm check`, `pnpm test` and `pnpm build`.
 
-- 本目录只含编译期类型与常量字面量，不含实现；不访问 env、网络、存储或浏览器 API。
-- 不依赖 `host`、`modules`、`crosscutting`、`shared/infrastructure`，也不依赖外部包；文件自包含。
-- 类型只提供编译期约束；运行时参数校验/解构校验由 `domain`/`application` 的纯函数承担。
-- 其他上下文需要的查询/服务接口在此定义共享签名，由对应模块的 `infrastructure` 实现、由 `host` 组合根装配；调用方只依赖契约类型，不依赖实现模块。
-- 契约变更顺序：先改 `../Himi接口契约.md`，再同步本目录与 `himi-api`，并跑 `pnpm check`、`pnpm test`、`pnpm build`。
-- 边界由 `tests/unit/architecture.test.ts` 断言（contracts 自包含、跨模块只能经 contracts 或模块公开出口）和 `tests/unit/contracts.test.ts`（类型层契约）覆盖。
+Architecture and contract tests enforce self-containment and allowed import directions.
