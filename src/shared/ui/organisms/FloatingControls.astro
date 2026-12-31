@@ -1,0 +1,1226 @@
+---
+/**
+ * 悬浮控制流（S2 共享壳层版）。
+ *
+ * 端口自旧主题 FloatingControls + FloatingActionButton / FloatingTOCPanel / ReadingControls
+ * 与 @utils/fab-controller：
+ * - 数据来源改为 shell-config 的 fabPresentation / readingControlsPresentation；
+ * - 保留旧 DOM 钩子：#floating-controls、data-fab-item / -type / -pages / -only-sub-pages、
+ *   #fab-toc-btn、#fab-reading-btn、#fab-comment-btn、#fab-home-btn、#fab-top-btn、
+ *   #floating-toc-panel、#floating-toc-tree、#reading-width、#reading-exit；
+ * - 设备显隐、页面过滤、评论按钮按存在性降级、滚动阈值、移动端滚动/软键盘隐藏、
+ *   TOC 弹窗与阅读模式全部在本文件脚本内实现（不再引用旧 @utils / 旧组件）；
+ * - TOC 内容优先克隆侧栏 #toc nav.m3-blog-toc，缺失时回退本组件 SSR 的 headings 列表。
+ */
+import type { MarkdownHeading } from "astro";
+import { translate, type Locale } from "@/crosscutting/i18n";
+import {
+	fabPresentation,
+	readingControlsPresentation,
+	type FabItem,
+	type ShellPageKey,
+} from "@/crosscutting/site/shell-config";
+import { BANNER_HEIGHT } from "@/crosscutting/site/constants";
+import Icon from "../atoms/Icon.astro";
+
+interface Props {
+	locale: Locale;
+	headings?: MarkdownHeading[];
+	page?: ShellPageKey;
+	hasComments?: boolean;
+}
+
+const { locale, headings = [], page, hasComments = false } = Astro.props;
+const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+
+type FabDeviceTarget = "mobile" | "tablet" | "desktop";
+
+/** 旧 @utils/fab-responsive 的确定性设备显隐类（Tailwind 断点 768 / 1024）。 */
+function resolveDeviceClasses(devices?: readonly FabDeviceTarget[]): string {
+	if (!devices || devices.length === 0 || devices.length === 3) return "flex";
+	const hasMobile = devices.includes("mobile");
+	const hasTablet = devices.includes("tablet");
+	const hasDesktop = devices.includes("desktop");
+	if (hasMobile && hasTablet && !hasDesktop) return "flex lg:hidden";
+	if (!hasMobile && hasTablet && hasDesktop) return "hidden md:flex";
+	if (hasMobile && !hasTablet && hasDesktop) return "flex md:hidden lg:flex";
+	if (hasMobile && !hasTablet && !hasDesktop) return "flex md:hidden";
+	if (!hasMobile && hasTablet && !hasDesktop) return "hidden md:flex lg:hidden";
+	if (!hasMobile && !hasTablet && hasDesktop) return "hidden lg:flex";
+	return "flex";
+}
+
+/** 旧 @utils/sidebar-page 的页面过滤判定。 */
+function isWidgetVisibleOnPage(
+	pages: readonly ShellPageKey[] | undefined,
+	currentPage: ShellPageKey | undefined,
+): boolean {
+	if (!pages || pages.length === 0) return true;
+	return currentPage !== undefined && pages.includes(currentPage);
+}
+
+const enabledItems: readonly FabItem[] = fabPresentation.enable
+	? fabPresentation.items.filter((item) => item.enable !== false)
+	: [];
+const readingItem = enabledItems.find((item) => item.type === "reading");
+const tocItem = enabledItems.find((item) => item.type === "toc");
+const commentItem = enabledItems.find((item) => item.type === "comment");
+const homeItem = enabledItems.find((item) => item.type === "home");
+const topItem = enabledItems.find((item) => item.type === "top");
+
+const readingEnabled = Boolean(readingItem) && readingControlsPresentation.enable;
+const tocVisible = tocItem ? isWidgetVisibleOnPage(tocItem.pages, page) : false;
+const tocPagesAttr = (tocItem?.pages ?? ["post"]).join(",");
+const commentPages = commentItem?.pages ?? (["post"] as const);
+const commentPageAllowed = isWidgetVisibleOnPage(commentPages, page);
+const commentPagesAttr = commentPages.join(",");
+const homePageAllowed = homeItem ? isWidgetVisibleOnPage(homeItem.pages, page) : false;
+const homeItemVisible = homeItem
+	? homePageAllowed && (!homeItem.onlySubPages || page !== "home")
+	: false;
+const homePagesAttr = homeItem?.pages?.join(",") ?? "";
+const topVisible = topItem ? isWidgetVisibleOnPage(topItem.pages, page) : false;
+const topPagesAttr = topItem?.pages?.join(",") ?? "";
+const commentVisible = Boolean(commentItem) && commentPageAllowed && hasComments;
+
+// TOC 条目：去掉末尾 "#"，按相对最小深度限制到 tocItem.depth 层，顶级编号。
+const removeTailingHash = (text: string) => (text.endsWith("#") ? text.slice(0, -1) : text);
+const tocMaxDepth = tocItem?.depth ?? 3;
+const minHeadingDepth = headings.reduce((min, heading) => Math.min(min, heading.depth), Number.POSITIVE_INFINITY);
+const tocBaseDepth = Number.isFinite(minHeadingDepth) ? minHeadingDepth : 1;
+let tocCounter = 0;
+const tocEntries = headings
+	.filter((heading) => heading.depth < tocBaseDepth + tocMaxDepth)
+	.map((heading) => {
+		const top = heading.depth - tocBaseDepth === 0;
+		return {
+			depth: heading.depth,
+			text: removeTailingHash(heading.text),
+			slug: heading.slug,
+			top,
+			mark: top ? ++tocCounter : 0,
+		};
+	});
+---
+
+{
+	fabPresentation.enable && (
+		<aside
+			id="floating-controls"
+			aria-label={t("more")}
+			class:list={[
+				"m3-floating-controls-container",
+				{ "m3-floating-controls-container--start": fabPresentation.align === "start" },
+			]}
+			data-banner-height={BANNER_HEIGHT}
+			style="--fab-bottom: var(--m3e-space-8); --fab-inline-offset: var(--m3e-space-6);"
+		>
+			{/* 1. TOC 悬浮目录项与弹窗 */}
+			{tocItem && (
+				<div
+					data-fab-slot
+					class:list={[
+						"relative",
+						resolveDeviceClasses(tocItem.devices),
+						{ "is-page-hidden": !tocVisible },
+					]}
+				>
+					<div
+						id="floating-toc-panel"
+						class="m3-floating-toc-panel"
+						role="dialog"
+						aria-modal="true"
+						aria-label={t("tableOfContents")}
+						aria-hidden="true"
+						tabindex="-1"
+						data-toc-close-on-select={tocItem.closeOnSelect === false ? "false" : "true"}
+						data-toc-max-depth={tocMaxDepth}
+						data-empty-label={t("noData")}
+					>
+						<div class="m3-floating-toc-panel__header">
+							<div class="m3-floating-toc-panel__heading">
+								<Icon
+									icon="material-symbols:format-list-bulleted-rounded"
+									class="m3-floating-toc-panel__heading-icon"
+								/>
+								<h3 class="m3-floating-toc-panel__title">{t("tableOfContents")}</h3>
+							</div>
+							<button
+								id="floating-toc-close-btn"
+								type="button"
+								class="m3-floating-toc-close m3-state-layer"
+								aria-label={t("close")}
+							>
+								<Icon icon="material-symbols:close-rounded" class="m3-floating-toc-close__icon" />
+							</button>
+						</div>
+						<div id="floating-toc-scroll-content" class="m3-floating-toc-panel__content">
+							<div id="floating-toc-tree" class="m3-floating-toc-tree">
+								{tocEntries.length > 0 ? (
+									<nav class="m3-blog-toc" aria-label={t("tableOfContents")}>
+										{tocEntries.map((entry) => (
+											<a
+												class:list={[
+													"m3-blog-toc__item",
+													{ "m3-blog-toc__item--sub": !entry.top },
+												]}
+												href={`#${entry.slug}`}
+												title={entry.text}
+												data-toc-depth={entry.depth}
+											>
+												<span class="m3-blog-toc__mark" aria-hidden="true">
+													{entry.top ? entry.mark : <span class="m3-blog-toc__dot" />}
+												</span>
+												<span class="m3-blog-toc__text">{entry.text}</span>
+											</a>
+										))}
+									</nav>
+								) : (
+									<div class="fc-toc-empty">{t("noData")}</div>
+								)}
+							</div>
+						</div>
+					</div>
+
+					<div
+						id="fab-toc-btn"
+						data-fab-item
+						data-fab-slot
+						data-fab-type="toc"
+						data-fab-pages={tocPagesAttr}
+						class:list={[
+							"m3-fab-item items-center justify-center",
+							resolveDeviceClasses(tocItem.devices),
+							{ "is-page-hidden": !tocVisible },
+						]}
+					>
+						<button
+							type="button"
+							class={`fc-fab fc-fab--${fabPresentation.size} m3-state-layer`}
+							aria-label={t("tableOfContents")}
+							aria-haspopup="dialog"
+							aria-expanded="false"
+							aria-controls="floating-toc-panel"
+						>
+							<Icon icon="material-symbols:format-list-bulleted-rounded" />
+						</button>
+					</div>
+				</div>
+			)}
+
+			{/* 2. 阅读模式（仅文章页） */}
+			{readingEnabled && (
+				<>
+					<div
+						id="fab-reading-btn"
+						data-fab-item
+						data-fab-slot
+						data-fab-type="reading"
+						data-fab-pages="post"
+						class:list={[
+							"m3-fab-item items-center justify-center",
+							resolveDeviceClasses(readingItem?.devices),
+							{ "is-page-hidden": page !== "post" },
+						]}
+					>
+						<button
+							type="button"
+							class={`fc-fab fc-fab--${fabPresentation.size} m3-state-layer`}
+							aria-label={t("readingMode")}
+						>
+							<Icon icon="material-symbols:auto-stories-outline-rounded" />
+						</button>
+					</div>
+					<button
+						type="button"
+						id="reading-width"
+						class="fc-reading-button fc-reading-button--standard m3-state-layer"
+						aria-label={t("wideReading")}
+						title={t("wideReading")}
+						aria-pressed="false"
+					>
+						<Icon icon="material-symbols:open-in-full-rounded" />
+					</button>
+					<button
+						type="button"
+						id="reading-exit"
+						class="fc-reading-button fc-reading-button--filled m3-state-layer"
+						aria-label={t("exitReading")}
+						title={t("exitReading")}
+					>
+						<Icon icon="material-symbols:close-rounded" />
+					</button>
+				</>
+			)}
+
+			{/* 3. 直达评论区：仅当页面存在评论区（hasComments）时可见 */}
+			{commentItem && (
+				<div
+					id="fab-comment-btn"
+					data-fab-item
+					data-fab-slot
+					data-fab-type="comment"
+					data-fab-pages={commentPagesAttr}
+					class:list={[
+						"m3-fab-item items-center justify-center",
+						resolveDeviceClasses(commentItem.devices),
+						{ "is-page-hidden": !commentVisible },
+					]}
+				>
+					<button
+						type="button"
+						class={`fc-fab fc-fab--${fabPresentation.size} m3-state-layer`}
+						aria-label={t("backToComment")}
+					>
+						<Icon icon="material-symbols:chat-bubble-outline-rounded" />
+					</button>
+				</div>
+			)}
+
+			{/* 4. 返回首页（onlySubPages 时首页不显示） */}
+			{homeItem && (
+				<div
+					id="fab-home-btn"
+					data-fab-item
+					data-fab-slot
+					data-fab-type="home"
+					data-fab-pages={homePagesAttr}
+					data-fab-only-sub-pages={homeItem.onlySubPages ? "true" : undefined}
+					class:list={[
+						"m3-fab-item items-center justify-center",
+						resolveDeviceClasses(homeItem.devices),
+						{ "is-page-hidden": !homeItemVisible },
+					]}
+				>
+					<button
+						type="button"
+						class={`fc-fab fc-fab--${fabPresentation.size} m3-state-layer`}
+						aria-label={t("backToHome")}
+					>
+						<Icon icon="material-symbols:home-outline-rounded" />
+					</button>
+				</div>
+			)}
+
+			{/* 5. 返回顶部（默认带滚动阈值隐藏） */}
+			{topItem && (
+				<div
+					id="fab-top-btn"
+					data-fab-item
+					data-fab-slot
+					data-fab-type="top"
+					data-fab-pages={topPagesAttr}
+					class:list={[
+						"m3-fab-item items-center justify-center",
+						resolveDeviceClasses(topItem.devices),
+						"is-hidden",
+						{ "is-page-hidden": !topVisible },
+					]}
+				>
+					<button
+						type="button"
+						class={`fc-fab fc-fab--${fabPresentation.size} fc-fab--top m3-state-layer`}
+						aria-label={t("backToTop")}
+					>
+						<Icon icon="material-symbols:keyboard-arrow-up-rounded" />
+					</button>
+				</div>
+			)}
+		</aside>
+	)
+}
+
+<style>
+	.m3-floating-controls-container {
+		position: fixed;
+		right: var(--fab-inline-offset);
+		bottom: var(--fab-bottom);
+		z-index: 45;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: var(--m3e-space-2);
+		pointer-events: none;
+		transition:
+			opacity var(--m3e-duration-short) var(--m3e-easing-standard),
+			transform var(--m3e-duration-medium) var(--m3e-easing-standard);
+	}
+
+	.m3-floating-controls-container.fab-scroll-hidden {
+		opacity: 0;
+		transform: translateY(var(--m3e-space-3));
+		pointer-events: none;
+	}
+
+	.m3-floating-controls-container--start {
+		right: auto;
+		left: var(--fab-inline-offset);
+	}
+
+	.m3-fab-item {
+		pointer-events: auto;
+		position: relative;
+		transform-origin: center bottom;
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		visibility: visible;
+		transition:
+			transform var(--m3e-duration-medium) var(--m3e-easing-emphasized-decelerate),
+			opacity var(--m3e-duration-short) var(--m3e-easing-standard),
+			max-height var(--m3e-duration-medium) var(--m3e-easing-standard),
+			margin var(--m3e-duration-medium) var(--m3e-easing-standard),
+			visibility var(--m3e-duration-short);
+	}
+
+	.m3-fab-item.is-hidden,
+	.m3-fab-item.is-page-hidden {
+		opacity: 0;
+		transform: translateY(var(--m3e-space-3)) scale(0.85);
+		pointer-events: none;
+		visibility: hidden;
+	}
+
+	.fc-fab {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		padding: 0;
+		border: none;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: var(--shape-corner-l);
+		background: var(--primary-container);
+		color: var(--on-primary-container);
+		cursor: pointer;
+		flex-shrink: 0;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		--m3e-state-color: var(--on-primary-container);
+		box-shadow: var(--m3e-elevation-1);
+		transition:
+			box-shadow var(--m3e-duration-short) var(--m3e-easing-standard),
+			background-color var(--m3e-duration-short) var(--m3e-easing-standard),
+			color var(--m3e-duration-short) var(--m3e-easing-standard);
+	}
+
+	.fc-fab:hover {
+		box-shadow: var(--m3e-elevation-2);
+	}
+
+	.fc-fab--small {
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--shape-corner-m);
+	}
+
+	.fc-fab--large {
+		width: 6rem;
+		height: 6rem;
+		border-radius: var(--shape-corner-xl);
+	}
+
+	.fc-fab :global(svg) {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+	}
+
+	.fc-fab--top :global(svg) {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.fc-fab--small :global(svg) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.fc-fab--large :global(svg) {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+
+	.fc-reading-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
+		border: none;
+		border-radius: var(--shape-corner-full);
+		background: transparent;
+		color: var(--on-surface);
+		cursor: pointer;
+		--m3e-state-color: var(--on-surface);
+	}
+
+	.fc-reading-button--filled {
+		background: var(--primary);
+		color: var(--on-primary);
+		--m3e-state-color: var(--on-primary);
+	}
+
+	.fc-reading-button :global(svg) {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
+	/* —— 悬浮目录面板 —— */
+	.m3-floating-toc-panel {
+		position: absolute;
+		bottom: calc(100% + var(--m3e-space-3));
+		right: 0;
+		z-index: 60;
+		display: flex;
+		flex-direction: column;
+		width: min(85vw, 20rem);
+		max-height: min(65vh, 28rem);
+		background: var(--surface-container-high);
+		color: var(--on-surface);
+		border: 1px solid var(--outline-variant);
+		border-radius: var(--shape-corner-xl);
+		box-shadow: var(--m3e-elevation-3);
+		overflow: hidden;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(var(--m3e-space-3)) scale(0.94);
+		transform-origin: bottom right;
+		transition:
+			transform var(--m3e-duration-medium) var(--m3e-easing-emphasized-decelerate),
+			opacity var(--m3e-duration-short) var(--m3e-easing-standard),
+			visibility var(--m3e-duration-short);
+		pointer-events: none;
+	}
+
+	.m3-floating-toc-panel.is-open {
+		opacity: 1;
+		visibility: visible;
+		transform: translateY(0) scale(1);
+		pointer-events: auto;
+	}
+
+	.m3-floating-toc-panel__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--m3e-space-3) var(--m3e-space-4);
+		border-bottom: 1px solid var(--outline-variant);
+		background: var(--surface-container-high);
+	}
+
+	.m3-floating-toc-panel__heading {
+		display: flex;
+		align-items: center;
+		gap: var(--m3e-space-2);
+		min-width: 0;
+	}
+
+	.m3-floating-toc-panel__heading-icon {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+		color: var(--primary);
+	}
+
+	.m3-floating-toc-panel__title {
+		font: var(--m3e-type-title-small);
+		font-weight: 600;
+		color: var(--on-surface);
+		margin: 0;
+	}
+
+	.m3-floating-toc-panel__content {
+		padding: var(--m3e-space-2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.m3-floating-toc-panel__content::-webkit-scrollbar {
+		display: none;
+		width: 0;
+		height: 0;
+	}
+
+	.m3-floating-toc-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border-radius: var(--shape-corner-full);
+		border: none;
+		background: transparent;
+		color: var(--on-surface-variant);
+		cursor: pointer;
+		--m3e-state-color: var(--on-surface);
+		transition: background-color var(--m3e-duration-short) var(--m3e-easing-standard);
+	}
+
+	.m3-floating-toc-close :global(svg) {
+		width: 1.125rem;
+		height: 1.125rem;
+	}
+
+	.fc-toc-empty {
+		padding-block: 1.5rem;
+		text-align: center;
+		font-size: 0.75rem;
+		color: var(--on-surface-variant);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.m3-floating-controls-container,
+		.m3-fab-item,
+		.m3-floating-toc-panel,
+		.fc-fab,
+		.m3-floating-toc-close {
+			transition: none;
+		}
+	}
+</style>
+
+<style is:inline>
+	body:not([data-reading]) :is(#reading-width, #reading-exit),
+	body[data-reading] :is(#top-row, #banner-wrapper, #sidebar, #sidebar-secondary, #category-bar-region, #main-grid .footer, #fab-reading-btn, #fab-home-btn, #fab-comment-btn, #fab-top-btn) {
+		display: none;
+	}
+	html body[data-reading][data-banner-layout] #main-layout {
+		top: var(--m3e-space-4);
+	}
+	body[data-reading] #main-grid {
+		display: block;
+		max-width: 48rem;
+		padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+	}
+	body[data-reading="wide"] #main-grid {
+		max-width: 64rem;
+	}
+	body[data-reading] #floating-controls {
+		inset-inline: 0;
+		bottom: calc(var(--m3e-space-4) + env(safe-area-inset-bottom));
+		margin-inline: auto;
+		width: fit-content;
+		flex-direction: row;
+		align-items: center;
+		padding: var(--m3e-space-2);
+		border-radius: var(--shape-corner-full);
+		background: var(--surface-container-high);
+		box-shadow: var(--m3e-elevation-3);
+		pointer-events: auto;
+	}
+	body[data-reading] #floating-controls > :has(> #fab-toc-btn) {
+		display: flex;
+		position: static;
+	}
+	body[data-reading]:has(astro-dev-toolbar) #floating-controls {
+		bottom: 5rem;
+	}
+	body[data-reading] #fab-toc-btn {
+		display: flex;
+	}
+	body[data-reading] #fab-toc-btn button {
+		width: var(--m3e-space-10);
+		height: var(--m3e-space-10);
+		border-radius: var(--shape-corner-full);
+		box-shadow: none;
+	}
+	body[data-reading] :is(#reading-width, #reading-exit) {
+		width: var(--m3e-space-10);
+		height: var(--m3e-space-10);
+	}
+	body[data-reading] #floating-toc-panel {
+		max-height: min(60dvh, 28rem);
+		right: 50%;
+		translate: 50% 0;
+		transform-origin: bottom center;
+	}
+	body[data-reading="wide"] #reading-width {
+		background: var(--secondary-container);
+		color: var(--on-secondary-container);
+		border-radius: var(--shape-corner-m);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		body[data-reading] #floating-controls {
+			animation: reading-enter var(--m3e-duration-medium) var(--m3e-easing-emphasized-decelerate);
+		}
+		@keyframes reading-enter {
+			from {
+				opacity: 0;
+				translate: 0 var(--m3e-space-3);
+			}
+		}
+	}
+	@media (max-width: 48rem) {
+		#floating-controls #reading-width {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	const EASING_EMPHASIZED = "cubic-bezier(0.2, 0, 0, 1)";
+	const EASING_ACCELERATE = "cubic-bezier(0.3, 0, 0.8, 0.15)";
+	const EASING_DECELERATE = "cubic-bezier(0.05, 0.7, 0.1, 1)";
+
+	function prefersReducedMotion(): boolean {
+		if (typeof window === "undefined") return false;
+		return (
+			window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+			document.documentElement.classList.contains("motion-reduced")
+		);
+	}
+
+	function revealIn(el: HTMLElement): void {
+		if (prefersReducedMotion()) return;
+		el.animate(
+			[
+				{ opacity: 0, transform: "translateY(0.25rem)" },
+				{ opacity: 1, transform: "translateY(0)" },
+			],
+			{ duration: 250, delay: 0, easing: EASING_DECELERATE, fill: "both" },
+		);
+	}
+
+	async function fadeOutThenHide(el: HTMLElement, duration = 150): Promise<void> {
+		if (prefersReducedMotion() || el.classList.contains("hidden")) {
+			el.classList.add("hidden");
+			return;
+		}
+		const anim = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration,
+			easing: EASING_ACCELERATE,
+			fill: "forwards",
+		});
+		try {
+			await anim.finished;
+		} catch {
+			// 新一次集合同步取消了旧动画：最终态必须是 hidden。
+			el.classList.add("hidden");
+			anim.cancel();
+			return;
+		}
+		el.classList.add("hidden");
+		anim.cancel();
+	}
+
+	function flipFromRect(el: HTMLElement, rect: DOMRect, duration = 250): void {
+		if (prefersReducedMotion()) return;
+		const dx = rect.left - el.getBoundingClientRect().left;
+		const dy = rect.top - el.getBoundingClientRect().top;
+		if (!dx && !dy) return;
+		el.animate(
+			[
+				{ transform: `translate(${dx}px, ${dy}px)` },
+				{ transform: "translate(0, 0)" },
+			],
+			{ duration, easing: EASING_EMPHASIZED },
+		);
+	}
+
+	interface FabSwup {
+		navigate: (url: string) => void;
+		hooks?: { on: (event: string, handler: () => void) => void };
+	}
+
+	type HimiWindow = Window & {
+		swup?: FabSwup;
+		__himiFab?: FabController;
+	};
+
+	/**
+	 * 旧 @utils/fab-controller 的本地端口（运行时状态机）：
+	 * 滚动阈值、移动端滚动 / 软键盘隐藏、Swup 页面同步、TOC 弹窗焦点捕获与目录刷新。
+	 */
+	class FabController {
+		private state = { tocOpen: false, bannerHeight: 35 };
+		private bound = false;
+		private previousFocus: HTMLElement | null = null;
+		private animateVisibility = false;
+		private visibilityGeneration = 0;
+		private visibilitySync: Promise<void> = Promise.resolve();
+		private readonly mobileViewport = window.matchMedia("(max-width: 767.98px)");
+		private mobileScrollAnchor = window.scrollY;
+		private visualViewportHeight = window.visualViewport?.height ?? 0;
+		private visualViewportWidth = window.visualViewport?.width ?? 0;
+
+		constructor() {
+			this.init();
+		}
+
+		public init(): void {
+			const controls = document.getElementById("floating-controls");
+			if (controls?.dataset.bannerHeight) {
+				const parsed = Number.parseFloat(controls.dataset.bannerHeight);
+				if (!Number.isNaN(parsed) && parsed > 0) this.state.bannerHeight = parsed;
+			}
+			if (this.bound) {
+				this.syncPageState();
+				return;
+			}
+			this.bound = true;
+			this.bindScrollListener();
+			this.bindMobileViewportListener();
+			this.bindEvents();
+			this.bindSwupHooks();
+			this.syncPageState();
+			requestAnimationFrame(() => {
+				this.animateVisibility = true;
+			});
+		}
+
+		private bindScrollListener(): void {
+			const handleScroll = () => {
+				const scrollTop = Math.max(document.body.scrollTop, document.documentElement.scrollTop, window.scrollY);
+				const topBtn = document.getElementById("fab-top-btn");
+				const configuredRatio = Number.parseFloat(topBtn?.dataset.fabThreshold ?? "");
+				const ratio = Number.isFinite(configuredRatio) ? configuredRatio : this.state.bannerHeight;
+				const threshold = (window.innerHeight * ratio) / 100;
+
+				if (topBtn) {
+					const nextAllowed = String(scrollTop > threshold);
+					if (topBtn.dataset.fabScrollAllowed !== nextAllowed) {
+						topBtn.dataset.fabScrollAllowed = nextAllowed;
+						this.scheduleVisibilitySync();
+					}
+				}
+				this.syncMobileScrollVisibility(scrollTop);
+			};
+			window.addEventListener("scroll", handleScroll, { passive: true });
+			this.mobileViewport.addEventListener("change", () => this.resetMobileVisibility());
+			handleScroll();
+		}
+
+		private syncMobileScrollVisibility(scrollTop: number): void {
+			if (!this.mobileViewport.matches || scrollTop < 80 || this.state.tocOpen) {
+				this.setMobileControlsHidden(false);
+				this.mobileScrollAnchor = scrollTop;
+				return;
+			}
+			const delta = scrollTop - this.mobileScrollAnchor;
+			if (Math.abs(delta) < 8) return;
+			this.setMobileControlsHidden(delta > 0);
+			this.mobileScrollAnchor = scrollTop;
+		}
+
+		private bindMobileViewportListener(): void {
+			const viewport = window.visualViewport;
+			if (!viewport) return;
+			const sync = () => {
+				const widthChanged = Math.abs(viewport.width - this.visualViewportWidth) > 16;
+				const heightDelta = viewport.height - this.visualViewportHeight;
+				const active = document.activeElement;
+				const editing =
+					active instanceof HTMLElement &&
+					(active.matches("input, textarea, select") || active.isContentEditable);
+				if (
+					this.mobileViewport.matches &&
+					!widthChanged &&
+					!editing &&
+					!this.state.tocOpen &&
+					window.scrollY >= 80
+				) {
+					if (heightDelta > 16) this.setMobileControlsHidden(true);
+					else if (heightDelta < -16) this.setMobileControlsHidden(false);
+				}
+				this.visualViewportHeight = viewport.height;
+				this.visualViewportWidth = viewport.width;
+			};
+			viewport.addEventListener("resize", sync);
+			viewport.addEventListener("scroll", sync);
+		}
+
+		private setMobileControlsHidden(hidden: boolean): void {
+			const controls = document.getElementById("floating-controls");
+			if (!controls) return;
+			if (hidden && document.body.hasAttribute("data-reading")) return;
+			if (hidden && controls.contains(document.activeElement)) {
+				(document.activeElement as HTMLElement).blur();
+			}
+			controls.classList.toggle("fab-scroll-hidden", hidden);
+			controls.toggleAttribute("inert", hidden);
+			if (hidden) controls.setAttribute("aria-hidden", "true");
+			else controls.removeAttribute("aria-hidden");
+		}
+
+		private resetMobileVisibility(): void {
+			this.mobileScrollAnchor = window.scrollY;
+			this.visualViewportHeight = window.visualViewport?.height ?? 0;
+			this.visualViewportWidth = window.visualViewport?.width ?? 0;
+			this.setMobileControlsHidden(false);
+		}
+
+		private bindEvents(): void {
+			const tocBtn = document.getElementById("fab-toc-btn");
+			const closeBtn = document.getElementById("floating-toc-close-btn");
+			const panel = document.getElementById("floating-toc-panel");
+
+			tocBtn?.addEventListener("click", (event) => {
+				event.stopPropagation();
+				this.toggleToc();
+			});
+
+			closeBtn?.addEventListener("click", (event) => {
+				event.stopPropagation();
+				this.closeToc();
+			});
+
+			// 点击面板外部区域自动收起
+			document.addEventListener("click", (event) => {
+				if (this.state.tocOpen && panel && !panel.contains(event.target as Node)) {
+					this.closeToc();
+				}
+			});
+
+			// ESC 收起面板 / Tab 循环焦点
+			document.addEventListener("keydown", (event) => {
+				if (event.key === "Escape" && this.state.tocOpen) {
+					event.preventDefault();
+					this.closeToc();
+				} else if (event.key === "Tab" && this.state.tocOpen && panel) {
+					this.trapFocus(event, panel);
+				}
+			});
+
+			// 解密协调器重建侧栏 TOC 后刷新悬浮目录
+			document.addEventListener("himi:toc-synced", () => {
+				this.resetMobileVisibility();
+				this.syncFloatingToc();
+			});
+
+			// 目录项点击平滑跳转并自动收起
+			panel?.addEventListener("click", (event) => {
+				const target = event.target as HTMLElement;
+				const anchor = target.closest<HTMLAnchorElement>("a[href^='#']");
+				if (anchor) {
+					const hash = anchor.getAttribute("href");
+					if (hash && hash.length > 1) {
+						const targetId = decodeURIComponent(hash.substring(1));
+						const headingEl = document.getElementById(targetId);
+						if (headingEl) {
+							event.preventDefault();
+							const offsetTop = Math.max(0, headingEl.getBoundingClientRect().top + window.scrollY - 80);
+							history.pushState(history.state, "", hash);
+							window.scrollTo({ top: offsetTop, behavior: "smooth" });
+						}
+					}
+					if (panel?.dataset.tocCloseOnSelect !== "false") this.closeToc();
+				}
+			});
+		}
+
+		public toggleToc(): void {
+			this.state.tocOpen ? this.closeToc() : this.openToc();
+		}
+
+		public openToc(): void {
+			this.syncFloatingToc();
+			const panel = document.getElementById("floating-toc-panel");
+			if (!panel) return;
+			this.resetMobileVisibility();
+			this.previousFocus =
+				document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			this.state.tocOpen = true;
+			panel.classList.add("is-open");
+			panel.setAttribute("aria-hidden", "false");
+			document.querySelector("#fab-toc-btn button")?.setAttribute("aria-expanded", "true");
+			panel.focus();
+		}
+
+		public closeToc(): void {
+			const panel = document.getElementById("floating-toc-panel");
+			this.state.tocOpen = false;
+			if (panel) {
+				panel.classList.remove("is-open");
+				panel.setAttribute("aria-hidden", "true");
+			}
+			document.querySelector("#fab-toc-btn button")?.setAttribute("aria-expanded", "false");
+			if (this.previousFocus?.isConnected) this.previousFocus.focus();
+			this.previousFocus = null;
+		}
+
+		public scrollToTop(): void {
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		}
+
+		public scrollToComment(): void {
+			const button = document.getElementById("fab-comment-btn");
+			let target: Element | null = null;
+			const selector = button?.dataset.fabTargetSelector;
+			if (selector) {
+				try {
+					target = document.querySelector(selector);
+				} catch {
+					target = null;
+				}
+			}
+			target =
+				target ??
+				document.getElementById("comments") ??
+				document.querySelector("[data-comment-section]") ??
+				document.querySelector("#comment-container") ??
+				document.querySelector("#twikoo") ??
+				document.querySelector(".comment-section");
+			if (target) target.scrollIntoView({ behavior: "smooth" });
+		}
+
+		public navigateToHome(): void {
+			const homeUrl = document.documentElement.dataset.base || "/";
+			const swup = (window as unknown as HimiWindow).swup;
+			if (swup) swup.navigate(homeUrl);
+			else window.location.href = homeUrl;
+		}
+
+		public syncPageState(): void {
+			this.resetMobileVisibility();
+			const container = document.getElementById("swup-container");
+			const currentPage = container?.dataset.currentPage;
+			if (currentPage !== "post") delete document.body.dataset.reading;
+			const hasCommentsAttr = container?.dataset.hasComments;
+			const items = document.querySelectorAll<HTMLElement>("[data-fab-item]");
+
+			let visibilityChanged = false;
+			items.forEach((item) => {
+				const type = item.dataset.fabType;
+				const pagesAttr = item.dataset.fabPages;
+
+				let isAllowed = true;
+				if (pagesAttr && pagesAttr !== "all" && pagesAttr !== "") {
+					const allowedPages = pagesAttr.split(",").filter(Boolean);
+					isAllowed = Boolean(currentPage && allowedPages.includes(currentPage));
+				}
+				if (type === "home" && item.dataset.fabOnlySubPages === "true") {
+					isAllowed = isAllowed && currentPage !== "home";
+				}
+				// 评论按钮专属检测：当前页面未启用 / 无评论区时隐藏
+				if (type === "comment") {
+					const commentSectionExists = Boolean(
+						document.querySelector("#comments, [data-comment-section]"),
+					);
+					const isCommentActive = hasCommentsAttr === "true" || commentSectionExists;
+					if (!isCommentActive) isAllowed = false;
+				}
+
+				const nextAllowed = String(isAllowed);
+				if (item.dataset.fabPageAllowed !== nextAllowed) {
+					item.dataset.fabPageAllowed = nextAllowed;
+					visibilityChanged = true;
+				}
+			});
+			if (visibilityChanged) this.scheduleVisibilitySync();
+
+			this.syncFloatingToc();
+			this.closeToc();
+		}
+
+		private getFabSlot(item: HTMLElement): HTMLElement {
+			let current = item;
+			while (current.parentElement && current.parentElement.id !== "floating-controls") {
+				current = current.parentElement;
+			}
+			return current;
+		}
+
+		private getVisibleSlots(): HTMLElement[] {
+			return Array.from(
+				document.querySelectorAll<HTMLElement>(
+					"#floating-controls > [data-fab-slot]:not(.hidden), #floating-controls > [data-fab-item]:not(.hidden)",
+				),
+			);
+		}
+
+		private scheduleVisibilitySync(): void {
+			this.visibilityGeneration += 1;
+			this.visibilitySync = this.visibilitySync.then(() => this.syncVisibilityCollection());
+		}
+
+		private shouldShowItem(item: HTMLElement): boolean {
+			const pageAllowed = item.dataset.fabPageAllowed !== "false";
+			const scrollAllowed = item.dataset.fabType !== "top" || item.dataset.fabScrollAllowed === "true";
+			return pageAllowed && scrollAllowed;
+		}
+
+		private async syncVisibilityCollection(): Promise<void> {
+			const generation = this.visibilityGeneration;
+			const items = Array.from(document.querySelectorAll<HTMLElement>("[data-fab-item]"));
+			const slots = items.map((item) => ({
+				item,
+				slot: this.getFabSlot(item),
+				show: this.shouldShowItem(item),
+			}));
+			const exiters = slots.filter(({ slot, show }) => !show && !slot.classList.contains("hidden"));
+			const enterers = slots.filter(({ slot, show }) => show && slot.classList.contains("hidden"));
+			if (exiters.length === 0 && enterers.length === 0) return;
+
+			const visibleBefore = this.getVisibleSlots();
+			const rects = new Map(visibleBefore.map((visible) => [visible, visible.getBoundingClientRect()]));
+
+			if (!this.animateVisibility || prefersReducedMotion()) {
+				exiters.forEach(({ slot }) => slot.classList.add("hidden"));
+				enterers.forEach(({ slot }) => slot.classList.remove("hidden"));
+				this.clearLegacyVisibilityClasses(slots);
+				return;
+			}
+			this.clearLegacyVisibilityClasses(slots);
+
+			await Promise.all(exiters.map(({ slot }) => fadeOutThenHide(slot)));
+			if (generation !== this.visibilityGeneration) return;
+			enterers.forEach(({ slot }) => slot.classList.remove("hidden"));
+			visibleBefore
+				.filter((visible) => !exiters.some(({ slot }) => slot === visible))
+				.forEach((visible) => {
+					const rect = rects.get(visible);
+					if (rect) flipFromRect(visible, rect);
+				});
+			enterers.forEach(({ slot }) => revealIn(slot));
+		}
+
+		private clearLegacyVisibilityClasses(slots: Array<{ item: HTMLElement; slot: HTMLElement }>): void {
+			slots.forEach(({ item, slot }) => {
+				item.classList.remove("is-hidden", "is-page-hidden");
+				slot.classList.remove("is-hidden", "is-page-hidden");
+			});
+		}
+
+		public syncFloatingToc(): void {
+			const tree = document.getElementById("floating-toc-tree");
+			const panel = document.getElementById("floating-toc-panel");
+			if (!tree || !panel) return;
+
+			const applyMaxDepth = (clone: HTMLElement) => {
+				const maxDepth = Number.parseInt(panel.dataset.tocMaxDepth ?? "3", 10);
+				const entries = [...clone.querySelectorAll<HTMLElement>("[data-toc-depth]")];
+				const depths = entries
+					.map((entry) => Number.parseInt(entry.dataset.tocDepth ?? "", 10))
+					.filter(Number.isFinite);
+				const baseDepth = depths.length > 0 ? Math.min(...depths) : 1;
+				entries.forEach((entry) => {
+					const depth = Number.parseInt(entry.dataset.tocDepth ?? "", 10);
+					if (Number.isFinite(depth) && depth >= baseDepth + maxDepth) entry.remove();
+				});
+				tree.replaceChildren(clone);
+			};
+
+			// 首选侧栏 TOC（加密文章解锁后会重建，实时性最好）
+			const source = document.querySelector("#toc nav.m3-blog-toc");
+			if (source) {
+				applyMaxDepth(source.cloneNode(true) as HTMLElement);
+				return;
+			}
+			// 无侧栏（或当前页无 TOC）时保留 SSR headings 列表
+			const existing = tree.querySelector<HTMLElement>("nav.m3-blog-toc");
+			if (existing) {
+				applyMaxDepth(existing.cloneNode(true) as HTMLElement);
+				return;
+			}
+			const empty = document.createElement("div");
+			empty.className = "fc-toc-empty";
+			empty.textContent = panel.dataset.emptyLabel ?? "";
+			tree.replaceChildren(empty);
+		}
+
+		private trapFocus(event: KeyboardEvent, panel: HTMLElement): void {
+			const focusable = [
+				...panel.querySelectorAll<HTMLElement>(
+					"button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])",
+				),
+			];
+			if (!focusable.length) {
+				event.preventDefault();
+				panel.focus();
+				return;
+			}
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (event.shiftKey && document.activeElement === first) {
+				event.preventDefault();
+				last?.focus();
+			} else if (!event.shiftKey && document.activeElement === last) {
+				event.preventDefault();
+				first?.focus();
+			}
+		}
+
+		private bindSwupHooks(): void {
+			const bind = () => {
+				const swup = (window as unknown as HimiWindow).swup;
+				if (!swup?.hooks) return false;
+				swup.hooks.on("content:replace", () => this.syncPageState());
+				swup.hooks.on("page:view", () => this.syncPageState());
+				swup.hooks.on("visit:start", () => this.closeToc());
+				return true;
+			};
+			if (!bind()) {
+				document.addEventListener("swup:enable", () => bind(), { once: true });
+			}
+			// 兼容直接派发 DOM 事件的 Swup 包装层
+			document.addEventListener("swup:content:replace", () => this.syncPageState());
+			document.addEventListener("swup:page:view", () => this.syncPageState());
+		}
+	}
+
+	function initReadingControls(): void {
+		const entry = document.querySelector<HTMLButtonElement>("#fab-reading-btn button");
+		const exit = document.getElementById("reading-exit");
+		const width = document.getElementById("reading-width");
+		if (!entry || !exit || !width) return;
+		const entryTitle = entry.getAttribute("aria-label");
+		if (entryTitle) entry.title = entryTitle;
+
+		function setMode(mode: string | null): void {
+			const layout = document.getElementById("main-layout");
+			const article = document.querySelector<HTMLElement>(".post-card");
+			if (!layout) return;
+			const anchor =
+				window.scrollY && article
+					? document
+							.elementFromPoint(
+								article.getBoundingClientRect().left + article.clientWidth / 2,
+								innerHeight / 3,
+							)
+							?.closest(".markdown-content > *, #post-cover, .post-card")
+					: null;
+			const top = (anchor || layout).getBoundingClientRect().top;
+			layout.style.transition = "none";
+			if (mode) document.body.dataset.reading = mode;
+			else delete document.body.dataset.reading;
+			if (width) width.setAttribute("aria-pressed", String(mode === "wide"));
+			const delta = (anchor || layout).getBoundingClientRect().top - top;
+			layout.style.removeProperty("transition");
+			if (anchor && delta) window.scrollBy({ top: delta, behavior: "instant" });
+		}
+
+		entry.addEventListener("click", () => {
+			setMode("standard");
+			exit.focus({ preventScroll: true });
+		});
+		width.addEventListener("click", () => setMode(document.body.dataset.reading === "wide" ? "standard" : "wide"));
+		exit.addEventListener("click", () => {
+			setMode(null);
+			entry.focus({ preventScroll: true });
+		});
+		window.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape" || !document.body.dataset.reading || event.defaultPrevented) return;
+			if (!document.querySelector("dialog[open], [aria-modal=true]:focus-within, .fancybox__container")) exit.click();
+		});
+	}
+
+	function initFabController(): FabController | null {
+		const w = window as unknown as HimiWindow;
+		if (!document.getElementById("floating-controls")) return w.__himiFab ?? null;
+		if (!w.__himiFab) w.__himiFab = new FabController();
+		else w.__himiFab.init();
+		return w.__himiFab;
+	}
+
+	if (typeof window !== "undefined") {
+		initFabController();
+		initReadingControls();
+	}
+</script>

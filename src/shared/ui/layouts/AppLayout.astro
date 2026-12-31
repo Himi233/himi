@@ -1,0 +1,579 @@
+---
+/**
+ * 全站共享壳层布局（S2 PR-F2a）。
+ *
+ * 旧主题 Layout + MainGridLayout 的过渡等价实现：文档外壳、主题首屏恢复、
+ * 顶栏/横幅/侧栏/内容网格/浮层均改为新分层组件。内容区仍渲染模块页面传入的
+ * 旧主题组件，直到逐页重写完成；本文件不得引用旧主题目录。
+ */
+import { Font } from "astro:assets";
+import type { MarkdownHeading } from "astro";
+import { profileConfig } from "@/crosscutting/content";
+import { translate } from "@/crosscutting/i18n";
+import {
+	AUTO_MODE,
+	BANNER_HEIGHT,
+	BANNER_HEIGHT_EXTEND,
+	BANNER_HEIGHT_HOME,
+	DARK_MODE,
+	DEFAULT_THEME,
+	LIGHT_MODE,
+	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
+} from "@/crosscutting/site/constants";
+import { expressiveCodeConfig } from "@/crosscutting/site/expressive-code-config";
+import {
+	createFontRoleStyle,
+	getConfiguredFontRoles,
+	resolvedFontOptions,
+} from "@/crosscutting/site/fonts";
+import { defaultFavicons } from "@/crosscutting/site/icon";
+import { resolveSiteNavigation } from "@/crosscutting/site/navigation";
+import { resolveSitePageKey } from "@/crosscutting/site/route-key";
+import {
+	type ShellPageKey,
+	sidebarPresentation,
+} from "@/crosscutting/site/shell-config";
+import {
+	resolveTextureOptions,
+	siteConfig,
+} from "@/crosscutting/site/site-config";
+import type { Favicon } from "@/crosscutting/site/types";
+import { createDefaultSchemeStyle } from "@/crosscutting/theme/default-scheme-style";
+import {
+	SCHEME_CACHE_KEY,
+	SCHEME_CACHE_VERSION,
+	SPEC_KEY,
+	STYLE_KEY,
+} from "@/crosscutting/theme/theme-utils";
+import BannerStage from "@/shared/ui/organisms/BannerStage.astro";
+import CategoryBar from "@/shared/ui/organisms/CategoryBar.astro";
+import ContextMenu from "@/shared/ui/organisms/ContextMenu.svelte";
+import DisplaySettings from "@/shared/ui/organisms/DisplaySettings.svelte";
+import FloatingControls from "@/shared/ui/organisms/FloatingControls.astro";
+import Footer from "@/shared/ui/organisms/Footer.astro";
+import LightDarkSwitch from "@/shared/ui/organisms/LightDarkSwitch.svelte";
+import RouteProgress from "@/shared/ui/organisms/RouteProgress.svelte";
+import Search from "@/shared/ui/organisms/Search.svelte";
+import SideBar from "@/shared/ui/organisms/SideBar.astro";
+import SiteNavigationDrawer from "@/shared/ui/organisms/SiteNavigationDrawer.svelte";
+import Snackbar from "@/shared/ui/organisms/Snackbar.svelte";
+import TopAppBar from "@/shared/ui/organisms/TopAppBar.astro";
+import ConfigCarrier from "@/shared/ui/atoms/ConfigCarrier.astro";
+import ImageFallback from "@/shared/ui/atoms/ImageFallback.astro";
+import UmamiRuntime from "@/shared/ui/atoms/UmamiRuntime.astro";
+import {
+	generateGridClasses,
+	generateMainContentClasses,
+	generatePrimarySidebarClasses,
+	generateSecondarySidebarClasses,
+	getShellSidebarConfig,
+	isDualColumn,
+	resolveShellPageWidth,
+} from "./shell-layout";
+import { getTextureStylesheetHref } from "./shell-styles";
+import "./styles/app.css";
+
+interface Props {
+	title?: string;
+	banner?: string;
+	ogImage?: string;
+	description?: string;
+	/** Banner 可选日期，使用 YYYY-MM-DD 等可直接写入 time[datetime] 的值。 */
+	bannerDate?: string;
+	lang?: string;
+	setOGTypeArticle?: boolean;
+	headings?: MarkdownHeading[];
+	postCategory?: string;
+	page?: ShellPageKey;
+	hasComments?: boolean;
+	canonical?: string;
+}
+
+const {
+	title,
+	banner,
+	ogImage,
+	description,
+	bannerDate,
+	lang,
+	setOGTypeArticle,
+	headings = [],
+	postCategory,
+	page,
+	hasComments = false,
+	canonical,
+} = Astro.props;
+const { locale } = Astro.locals;
+const navigation = resolveSiteNavigation(locale);
+const activePage = resolveSitePageKey(Astro.url.pathname);
+const navigationLabel = translate(locale, "navigationDrawer");
+
+const initialPage =
+	page ?? (Astro.url.pathname === "/" ? ("home" as ShellPageKey) : undefined);
+const canonicalUrl = new URL(
+	canonical ?? Astro.url.pathname,
+	Astro.site ?? Astro.url,
+);
+
+function normalizeAsset(src: string): string {
+	if (!src) return "";
+	if (
+		src.startsWith("/") ||
+		src.startsWith("http://") ||
+		src.startsWith("https://") ||
+		src.startsWith("data:")
+	) {
+		return src;
+	}
+	return `/${src.replace(/^\.\//, "")}`;
+}
+
+function firstDesktopBanner(): string {
+	const bannerConfig = siteConfig.banner;
+	const images = (bannerConfig as { images?: { desktop?: string } }).images;
+	if (typeof images?.desktop === "string" && images.desktop) return images.desktop;
+	const source = bannerConfig.src.desktop;
+	if (Array.isArray(source)) return source[0] ?? "";
+	return source.light[0] ?? source.dark[0] ?? "";
+}
+
+function hasBannerImages(): boolean {
+	const bannerConfig = siteConfig.banner;
+	const images = (bannerConfig as { images?: { desktop?: string; mobile?: string } }).images;
+	if (images && (images.desktop || images.mobile)) return true;
+	const { desktop, mobile } = bannerConfig.src;
+	const hasSource = (source: typeof desktop) =>
+		Array.isArray(source)
+			? source.length > 0
+			: source.light.length > 0 || source.dark.length > 0;
+	return hasSource(desktop) || hasSource(mobile);
+}
+
+const defaultSocialImage =
+	siteConfig.ogImage || firstDesktopBanner() || "";
+const candidateOgImage = ogImage || banner || defaultSocialImage;
+const absoluteOgImage = candidateOgImage
+	? new URL(normalizeAsset(candidateOgImage), canonicalUrl).href
+	: "";
+
+const configHue = siteConfig.themeColor.hue;
+const schemeRestore = {
+	cacheKey: SCHEME_CACHE_KEY,
+	version: SCHEME_CACHE_VERSION,
+	styleKey: STYLE_KEY,
+	specKey: SPEC_KEY,
+	defaultStyle: siteConfig.themeColor.style,
+	defaultSpec: siteConfig.themeColor.spec,
+};
+const lightTheme =
+	expressiveCodeConfig.lightTheme ?? expressiveCodeConfig.theme;
+const darkTheme = expressiveCodeConfig.darkTheme ?? expressiveCodeConfig.theme;
+const defaultWallpaperMode = siteConfig.wallpaperMode.defaultMode;
+const textureOptions = resolveTextureOptions();
+const textureEnabled = textureOptions.enable;
+const textureStylesheetHref = getTextureStylesheetHref();
+const hasDesktopBanner = hasBannerImages();
+const hasMobileBanner = hasBannerImages();
+
+const filingTitleSuffix = siteConfig.filingTitle
+	? ` | ${siteConfig.filingTitle}`
+	: "";
+const pageTitle = title
+	? `${title} - ${siteConfig.title}${filingTitleSuffix}`
+	: `${siteConfig.title} - ${siteConfig.subtitle}${filingTitleSuffix}`;
+
+const favicons: Favicon[] =
+	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
+const siteLang = (lang ?? siteConfig.lang).replace("_", "-");
+const fontRoleStyle = createFontRoleStyle(resolvedFontOptions);
+const configuredFontRoles = getConfiguredFontRoles(resolvedFontOptions);
+const defaultSchemeStyle = createDefaultSchemeStyle();
+
+const sidebarResponsive = getShellSidebarConfig();
+const gridClasses = generateGridClasses(sidebarResponsive);
+const sidebarClasses = generatePrimarySidebarClasses(sidebarResponsive);
+const secondarySidebarClasses =
+	generateSecondarySidebarClasses(sidebarResponsive);
+const mainContentClasses = generateMainContentClasses(sidebarResponsive);
+const tocWidget = sidebarPresentation.components.find(
+	(widget) => widget.type === "toc" && widget.enable,
+);
+const hasTocWidget =
+	sidebarPresentation.enable &&
+	tocWidget !== undefined &&
+	((tocWidget.column ?? "primary") === "primary" ||
+		isDualColumn(sidebarResponsive));
+---
+
+<!DOCTYPE html>
+<html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]">
+	<head>
+		<style is:inline>@layer properties, theme, base, components, utilities;</style>
+		<title>{pageTitle}</title>
+		<link rel="canonical" href={canonicalUrl} />
+		<meta charset="UTF-8" />
+		<meta name="description" content={description || pageTitle} />
+		<meta name="author" content={profileConfig.name} />
+
+		<meta property="og:site_name" content={siteConfig.title} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={description || pageTitle} />
+		{absoluteOgImage && <meta property="og:image" content={absoluteOgImage} />}
+		{setOGTypeArticle ? (
+			<meta property="og:type" content="article" />
+		) : (
+			<meta property="og:type" content="website" />
+		)}
+		<meta name="twitter:card" content={absoluteOgImage ? "summary_large_image" : "summary"} />
+		<meta property="twitter:url" content={canonicalUrl} />
+		<meta property="twitter:title" content={pageTitle} />
+		<meta property="twitter:description" content={description || pageTitle} />
+		{absoluteOgImage && <meta name="twitter:image" content={absoluteOgImage} />}
+
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<style is:inline set:html={defaultSchemeStyle}></style>
+		{fontRoleStyle && <style is:inline set:html={fontRoleStyle}></style>}
+		{textureStylesheetHref && <link rel="stylesheet" href={textureStylesheetHref} />}
+		{configuredFontRoles.map((role) => (
+			<Font
+				cssVariable={resolvedFontOptions.roles[role].cssVariable as never}
+				preload={resolvedFontOptions.roles[role].preload}
+			/>
+		))}
+		{favicons.map((favicon) => (
+			<link
+				rel={favicon.rel ?? "icon"}
+				href={normalizeAsset(favicon.src)}
+				sizes={favicon.sizes}
+				type={favicon.type}
+				media={favicon.theme && `(prefers-color-scheme: ${favicon.theme})`}
+			/>
+		))}
+		<link rel="manifest" href="/site.webmanifest" />
+
+		<script
+			is:inline
+			define:vars={{
+				DEFAULT_THEME,
+				LIGHT_MODE,
+				DARK_MODE,
+				AUTO_MODE,
+				BANNER_HEIGHT_EXTEND,
+				configHue,
+				lightTheme,
+				darkTheme,
+				defaultWallpaperMode,
+				defaultTexturePreset: textureOptions.defaultPreset,
+				defaultTextureOpacity: textureOptions.defaultOpacity,
+				defaultTextureScale: 1,
+				textureEnabled,
+				schemeRestore,
+			}}
+		>
+			const readPreference = (key) => {
+				try { return localStorage.getItem(key); } catch { return null; }
+			};
+			const theme = readPreference('theme') || DEFAULT_THEME;
+			let isDark = false;
+			switch (theme) {
+				case LIGHT_MODE:
+					document.documentElement.classList.remove('dark');
+					break;
+				case DARK_MODE:
+					document.documentElement.classList.add('dark');
+					isDark = true;
+					break;
+				case AUTO_MODE:
+					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+						document.documentElement.classList.add('dark');
+						isDark = true;
+					} else {
+						document.documentElement.classList.remove('dark');
+					}
+			}
+
+			document.documentElement.setAttribute('data-theme', isDark ? darkTheme : lightTheme);
+			const hue = readPreference('hue') || configHue;
+			document.documentElement.style.setProperty('--hue', hue);
+			try {
+				const schemeCache = JSON.parse(readPreference(schemeRestore.cacheKey) || 'null');
+				const schemeKey = [
+					parseInt(hue, 10),
+					readPreference(schemeRestore.styleKey) || schemeRestore.defaultStyle,
+					readPreference(schemeRestore.specKey) || schemeRestore.defaultSpec,
+				].join('|');
+				const schemeVars = schemeCache && schemeCache.v === schemeRestore.version && schemeCache.key === schemeKey
+					? schemeCache[isDark ? 'dark' : 'light']
+					: null;
+				if (schemeVars) {
+					for (const name in schemeVars) {
+						document.documentElement.style.setProperty(name, schemeVars[name]);
+					}
+				}
+			} catch {}
+			if (readPreference('mc-motion') === 'reduced') {
+				document.documentElement.classList.add('motion-reduced');
+			}
+			const storedWallpaperMode = readPreference('wallpaper-mode');
+			const wallpaperMode = storedWallpaperMode === 'banner' || storedWallpaperMode === 'none'
+				? storedWallpaperMode
+				: defaultWallpaperMode;
+			document.documentElement.dataset.wallpaperMode = wallpaperMode;
+
+			if (textureEnabled) {
+				const storedTexturePreset = readPreference('texture-preset');
+				const validPresets = ['none', 'starlight', 'cyber-dots', 'topography', 'geometric', 'sakura'];
+				const texturePreset = storedTexturePreset && validPresets.includes(storedTexturePreset)
+					? storedTexturePreset
+					: defaultTexturePreset;
+				document.documentElement.dataset.texturePreset = texturePreset;
+				const storedTextureOpacity = readPreference('texture-opacity');
+				const textureOpacity = storedTextureOpacity ? parseFloat(storedTextureOpacity) : defaultTextureOpacity;
+				if (!Number.isNaN(textureOpacity)) {
+					document.documentElement.style.setProperty('--texture-opacity', String(textureOpacity));
+				}
+				const storedTextureScale = readPreference('texture-scale');
+				const textureScale = storedTextureScale ? parseFloat(storedTextureScale) : defaultTextureScale;
+				if (!Number.isNaN(textureScale) && textureScale >= 0.5 && textureScale <= 8) {
+					document.documentElement.style.setProperty('--texture-scale', String(textureScale));
+				}
+			}
+
+			let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
+			offset = offset - offset % 4;
+			document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
+		</script>
+		<style define:vars={{ configHue, "page-width": resolveShellPageWidth(sidebarResponsive) }}></style>
+		<slot name="head" />
+	</head>
+	<body
+		class="min-h-screen transition"
+		data-current-page={initialPage}
+		data-banner-visible="false"
+		data-banner-layout="compact"
+		data-banner-top-app-bar="false"
+		data-banner-has-desktop={String(hasDesktopBanner)}
+		data-banner-has-mobile={String(hasMobileBanner)}
+	>
+		<ImageFallback locale={locale} />
+		<ConfigCarrier />
+		<UmamiRuntime />
+		{textureEnabled && (
+			<div
+				id="m3e-texture-canvas"
+				class="fixed inset-0 pointer-events-none -z-20 transition-opacity duration-500"
+				aria-hidden="true"
+			></div>
+		)}
+		<Snackbar client:load />
+
+		<header id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
+			<div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
+				<TopAppBar locale={locale} links={navigation} activePage={activePage}>
+					<Search slot="search" client:only="svelte" locale={locale} />
+					<LightDarkSwitch slot="theme" client:only="svelte" locale={locale} />
+					<DisplaySettings
+						slot="settings"
+						client:only="svelte"
+						locale={locale}
+						class="top-full right-4 max-w-[calc(100vw-2rem)] md:right-4"
+					/>
+				</TopAppBar>
+			</div>
+		</header>
+
+		<BannerStage locale={locale} page={page} title={title} description={description} date={bannerDate} />
+
+		<div id="main-layout" class="absolute w-full z-30 pointer-events-none">
+			<div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
+				<div id="main-grid" class:list={["transition duration-[var(--m3e-duration-long)] w-full left-0 right-0 grid grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-2 md:px-4", gridClasses]}>
+					<SideBar locale={locale} class={sidebarClasses} currentPage={page} headings={headings} />
+					{isDualColumn(sidebarResponsive) && (
+						<SideBar
+							id="sidebar-secondary"
+							column="secondary"
+							locale={locale}
+							class={secondarySidebarClasses}
+							currentPage={page}
+							headings={headings}
+						/>
+					)}
+
+					<div id="main-content-column" class={mainContentClasses.replace("transition-swup-fade", "").trim()}>
+						<CategoryBar locale={locale} currentPostCategory={postCategory} />
+						<main
+							id="swup-container"
+							data-current-post-category={postCategory || ""}
+							data-current-page={page}
+							data-has-comments={hasComments ? "true" : "false"}
+							data-banner-title={title || ""}
+							data-banner-description={description || ""}
+							data-banner-date={bannerDate || ""}
+							class="transition-swup-fade"
+						>
+							<div id="content-wrapper" class="onload-animation">
+								<slot />
+								<div class="footer col-span-2 onload-animation hidden lg:block">
+									<Footer locale={locale} />
+								</div>
+							</div>
+						</main>
+					</div>
+
+					{!hasTocWidget && <div id="toc" hidden aria-hidden="true" data-swup-toc-fallback></div>}
+
+					<div class="footer col-span-2 onload-animation block lg:hidden">
+						<Footer locale={locale} />
+					</div>
+				</div>
+
+				<FloatingControls locale={locale} page={page} headings={headings} hasComments={hasComments} />
+				<RouteProgress client:load />
+			</div>
+		</div>
+
+		<SiteNavigationDrawer
+			client:load
+			links={navigation}
+			brand={{ title: siteConfig.title, subtitle: siteConfig.subtitle }}
+			navigationLabel={navigationLabel}
+		/>
+		<ContextMenu locale={locale} client:load />
+
+		<div id="page-height-extend" class="hidden h-[300vh]"></div>
+	</body>
+</html>
+
+<style is:global define:vars={{
+	"banner-height-home": `${BANNER_HEIGHT_HOME}vh`,
+	"banner-height": `${BANNER_HEIGHT}vh`,
+	"banner-panel-overlap": `${MAIN_PANEL_OVERLAPS_BANNER_HEIGHT}rem`,
+}}>
+	@reference "../../../styles/theme/main.css";
+	@layer components {
+		:root {
+			--banner-stage-height: var(--banner-height-home);
+			--banner-content-top: calc(var(--banner-stage-height) - var(--banner-panel-overlap));
+		}
+		#main-layout {
+			top: 5.5rem;
+			transition: top var(--m3e-duration-long) var(--m3e-easing-standard);
+		}
+		body[data-banner-layout="banner"] #main-layout { top: var(--banner-content-top); }
+		body[data-banner-layout="banner"] #top-row { height: calc(var(--banner-stage-height) - 4.5rem); }
+		.navbar-hidden { opacity: 0; transform: translateY(-4rem); }
+	}
+
+	@media (min-width: 1024px) {
+		html[data-wallpaper-mode="banner"] body[data-banner-has-desktop="true"] #main-layout { top: var(--banner-content-top); }
+		html[data-wallpaper-mode="banner"] body[data-banner-has-desktop="true"] #top-row { height: calc(var(--banner-stage-height) - 4.5rem); }
+	}
+	@media (max-width: 1023.98px) {
+		:root { --banner-stage-height: max(70vh, 28rem); }
+		@media (max-width: 479.98px) { :root { --banner-panel-overlap: var(--m3e-space-2); } }
+		@media (min-width: 480px) and (max-width: 767.98px) { :root { --banner-panel-overlap: var(--m3e-space-2); } }
+		html[data-wallpaper-mode="banner"] body[data-current-page="home"][data-banner-has-mobile="true"] #main-layout { top: var(--banner-content-top); }
+		html[data-wallpaper-mode="banner"] body[data-current-page="home"][data-banner-has-mobile="true"] #top-row { height: calc(var(--banner-stage-height) - 4.5rem); }
+		body[data-banner-layout="compact"] #top-row { height: auto; }
+	}
+	@media (min-width: 480px) and (max-width: 767.98px) { :root { --banner-stage-height: max(75vh, 31.25rem); } }
+	@media (min-width: 768px) and (max-width: 1023.98px) { :root { --banner-stage-height: max(70vh, 31.25rem); } }
+</style>
+
+<script>
+import { bindFancyboxRuntime } from "@/shared/ui/scripts/fancybox-runtime";
+import { initLastUpdatedNotices } from "@/shared/ui/scripts/last-updated-notice";
+import { bindPostListLayout } from "@/shared/ui/scripts/post-list-mode";
+
+initLastUpdatedNotices();
+bindFancyboxRuntime();
+bindPostListLayout();
+</script>
+
+<script>
+import {
+	BANNER_HEIGHT,
+	BANNER_HEIGHT_EXTEND,
+	WALLPAPER_MODE_CHANGE_EVENT,
+} from "@/crosscutting/site/constants";
+import {
+	getHue,
+	getStoredTheme,
+	setHue,
+	setTheme,
+} from "@/crosscutting/theme/setting-utils";
+
+function loadTheme() {
+	setTheme(getStoredTheme());
+}
+function loadHue() {
+	setHue(getHue());
+}
+loadHue();
+loadTheme();
+
+const setup = () => {
+	if (!window.swup || window.__himiNavigationBound) return;
+	window.__himiNavigationBound = true;
+	let scrollStarted = false;
+	let visitActive = false;
+	let finishTimer: number | undefined;
+	function finishVisit() {
+		if (!visitActive) return;
+		visitActive = false;
+		window.clearTimeout(finishTimer);
+		finishTimer = window.setTimeout(() => {
+			document.getElementById("page-height-extend")?.classList.add("hidden");
+		}, 200);
+	}
+	window.swup.hooks.on("link:click", () => document.documentElement.style.setProperty("--content-delay", "0ms"));
+	window.swup.hooks.on("visit:start", () => {
+		window.clearTimeout(finishTimer);
+		visitActive = true;
+		scrollStarted = false;
+		document.getElementById("page-height-extend")?.classList.remove("hidden");
+	});
+	window.swup.hooks.on("visit:end", () => {
+		if (!scrollStarted) finishVisit();
+	});
+	window.swup.hooks.on("visit:abort", finishVisit);
+	if (window.swup.hooks.exists("scroll:end")) {
+		window.swup.hooks.on("scroll:start", () => {
+			if (visitActive) scrollStarted = true;
+		});
+		window.swup.hooks.on("scroll:end", finishVisit);
+	}
+};
+if (window.swup?.hooks) setup();
+else document.addEventListener("swup:enable", setup, { once: true });
+
+function scrollFunction() {
+	const scrollTop = Math.max(document.body.scrollTop, document.documentElement.scrollTop);
+	const backToTopThreshold = window.innerHeight * (BANNER_HEIGHT / 100);
+	document.getElementById("back-to-top-btn")?.classList.toggle("hide", scrollTop <= backToTopThreshold);
+	const bannerVisible = document.body.dataset.bannerVisible === "true";
+	const navbar = document.getElementById("navbar");
+	const bannerStage = document.getElementById("banner-wrapper");
+	const bannerBottom = bannerStage?.getBoundingClientRect().height ?? 0;
+	const overBanner = bannerVisible && scrollTop < Math.max(0, bannerBottom - 64);
+	document.body.dataset.bannerScrolled = String(!overBanner);
+	navbar?.classList.toggle("top-app-bar--transparent", overBanner);
+	navbar?.classList.toggle("top-app-bar--scrolled", scrollTop > 16);
+}
+window.addEventListener("scroll", scrollFunction, { passive: true });
+window.addEventListener("resize", () => {
+	let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
+	offset = offset - offset % 4;
+	document.documentElement.style.setProperty("--banner-height-extend", `${offset}px`);
+	scrollFunction();
+});
+new MutationObserver(scrollFunction).observe(document.body, {
+	attributes: true,
+	attributeFilter: ["data-banner-visible", "data-banner-layout"],
+});
+window.addEventListener(WALLPAPER_MODE_CHANGE_EVENT, () => requestAnimationFrame(scrollFunction));
+document.addEventListener("swup:page:view", scrollFunction);
+scrollFunction();
+</script>

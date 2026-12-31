@@ -41,6 +41,9 @@ export const zhCN = {
   archiveGroupCategory: "按分类",
   archiveGroupTag: "按标签",
   search: "搜索",
+  searchHint: "输入关键词开始搜索",
+  searchUnavailable: "搜索索引暂不可用",
+  searchNoResults: "没有找到匹配的结果",
   clear: "清除",
 
   friends: "友链",

@@ -4,7 +4,7 @@
  * 路由薄壳在 `src/pages/index.astro`。PR-D 从 `pages/` 迁入，逻辑不变；重写该页时移除旧主题引用。
  */
 import PostPage from "@components/organisms/PostPage.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import MainGridLayout from "@/shared/ui/layouts/AppLayout.astro";
 import { getListedPosts } from "@utils/content-utils";
 import { normalizePageSize } from "@utils/pagination";
 import type { Page } from "astro";

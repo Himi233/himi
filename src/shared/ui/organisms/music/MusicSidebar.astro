@@ -1,0 +1,115 @@
+---
+/**
+ * 侧栏音乐播放器骨架（新分层版）。
+ *
+ * 旧实现 `src/components/organisms/music/MusicSidebar.astro` 的静态外壳，
+ * 数据改为新内容层：`musicConfig` + `musicTracks` + `resolveContentAssetUrl`。
+ * 新契约只支持本地歌单，因此不预取远端元数据、不拼接 Meting 源；
+ * 封面与音源全部在服务端解析为可用 URL，客户端 runtime 不发起任何外部请求。
+ */
+import { musicConfig, musicTracks, resolveContentAssetUrl } from "@/crosscutting/content";
+import { type Locale, translate } from "@/crosscutting/i18n";
+import { getStaticImageSet } from "@/shared/ui/media/static-images";
+import { getShellStylesheetHref } from "@/shared/ui/layouts/shell-styles";
+import WidgetLayout from "../sidebar/WidgetLayout.astro";
+import MusicSidebarClient from "./MusicSidebarClient.svelte";
+import type { MusicTrack, ResolvedMusicOptions } from "./runtime";
+
+interface Props {
+	locale: Locale;
+	class?: string;
+	style?: string;
+	widget?: unknown;
+}
+
+const { locale, class: className, style } = Astro.props;
+
+const enabled = musicConfig.enable === true;
+
+// 归一化本地歌单：去空白、去重 id、丢弃缺 id/title/source 的项（旧 normalizeTrack 语义）。
+const seenIds = new Set<string>();
+const playlist: MusicTrack[] = [];
+if (enabled) {
+	for (const track of musicTracks ?? []) {
+		if (!track) continue;
+		const id = track.id.trim();
+		const title = track.title.trim();
+		const source = track.source.trim();
+		if (!id || !title || !source || seenIds.has(id)) continue;
+		seenIds.add(id);
+		const artist = track.artist?.trim();
+		const cover = track.cover?.trim();
+		const coverUrl = cover
+			? (getStaticImageSet(cover, [64, 128])?.fallback ?? resolveContentAssetUrl(cover))
+			: undefined;
+		playlist.push({
+			id,
+			title,
+			source: resolveContentAssetUrl(source),
+			...(artist ? { artist } : {}),
+			...(coverUrl ? { cover: coverUrl } : {}),
+			...(typeof track.duration === "number" &&
+			Number.isFinite(track.duration) &&
+			track.duration > 0
+				? { duration: track.duration }
+				: {}),
+		});
+	}
+}
+
+const hasTracks = playlist.length > 0;
+
+// 新契约不再暴露 coverEffect/defaultVolume/defaultMode；保留旧解析默认值，保持外观与行为一致。
+const options: ResolvedMusicOptions | null = hasTracks
+	? {
+			provider: "local",
+			playlist,
+			coverEffect: "rotating-cookie",
+			defaultVolume: 0.7,
+			defaultMode: "sequence",
+		}
+	: null;
+const musicStylesheetHref = options
+	? await getShellStylesheetHref("music-sidebar")
+	: null;
+
+const labels = {
+	previous: translate(locale, "musicPrevious"),
+	play: translate(locale, "musicPlay"),
+	pause: translate(locale, "musicPause"),
+	next: translate(locale, "musicNext"),
+	mute: translate(locale, "musicMute"),
+	unmute: translate(locale, "musicUnmute"),
+	playbackMode: translate(locale, "musicPlaybackMode"),
+	modeSequence: translate(locale, "musicModeSequence"),
+	modeRepeatOne: translate(locale, "musicModeRepeatOne"),
+	modeShuffle: translate(locale, "musicModeShuffle"),
+	progress: translate(locale, "musicProgress"),
+	volume: translate(locale, "musicVolume"),
+	showPlaylist: translate(locale, "musicShowPlaylist"),
+	hidePlaylist: translate(locale, "musicHidePlaylist"),
+	empty: translate(locale, "musicEmpty"),
+	loading: translate(locale, "musicLoading"),
+	notRequested: translate(locale, "musicNotRequested"),
+	nowPlaying: translate(locale, "musicNowPlaying"),
+	errors: {
+		"empty-playlist": translate(locale, "musicErrorEmptyPlaylist"),
+		"source-unavailable": translate(locale, "musicErrorSourceUnavailable"),
+		"autoplay-blocked": translate(locale, "musicErrorAutoplayBlocked"),
+		"invalid-track": translate(locale, "musicErrorInvalidTrack"),
+	},
+};
+---
+
+{musicStylesheetHref && <link rel="stylesheet" href={musicStylesheetHref} />}
+{options && (
+	<WidgetLayout
+		locale={locale}
+		name={translate(locale, "musicPlayerTitle")}
+		id="sidebar-music-player"
+		class={className}
+		style={style}
+	>
+		<MusicSidebarClient client:load options={options} {labels} />
+	</WidgetLayout>
+)}
