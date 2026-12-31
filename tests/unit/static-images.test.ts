@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStaticImageSet, type StaticImageEntry, toStaticImageKey } from "../../src/shared/utils/static-images";
+import { buildStaticImageSet, type StaticImageEntry, toStaticImageKey } from "../../src/shared/ui/media/static-images";
 
 const entry: StaticImageEntry = {
   width: 2048,
