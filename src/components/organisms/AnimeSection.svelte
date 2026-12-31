@@ -263,7 +263,7 @@ onMount(() => {
 </Card>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 :global(.anime-section.m3-card)
 	@media (max-width: bp-sm - 1px)

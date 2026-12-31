@@ -277,7 +277,7 @@ $effect(() => {
 {/if}
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 /* ===== 网格态（类名保持 moment-card__*，与卡片视觉一体） ===== */
 .moment-card__gallery

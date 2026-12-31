@@ -112,7 +112,7 @@ function revealCard(node: HTMLElement, params: { delay: number }) {
 </article>
 
 <style lang="stylus">
-@import "../../styles/collection-card.styl"
+@import "../../styles/theme/collection-card.styl"
 
 .device-card
 	&__media img

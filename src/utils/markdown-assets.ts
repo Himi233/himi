@@ -23,7 +23,7 @@ const stylesheetPacks =
  * Every stylesheet a pack can reference, inlined by the bundler.
  *
  * The manifest addresses stylesheets as repository-relative paths
- * (`src/styles/markdown/trees.css`), which cannot be turned into a filesystem
+ * (`src/styles/theme/markdown/trees.css`), which cannot be turned into a filesystem
  * read: rendering resolves paths against `process.cwd()`, and when the theme is
  * installed as an npm package that is the *user's* project, which has no
  * `src/styles/`. Every article using a deferred pack would fail the build.
@@ -46,7 +46,7 @@ try {
 	stylesheetSources = undefined;
 }
 
-/** `src/styles/markdown/trees.css` → the glob key `../styles/markdown/trees.css`. */
+/** `src/styles/theme/markdown/trees.css` → the glob key `../styles/theme/markdown/trees.css`. */
 function readStylesheet(stylePath: string): string {
 	if (stylesheetSources) {
 		const key = `../${stylePath.replace(/^src\//, "")}`;
