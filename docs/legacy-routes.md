@@ -1,6 +1,6 @@
 # 旧路由对照与迁移口径
 
-> 状态（2026-12-31，restore-theme 已上线）：旧站外观已最大程度恢复（恢复旧 `himi-web` 主题外壳/组件/样式/音乐栏/Swup）；工具页唯一主入口为 `/tools/`，用户选定不保留旧链接（`/projects/` 与 `/skills/` 不设路由、不重定向，返回 404）；技能清单固定展示在 `/about/` 的 `#skills` 锚点。线上已部署本过渡版本（release `20261231025347`）；S2 重写后删除旧主题过渡代码。依据：`../Himi产品需求分析.md` v2.0、`../Himi基础设施交接.md`。
+> 状态（2026-12-31，restore-theme 已上线；H2 静态图片与静态端点已落地）：旧站外观已最大程度恢复（恢复旧 `himi-web` 主题外壳/组件/样式/音乐栏/Swup）；工具页唯一主入口为 `/tools/`，用户选定不保留旧链接（`/projects/` 与 `/skills/` 不设路由、不重定向，返回 404）；技能清单固定展示在 `/about/` 的 `#skills` 锚点。H2 后图片直出 `/media/images/**`，`robots.txt`、`shell-styles`、`widget-data` 为构建期静态文件。S2 重写后删除旧主题过渡代码。依据：`../Himi产品需求分析.md` v2.0、`../Himi基础设施交接.md`。
 
 ## 1. 路由映射
 
@@ -27,7 +27,7 @@
 | `/moments/` | 动态页 | 本期不实现（能力去留按 PRD 在业务阶段定） |
 | `/timeline/` | 时间线页 | 不迁移；动态进程内容以 `/about/` 的 Now 呈现（SITE-11） |
 | `/series/`、`/series/<slug>/` | 系列列表/详情 | 本期不实现（0 系列；能力是否保留按 PRD） |
-| `/robots.txt`、`/llms.txt`、`/llms-full.txt`、`/widget-data/<name>.json`、`/shell-styles/<sheet>.css` | 旧主题专用端点 | `/shell-styles/[sheet].css.ts` 与 `/widget-data/[name].json.ts` 已随 restore-theme 恢复（旧主题外壳需要）；其余不迁移；未来按需另行立契约 |
+| `/robots.txt`、`/llms.txt`、`/llms-full.txt`、`/widget-data/<name>.json`、`/shell-styles/<sheet>.css` | 旧主题专用端点 | `/robots.txt` 已以独立路由恢复（构建期 prerender：`User-agent: *` / `Disallow: /_astro/` / `Sitemap`，H2）；`/shell-styles/[sheet].css.ts` 与 `/widget-data/[name].json.ts` 随 restore-theme 恢复并在 H2 改为构建期 prerender 静态文件；`/llms.txt`、`/llms-full.txt` 不迁移；`/sitemap-index.xml`、`/sitemap-0.xml` 由 `@astrojs/sitemap` 构建期生成 |
 | `/login`、`/register`、`/me/`、`/admin/`、`/admin/login/` | 旧站无 | 业务阶段新增（SSR；`/me`、`/admin` 需 `noindex`） |
 | `/healthz` | — | **已实现**：新 `himi` Node 健康检查（JSON，no-store） |
 | `/api/v1/*` | OpenResty 直连 `himi-api` | 保持不变（`/api/` 直连代理，公开只读/健康探测）；登录态业务写操作经 Node BFF（ARCH-04） |

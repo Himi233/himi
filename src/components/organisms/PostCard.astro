@@ -1,5 +1,4 @@
 ---
-import { getImage } from "astro:assets";
 /**
  * 文章卡片（消费 blog/PostCard 原子）。
  * 只负责取数转 props：封面解析、日期格式化、分类/标签 URL、字数/时长文案。
@@ -13,6 +12,7 @@ import { i18n } from "@i18n/translation";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { isEncryptedPost } from "@utils/post-encryption";
 import { getProjectImageLoader } from "@utils/project-images";
+import { getStaticImageSet } from "@utils/static-images";
 import { getCategoryUrl, getDir, getTagUrl } from "@utils/url-utils";
 
 interface Props {
@@ -78,38 +78,20 @@ if (image) {
 			files[normalizedPath] ?? getProjectImageLoader(image, imageBasePath);
 		if (file) {
 			const mod = await file();
-			try {
-				const widths = [
-					...new Set([
-						...[320, 480, 640].filter((width) => width <= mod.width),
-						Math.min(mod.width, 640),
-					]),
-				].sort((a, b) => a - b);
-				const createCandidates = async (
-					format: "avif" | "webp",
-					quality: number,
-				) =>
-					Promise.all(
-						widths.map(async (width) => ({
-							width,
-							image: await getImage({ src: mod, format, width, quality }),
-						})),
-					);
-				const [avif, webp] = await Promise.all([
-					createCandidates("avif", 55),
-					createCandidates("webp", 68),
-				]);
-				coverUrl = webp.at(-1)?.image.src ?? mod.src;
-				coverSrcset = webp
-					.map(({ image, width }) => `${image.src} ${width}w`)
-					.join(", ");
-				coverAvifSrcset = avif
-					.map(({ image, width }) => `${image.src} ${width}w`)
-					.join(", ");
+			const staticCover = getStaticImageSet(
+				normalizedPath.replace(/^(?:\.\.\/)+/, ""),
+				[320, 480, 640],
+			);
+			if (staticCover) {
+				coverUrl = staticCover.fallback;
+				coverSrcset = staticCover.webpSrcset;
+				coverAvifSrcset = staticCover.avifSrcset;
+				coverWidth = staticCover.width;
+				coverHeight = staticCover.height;
+			} else {
+				coverUrl = mod.src;
 				coverWidth = mod.width;
 				coverHeight = mod.height;
-			} catch {
-				coverUrl = (mod as unknown as { src: string }).src;
 			}
 		}
 	}
