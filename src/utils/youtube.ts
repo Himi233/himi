@@ -1,4 +1,4 @@
-import { getYouTubePlayerUrl } from "../plugins/markdown/core/youtube.mjs";
+import { getYouTubePlayerUrl } from "../../build/plugins/markdown/core/youtube.mjs";
 import { bindVideoFacadePreload } from "./video-facade";
 
 export function activateYouTubeFacade(facade: HTMLElement): void {

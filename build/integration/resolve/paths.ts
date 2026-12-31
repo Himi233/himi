@@ -98,6 +98,13 @@ export function resolvePaths(
 		? join(packageRoot, "src")
 		: packageRoot;
 
+	// Build-time sources (`build/`) hold the integration and the Markdown
+	// plugins. A published tarball has no `build/`, so it falls back to the
+	// package root, which is where that layout used to keep them.
+	const buildDir = existsSync(join(packageRoot, "build"))
+		? join(packageRoot, "build")
+		: packageRoot;
+
 	const contentRootName = options.paths?.root ?? DEFAULT_CONTENT_ROOT;
 	const contentRoot = toAbsolute(projectRoot, contentRootName);
 
@@ -136,6 +143,7 @@ export function resolvePaths(
 		projectRoot,
 		packageRoot,
 		packageSrc,
+		buildDir,
 		configDir,
 		dataDir,
 		contentDir,

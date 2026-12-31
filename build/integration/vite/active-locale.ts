@@ -12,9 +12,9 @@
 
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { en } from "../../crosscutting/i18n/legacy/languages/en.ts";
-import { resolveLocaleName } from "../../crosscutting/i18n/legacy/locale-aliases.ts";
-import { getTranslation } from "../../crosscutting/i18n/legacy/locales.ts";
+import { en } from "../../../src/crosscutting/i18n/legacy/languages/en.ts";
+import { resolveLocaleName } from "../../../src/crosscutting/i18n/legacy/locale-aliases.ts";
+import { getTranslation } from "../../../src/crosscutting/i18n/legacy/locales.ts";
 import { normalisePath } from "../resolve/paths.ts";
 import type { ResolvedHimiPaths } from "../types.ts";
 

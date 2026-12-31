@@ -5,7 +5,7 @@
  * 与站内线性图标语言统一。
  *
  * `@iconify/svelte` 在这里是主题自身 `atoms/display/Icon.svelte` 的别名
- * （见 `src/integration/index.ts` 与 `tsconfig.json`），它在构建期内联服务端
+ * （见 `build/integration/index.ts` 与 `tsconfig.json`），它在构建期内联服务端
  * SVG，所以本组件在纯 SSR 页面同样出图，不需要为图标加水合岛。
  */
 import Icon from "@iconify/svelte";

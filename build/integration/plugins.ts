@@ -25,11 +25,11 @@ import type {
 	HimiPluginLogger,
 	HimiPluginModule,
 	HimiPluginRoute,
-} from "../types/plugin.ts";
+} from "../../src/types/plugin.ts";
 import {
 	type MarkdownExtensions,
 	NO_MARKDOWN_EXTENSIONS,
-} from "../utils/markdown-extensions.mjs";
+} from "../../src/utils/markdown-extensions.mjs";
 import { loadModuleFileFresh } from "./resolve/load-config.ts";
 import type { OverrideRegistryRef } from "./resolve/registry.ts";
 import type { HimiRoute } from "./routes.ts";

@@ -15,8 +15,8 @@ import {
 	swupOptions,
 	TRAILING_SLASH,
 	viteBuildShared,
-} from "../config/integrationsConfig.ts";
-import { publishMarkdownExtensions } from "../utils/markdown-extensions.mjs";
+} from "../../src/config/integrationsConfig.ts";
+import { publishMarkdownExtensions } from "../../src/utils/markdown-extensions.mjs";
 import { ALIAS_NAMESPACES, aliasPattern, THEME_ALIASES } from "./aliases.ts";
 import { buildFontDeclarations } from "./fonts.ts";
 import { indexPagefindDirectory } from "./pagefind.ts";
@@ -749,10 +749,12 @@ async function createBundledIntegrations(
 	const badge = await loadPackageModule(
 		paths,
 		"plugins/expressive-code/language-badge.ts",
+		paths.buildDir,
 	);
 	const copyButton = await loadPackageModule(
 		paths,
 		"plugins/expressive-code/custom-copy-button.js",
+		paths.buildDir,
 	);
 
 	// Forward-compat options live in the shared module next to swupOptions; see
