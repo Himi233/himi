@@ -5,8 +5,8 @@ import { i18n } from "@i18n/translation";
 import { getListedPostsList, getSeriesCatalog } from "@utils/content-utils";
 import { normaliseSeriesSlug } from "@utils/series-utils";
 import { getSeriesUrl, url } from "@utils/url-utils";
-import { seriesConfig } from "@/config";
-import type { SeriesWidget } from "@/types/sidebarConfig";
+import { seriesConfig } from "@/crosscutting/config/legacy";
+import type { SeriesWidget } from "@/shared/types/sidebarConfig";
 import WidgetLayout from "./WidgetLayout.astro";
 
 /**

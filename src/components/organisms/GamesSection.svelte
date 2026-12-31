@@ -16,7 +16,7 @@ import PageHeader from "@components/molecules/PageHeader.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
-import type { GameCategory, GameItem } from "@/types/gamesConfig";
+import type { GameCategory, GameItem } from "@/shared/types/gamesConfig";
 
 let {
 	categories = [] as GameCategory[],

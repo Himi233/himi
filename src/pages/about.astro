@@ -8,8 +8,8 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { resolveSkillsData } from "@utils/feature-data";
 import { resolveI18nText } from "@utils/i18n-utils";
 import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
-import { aboutConfig } from "@/config/aboutConfig";
-import { skillsConfig } from "@/config/skillsConfig";
+import { aboutConfig } from "@/crosscutting/config/legacy/aboutConfig";
+import { skillsConfig } from "@/crosscutting/config/legacy/skillsConfig";
 
 if (!aboutConfig.enable) {
 	return Astro.redirect("/404/");

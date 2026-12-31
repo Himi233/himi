@@ -170,25 +170,26 @@ describe("architecture boundaries (skeleton-level)", () => {
 const LEGACY_DIRECTORIES = [
   "assets/",
   "components/",
-  "config/",
-  "constants/",
   "content/",
+  "crosscutting/config/legacy/",
   "crosscutting/i18n/legacy/",
   "data/",
   "layouts/",
-  "styles/",
-  "types/",
+  "shared/constants/",
+  "shared/types/",
+  "shared/utils/",
+  "styles/theme/",
   "user/",
-  "utils/",
 ] as const;
 
 const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@assets/": "assets/",
   "@components/": "components/",
-  "@constants/": "constants/",
+  "@config/": "crosscutting/config/legacy/",
+  "@constants/": "shared/constants/",
   "@i18n/": "crosscutting/i18n/legacy/",
   "@layouts/": "layouts/",
-  "@utils/": "utils/",
+  "@utils/": "shared/utils/",
 };
 
 const LEGACY_ROOT_FILES = new Set(["content.config.ts"]);
@@ -273,6 +274,11 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       .filter((file) => file.imports.some((specifier) => specifier.includes("/build/")))
       .map((file) => file.relativePath)
       .sort();
-    expect(importers).toEqual(["utils/acfun.ts", "utils/bilibili.ts", "utils/markdown-assets.ts", "utils/youtube.ts"]);
+    expect(importers).toEqual([
+      "shared/utils/acfun.ts",
+      "shared/utils/bilibili.ts",
+      "shared/utils/markdown-assets.ts",
+      "shared/utils/youtube.ts",
+    ]);
   });
 });

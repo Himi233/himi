@@ -7,7 +7,7 @@ import { ANIME_STATUS_META } from "@utils/anime/status";
 import { imageFeedback } from "@utils/image-feedback";
 import { reveal } from "@utils/motion";
 import { url } from "@utils/url-utils";
-import type { AnimeItem } from "../../types/content-items";
+import type { AnimeItem } from "../../shared/types/content-items";
 
 let { anime, delay = 0 }: { anime: AnimeItem; delay?: number } = $props();
 

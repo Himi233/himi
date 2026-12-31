@@ -1,4 +1,4 @@
-import type { FontRole } from "../../src/types/fontConfig.ts";
+import type { FontRole } from "../../src/shared/types/fontConfig.ts";
 
 /**
  * Astro 字体声明的 fallback 选项：组合栈由主题自己拼接，因此参与组合的

@@ -22,8 +22,8 @@ import {
 	resolveUmamiOptions,
 	siteConfig,
 	umamiConfig,
-} from "@/config";
-import type { SidebarPage } from "@/types/sidebarConfig";
+} from "@/crosscutting/config/legacy";
+import type { SidebarPage } from "@/shared/types/sidebarConfig";
 import {
 	AUTO_MODE,
 	BANNER_HEIGHT,
@@ -33,14 +33,14 @@ import {
 	DEFAULT_THEME,
 	LIGHT_MODE,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
-} from "../constants/constants";
-import { defaultFavicons } from "../constants/icon";
-import type { BannerSourceValue, Favicon } from "../types/config";
+} from "../shared/constants/constants";
+import { defaultFavicons } from "../shared/constants/icon";
+import type { BannerSourceValue, Favicon } from "../shared/types/config";
 import {
 	createFontRoleStyle,
 	getConfiguredFontRoles,
-} from "../utils/font-options";
-import { resolvePageWidth } from "../utils/responsive-utils";
+} from "../shared/utils/font-options";
+import { resolvePageWidth } from "../shared/utils/responsive-utils";
 import "../styles/theme/tokens.css";
 import "../styles/theme/main.css";
 import "../styles/theme/font-faces.css";
@@ -347,10 +347,10 @@ const defaultSchemeStyle = createDefaultSchemeStyle();
 </style>
 
 <script>
-import { initLastUpdatedNotices } from "../utils/last-updated-notice";
-import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
-import { WALLPAPER_MODE_CHANGE_EVENT, BANNER_HEIGHT, BANNER_HEIGHT_EXTEND } from "../constants/constants";
-import { copyPageLink } from "../utils/copy-page-link";
+import { initLastUpdatedNotices } from "../shared/utils/last-updated-notice";
+import {getHue, getStoredTheme, setHue, setTheme} from "../shared/utils/setting-utils";
+import { WALLPAPER_MODE_CHANGE_EVENT, BANNER_HEIGHT, BANNER_HEIGHT_EXTEND } from "../shared/constants/constants";
+import { copyPageLink } from "../shared/utils/copy-page-link";
 
 function setClickOutsideToClose(panel: string, ignores: string[]) {
 	document.addEventListener('click', event => {
@@ -443,9 +443,9 @@ scrollFunction();
 </script>
 
 <script>
-import { bindFancyboxRuntime } from "../utils/fancybox-runtime";
-import { applyStoredLayoutMode } from "../utils/layout-mode";
-import { packMasonry, setupMasonry } from "../utils/masonry";
+import { bindFancyboxRuntime } from "../shared/utils/fancybox-runtime";
+import { applyStoredLayoutMode } from "../shared/utils/layout-mode";
+import { packMasonry, setupMasonry } from "../shared/utils/masonry";
 
 bindFancyboxRuntime();
 

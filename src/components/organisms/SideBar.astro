@@ -20,13 +20,13 @@ import Tags from "@components/molecules/Tags.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { isWidgetVisibleOnPage, pagesToAttribute } from "@utils/sidebar-page";
-import { musicConfig, resolveMusicOptions } from "@/config/musicConfig";
-import { sidebarConfig } from "@/config/sidebarConfig";
+import { musicConfig, resolveMusicOptions } from "@/crosscutting/config/legacy/musicConfig";
+import { sidebarConfig } from "@/crosscutting/config/legacy/sidebarConfig";
 import type {
 	SidebarColumn,
 	SidebarPage,
 	SidebarWidget,
-} from "@/types/sidebarConfig";
+} from "@/shared/types/sidebarConfig";
 import Profile from "./Profile.astro";
 
 interface Props {
@@ -176,7 +176,7 @@ const hasVisibleSticky = stickyWidgets.some(isVisible);
 </style>
 
 <script>
-	import type { SidebarPage } from "@/types/sidebarConfig";
+	import type { SidebarPage } from "@/shared/types/sidebarConfig";
 	import {
 		fadeOutThenHide,
 		prefersReducedMotion,

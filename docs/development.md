@@ -62,16 +62,16 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 ## 静态图片与静态端点（H2）
 
 - `pnpm.cmd images:build`（`scripts/images/build-static-images.mjs`）用 sharp 在构建期生成 7 个源图的 24 份 WebP/AVIF 到 `public/media/images/**`（gitignored，URL `/media/images/...`，文件名带内容哈希），并写出 `src/generated/images/manifest.ts`（gitignored，不手改）。档位与动图/大图策略见脚本 `sourceProfiles`；`og-cover` 跳过。
-- 页面统一经 `src/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 读取候选（Banner / Profile / MusicSidebar / PostCard）；未命中回退原图或 `resolveImageAsset`。不再调用 Astro `getImage`，也没有 `/_image` 链接；新增图片源或档位要同步脚本、页面 widths 与 `tests/unit/static-images.test.ts`，并更新 `docs/architecture.md` §5.2。
+- 页面统一经 `src/shared/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 读取候选（Banner / Profile / MusicSidebar / PostCard）；未命中回退原图或 `resolveImageAsset`。不再调用 Astro `getImage`，也没有 `/_image` 链接；新增图片源或档位要同步脚本、页面 widths 与 `tests/unit/static-images.test.ts`，并更新 `docs/architecture.md` §5.2。
 - `shell-styles/[sheet].css.ts`、`widget-data/[name].json.ts`、`robots.txt.ts` 均 `prerender = true`：构建后位于 `dist/client/shell-styles/`、`dist/client/widget-data/`、`dist/client/robots.txt`。页面路由仍全部 SSR；不要把这些 `prerender` 推广到页面。
 - 本地验证：`pnpm.cmd build` 后 `node dist/server/entry.mjs`，首页 HTML 中 `/_image` 计数应为 0、`/media/images/` 引用存在；`/robots.txt`、`/shell-styles/<hash>.css`、`/widget-data/calendar.json` 返回 200。Nginx 模板同步见 `../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`。
 
 ## 主题同步与公共内容页（restore-theme 过渡态）
 
 - **旧主题恢复**：`restore-theme` 分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils`、旧样式等）并接管 `src/pages/{index,archive,tools,about}.astro` 的渲染（旧主题外壳、音乐栏、Swup、主题切换随之恢复）。这些目录为过渡态，S2 重写进新分层后删除；Biome 已排除旧主题目录。旧主题 i18n 运行时已迁到 `src/crosscutting/i18n/legacy/`（`@i18n/*` 别名指向该目录，仅 en/zh_CN），旧主题样式集中在 `src/styles/theme/`（`global.css` 为新层入口，其余为旧主题样式与令牌 `tokens.css`，均由 `src/layouts/Layout.astro` 引入）。
-- **theme:sync**：`scripts/theme/sync.mjs` 物化 `src/content/`、`src/data/`、`src/user/user-config.ts`、`src/assets/images/`、`src/config/FooterConfig.html`（不手改）；`src/assets/fonts/`（如 Yozai-Medium.ttf）入仓。站点/配置覆盖经 `src/user/user-config.ts` 合并旧主题 `src/config/*` 默认值与 himi-content 白名单配置。
+- **theme:sync**：`scripts/theme/sync.mjs` 物化 `src/content/`、`src/data/`、`src/user/user-config.ts`、`src/assets/images/`、`src/crosscutting/config/legacy/FooterConfig.html`（不手改）；`src/assets/fonts/`（如 Yozai-Medium.ttf）入仓。站点/配置覆盖经 `src/user/user-config.ts` 合并旧主题 `src/crosscutting/config/legacy/*` 默认值与 himi-content 白名单配置。
 - **路由**：`/`（首页）、`/archive/`（文章空态）、`/tools/`（工具页唯一主入口）、`/about/`（关于 + `#skills` 锚点）、`/healthz`；`/projects/` 与 `/skills/` 不设路由（404，无重定向；用户 2026-12-31 选方案 1）。`src/pages/tools.astro` 为工具页（旧主题 `ProjectSection`），`src/pages/projects.astro`、`skills.astro` 已删除；新分层模块 `home/articles/tools/about` 保留，待 S2 重写接回。
-- **数据来源**：旧主题页面经 `src/utils/feature-data` 等旧主题工具读取 `theme:sync` 生成的 `src/data`/`src/content`；`himi-content` 仍是唯一内容源（`content:sync`）。文章在 `himi-api` 接口未建前只呈空态（PRD DATA-06/DATA-07；文章真实数据在模块 7 接入）。
+- **数据来源**：旧主题页面经 `src/shared/utils/feature-data` 等旧主题工具读取 `theme:sync` 生成的 `src/data`/`src/content`；`himi-content` 仍是唯一内容源（`content:sync`）。文章在 `himi-api` 接口未建前只呈空态（PRD DATA-06/DATA-07；文章真实数据在模块 7 接入）。
 - **i18n 限制**：旧主题 i18n 在 `src/crosscutting/i18n/legacy/`，语言取生成后的站点配置（当前 `zh_CN`），运行时 `en` 切换尚未恢复（S2 重写后统一到 `src/crosscutting/i18n` 新层 + `Accept-Language`）；新分层代码/测试仍使用 `src/crosscutting/i18n/index.ts` 的双语字典。`tests/unit/architecture.test.ts` 锁定 legacy 子目录为旧主题存量，`modules/`、`shared/`、`crosscutting/`（legacy 之外）、`host/` 不得引用它。
 - **测试夹具**：`tests/fixtures/content/` 含 `content/spec/about-illustration.webp`，因此内容管线夹具的 `publicFiles` 期望为 1 个文件（`content/spec/about-illustration.webp`）。
 - 新增/调整公开页面时同步更新 `docs/legacy-routes.md`、`README.md` 路由表与本文件；新分层文案必须同时补 `zh-CN`/`en` 字典。

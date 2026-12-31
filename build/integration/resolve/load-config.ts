@@ -88,7 +88,7 @@ function overlayEsbuildPlugin(
 		name: "himi-overlay",
 		// biome-ignore lint/suspicious/noExplicitAny: esbuild's PluginBuild type is not imported to keep this file dependency-light.
 		setup(build: any) {
-			// Theme path aliases (`@/config/...`, `@utils/...`, ...).
+			// Theme path aliases (`@/crosscutting/config/legacy/...`, `@utils/...`, ...).
 			build.onResolve(
 				{
 					filter: new RegExp(
@@ -144,9 +144,8 @@ function overlayEsbuildPlugin(
 					dir === configRoot || dir.startsWith(`${configRoot}/`);
 				if (!fromUserConfig) return undefined;
 				const relativeToConfig = relative(paths.configDir, args.resolveDir);
-				const sibling = probeFile(
-					join(paths.packageSrc, "config", relativeToConfig, args.path),
-				);
+				const siblingRoot = paths.isThemeRepo ? paths.configDir : join(paths.packageSrc, "config");
+				const sibling = probeFile(join(siblingRoot, relativeToConfig, args.path));
 				return sibling ? { path: redirect(sibling) } : undefined;
 			});
 
@@ -356,7 +355,7 @@ export async function loadConfigModule(
 ): Promise<LoadedModule> {
 	const entry =
 		probeFile(join(paths.configDir, name)) ??
-		probeFile(join(paths.packageSrc, "config", name));
+		probeFile(join(paths.packageSrc, "crosscutting", "config", "legacy", name));
 
 	if (!entry) {
 		throw new Error(

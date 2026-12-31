@@ -13,7 +13,7 @@ import {
 } from "@utils/share-poster";
 import { showSnackbar } from "@utils/snackbar";
 import { onDestroy, onMount } from "svelte";
-import type { ArticleShareOptions } from "@/config/articleConfig";
+import type { ArticleShareOptions } from "@/crosscutting/config/legacy/articleConfig";
 
 let {
 	options,

@@ -15,8 +15,8 @@ import {
 	swupOptions,
 	TRAILING_SLASH,
 	viteBuildShared,
-} from "../../src/config/integrationsConfig.ts";
-import { publishMarkdownExtensions } from "../../src/utils/markdown-extensions.mjs";
+} from "../../src/crosscutting/config/legacy/integrationsConfig.ts";
+import { publishMarkdownExtensions } from "../../src/shared/utils/markdown-extensions.mjs";
 import { ALIAS_NAMESPACES, aliasPattern, THEME_ALIASES } from "./aliases.ts";
 import { buildFontDeclarations } from "./fonts.ts";
 import { indexPagefindDirectory } from "./pagefind.ts";
@@ -380,7 +380,7 @@ export function himi(options: HimiOptions = {}): AstroIntegration {
 				// ── 4. Markdown processor ───────────────────────────────────────
 				const markdownModule = await loadPackageModule(
 					paths,
-					"utils/markdown-processor.mjs",
+					"shared/utils/markdown-processor.mjs",
 				);
 				// Published before the site's own code can import the processor:
 				// that copy reads the extensions back (see markdown-extensions.mjs).

@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getPostUrl } from "@utils/url-utils";
-import { POST_CARD_MIN_WIDTH, postListConfig } from "@/config/postListConfig";
+import { POST_CARD_MIN_WIDTH, postListConfig } from "@/crosscutting/config/legacy/postListConfig";
 import PostCard from "./PostCard.astro";
 
 const { page } = Astro.props;

@@ -6,8 +6,8 @@ import { i18n } from "@i18n/translation";
 import { copyPageLink } from "@utils/copy-page-link";
 import { prefersReducedMotion } from "@utils/motion";
 import { tick } from "svelte";
-import type { ContextMenuAction } from "@/types/contextMenuConfig";
-import type { SidebarPage } from "@/types/sidebarConfig";
+import type { ContextMenuAction } from "@/shared/types/contextMenuConfig";
+import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 let {
 	actions,

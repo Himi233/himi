@@ -14,7 +14,7 @@ import { createListHistory } from "@utils/list-history";
 import { flipFromRect } from "@utils/motion";
 import { normalizePage, normalizePageSize } from "@utils/pagination";
 import { onMount } from "svelte";
-import type { AnimeItem } from "../../types/content-items";
+import type { AnimeItem } from "../../shared/types/content-items";
 
 export type AnimeLayoutMode = "grid" | "list";
 

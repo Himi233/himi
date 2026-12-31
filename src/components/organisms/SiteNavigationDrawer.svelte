@@ -12,8 +12,8 @@ import Icon from "@iconify/svelte";
 import { resolveNavBarLinks, resolvePageKey } from "@utils/nav-utils";
 import { url } from "@utils/url-utils";
 import { onMount, tick } from "svelte";
-import { siteConfig } from "@/config";
-import { navBarConfig } from "@/config/navBarConfig";
+import { siteConfig } from "@/crosscutting/config/legacy";
+import { navBarConfig } from "@/crosscutting/config/legacy/navBarConfig";
 
 let open = $state(false);
 let trigger: HTMLElement | null = null;

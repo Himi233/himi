@@ -4,8 +4,8 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { CALENDAR_DATA_PATH } from "@utils/calendar-data";
 import { url } from "@utils/url-utils";
-import { siteConfig } from "@/config/siteConfig";
-import type { CalendarWidget } from "@/types/sidebarConfig";
+import { siteConfig } from "@/crosscutting/config/legacy/siteConfig";
+import type { CalendarWidget } from "@/shared/types/sidebarConfig";
 /**
  * 月度文章历侧栏 widget（数据驱动）。
  * wrapper 只负责 i18n 外壳与数据地址；交互视图在 CalendarView.svelte
