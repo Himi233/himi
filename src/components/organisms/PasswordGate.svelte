@@ -226,7 +226,7 @@ async function unlock() {
 </section>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 .password-gate
 	display: grid

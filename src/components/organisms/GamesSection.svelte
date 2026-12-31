@@ -156,7 +156,7 @@ onMount(() => {
 </Card>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 .games-section
 	&__loading

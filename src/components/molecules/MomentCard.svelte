@@ -119,7 +119,7 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 </article>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 .moment-card
 	display: flex

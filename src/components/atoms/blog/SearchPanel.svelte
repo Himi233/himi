@@ -53,7 +53,7 @@ let {
 </div>
 
 <style lang="stylus">
-@import "../../../styles/breakpoints.styl"
+@import "../../../styles/theme/breakpoints.styl"
 .m3-blog-searchpanel
 	display: flex
 	flex-direction: column

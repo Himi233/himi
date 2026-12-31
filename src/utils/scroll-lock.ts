@@ -8,7 +8,7 @@
  * 三个关键约束：
  * 1. 是否补偿取决于「锁定后布局宽度有没有真的变宽」，而不是 `innerWidth` 与
  *    `documentElement.clientWidth` 的差：在 `html { scrollbar-gutter: stable }`
- *    （见 `src/styles/main.css`）下，滚动条消失后该差值会变成 0，但槽位仍然
+ *    （见 `src/styles/theme/main.css`）下，滚动条消失后该差值会变成 0，但槽位仍然
  *    预留、布局宽度根本没变，此时补偿反而会把常规流元素白窄 15px。因此这里用
  *    `body` 的 border box 宽度锁定前后各测一次，只在真的变宽时补偿等量内边距。
  * 2. 补偿只覆盖 `body` 内容盒内的常规流元素（例如 `#top-row` 顶部栏）。

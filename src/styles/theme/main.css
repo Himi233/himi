@@ -7,7 +7,7 @@
    generated and the site renders unstyled. Sources are resolved relative to
    this file, so `../` is the theme's `src/`, in both source and package mode.
    Only code files are scanned — fonts and images stay out of the crawl. */
-@source "../**/*.{astro,svelte,ts,tsx,js,jsx,mjs,cjs,md,mdx,html}";
+@source "../../**/*.{astro,svelte,ts,tsx,js,jsx,mjs,cjs,md,mdx,html}";
 @plugin "@tailwindcss/typography";
 @custom-variant dark (&:where(.dark, .dark *));
 
