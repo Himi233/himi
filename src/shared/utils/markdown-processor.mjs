@@ -7,7 +7,7 @@ import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import { siteConfig } from "../../crosscutting/config/legacy/siteConfig.ts";
-import { i18n } from "../../crosscutting/i18n/legacy/translation.ts";
+import { i18n } from "../../crosscutting/i18n/translation.ts";
 import { remarkCodeTree } from "../../../build/plugins/markdown/code/remark-code-tree.mjs";
 import { remarkFileTree } from "../../../build/plugins/markdown/code/remark-file-tree.mjs";
 import { CodeTreeComponent } from "../../../build/plugins/markdown/containers/rehype-code-tree.mjs";
