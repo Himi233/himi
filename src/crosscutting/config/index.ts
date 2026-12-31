@@ -51,7 +51,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
 
   if (nodeEnv === "production" && host !== "127.0.0.1") {
-    throw configError("In production HOST must be 127.0.0.1 (the Node service is exposed only via OpenResty)");
+    throw configError(
+      "In production HOST must be 127.0.0.1 (bind the Node service to loopback behind a reverse proxy)",
+    );
   }
 
   return {

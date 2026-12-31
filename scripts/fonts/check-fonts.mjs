@@ -32,7 +32,7 @@ async function walk(directory) {
 
 function resolveAssetPath(reference) {
   const relative = resolveFontAssetPath(reference, siteConfig.base ?? "/");
-  // 全站 SSR 下字体等静态资源输出在 dist/client，由 OpenResty 从 current/client 直出。
+  // With full-site SSR, static assets such as fonts are emitted under dist/client for the reverse proxy to serve.
   return join(dist, "client", ...relative.split("/"));
 }
 

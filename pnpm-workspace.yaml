@@ -1,4 +1,4 @@
-# pnpm 11 设置：主题旧安全 pin（来自 himi-web）与本仓的发布年龄例外合并。
+# pnpm 11 settings and security-pinned transitive dependencies.
 overrides:
   fast-xml-parser: 5.12.1
   "stylus>glob": 14.0.6
@@ -17,7 +17,7 @@ minimumReleaseAgeExclude:
   - astro@7.5.5
   - svelte@5.63.1
 
-# 旧主题原生依赖的构建脚本批准（pnpm 11 与 <=10 两个键名都保留）。
+# Approved native dependency build scripts.
 allowBuilds:
   "@parcel/watcher": true
   esbuild: true
