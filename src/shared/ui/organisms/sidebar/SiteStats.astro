@@ -1,0 +1,127 @@
+---
+/**
+ * 站点统计（S2 重写版）。新内容层没有文章/分类/系列/标签集合，
+ * 因此计数为 0、最近更新为空；保留旧主题 DOM、图标、相对时间脚本。
+ */
+import { type Locale, translate } from "@/crosscutting/i18n";
+import MetaIcon from "./atoms/MetaIcon.astro";
+import WidgetLayout from "./WidgetLayout.astro";
+
+interface Props {
+	class?: string;
+	style?: string;
+	locale: Locale;
+}
+
+const { class: className, style, locale } = Astro.props;
+
+const stats = { posts: 0, categories: 0, tags: 0, series: 0, words: 0, days: 0 };
+// 千位分隔固定 en-US：构建产物数值稳定，不随构建机 locale 漂移
+const fmt = (n: number) => n.toLocaleString("en-US");
+const lastActivityISO: string | null = null;
+const lastActivityText = "—";
+const todayText = translate(locale, "statsToday");
+const yesterdayText = translate(locale, "statsYesterday");
+const daysAgoText = translate(locale, "statsDaysAgo");
+
+const rows = [
+	{
+		icon: "material-symbols:article-outline-rounded",
+		label: translate(locale, "statsPosts"),
+		value: fmt(stats.posts),
+	},
+	{
+		icon: "material-symbols:folder-outline-rounded",
+		label: translate(locale, "categories"),
+		value: fmt(stats.categories),
+	},
+	{
+		icon: "material-symbols:tag-rounded",
+		label: translate(locale, "tags"),
+		value: fmt(stats.tags),
+	},
+	{
+		icon: "material-symbols:edit-note-outline-rounded",
+		label: translate(locale, "statsWords"),
+		value: fmt(stats.words),
+	},
+	{
+		icon: "material-symbols:calendar-month-outline-rounded",
+		label: translate(locale, "statsDays"),
+		groupStart: true,
+		value: fmt(stats.days),
+	},
+	{
+		icon: "material-symbols:update-rounded",
+		label: translate(locale, "statsUpdated"),
+		value: lastActivityText,
+		relative: true,
+	},
+];
+---
+
+<WidgetLayout locale={locale} name={translate(locale, "stats")} id="site-stats" class={className} style={style}>
+	<ul class="m3-site-stats">
+		{rows.map((row) => (
+			<li class:list={["m3-site-stats__row", { "m3-site-stats__row--group": row.groupStart }]}>
+				<MetaIcon icon={row.icon} />
+				<span class="m3-site-stats__label">{row.label}</span>
+				<span class="m3-site-stats__value" data-last-update={row.relative ? "" : undefined}
+					>{row.value}</span
+				>
+			</li>
+		))}
+	</ul>
+</WidgetLayout>
+
+<style lang="stylus">
+.m3-site-stats
+	display: flex
+	flex-direction: column
+	gap: var(--m3e-space-1)
+	margin: 0
+	padding: 0
+	list-style: none
+	overflow-wrap: anywhere
+
+	&__row
+		display: grid
+		grid-template-columns: auto minmax(0, 1fr) fit-content(48%)
+		align-items: center
+		gap: var(--m3e-space-2)
+		&--group
+			margin-top: var(--m3e-space-2)
+			padding-top: var(--m3e-space-3)
+			border-top: 1px solid var(--outline-variant)
+
+	&__label
+		font: var(--m3e-type-body-medium)
+		font-weight: 500
+		color: var(--on-surface-variant)
+
+	&__value
+		font: var(--m3e-type-title-small)
+		font-weight: 600
+		font-variant-numeric: tabular-nums
+		color: var(--on-surface)
+		text-align: right
+		text-wrap: pretty
+</style>
+
+<script is:inline define:vars={{ lastActivityISO, todayText, yesterdayText, daysAgoText }}>
+	// 最近更新相对化：按本地时区取日界，差值恒为整天数；
+	// 无文章或脚本禁用时保留 SSR 的绝对日期
+	(() => {
+		const el = document.querySelector("[data-last-update]");
+		if (!el || !lastActivityISO) return;
+		const DAY_MS = 86_400_000;
+		const dayStart = (d) =>
+			new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+		const diffDays = Math.round(
+			(dayStart(new Date()) - dayStart(new Date(lastActivityISO))) / DAY_MS,
+		);
+		if (diffDays <= 0) el.textContent = todayText;
+		else if (diffDays === 1) el.textContent = yesterdayText;
+		else el.textContent = daysAgoText.replace("{days}", String(diffDays));
+	})();
+</script>

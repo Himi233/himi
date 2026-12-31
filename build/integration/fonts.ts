@@ -10,7 +10,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
-import { FONT_ROLES } from "../../src/shared/types/fontConfig.ts";
+import { FONT_ROLES } from "../../src/crosscutting/site/font-types.ts";
 import type { MetingMusicConfig, MusicProvider } from "../../src/shared/types/musicConfig.ts";
 import { buildMetingUrl } from "../../src/shared/utils/music/meting.ts";
 import { getFontFallbackOptions } from "./font-fallback.ts";

@@ -173,7 +173,6 @@ const LEGACY_DIRECTORIES = [
   "content/",
   "crosscutting/config/legacy/",
   "data/",
-  "layouts/",
   "shared/types/",
   "shared/utils/",
   "styles/theme/",
@@ -183,7 +182,6 @@ const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@assets/": "assets/",
   "@components/": "components/",
   "@config/": "crosscutting/config/legacy/",
-  "@layouts/": "layouts/",
   "@utils/": "shared/utils/",
 };
 
@@ -285,6 +283,19 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       "components/organisms/Footer.astro",
       "components/organisms/SiteNavigationDrawer.svelte",
       "components/atoms/blog/FooterBar.astro",
+      "components/atoms/overlay/Snackbar.svelte",
+      "components/organisms/BannerStage.astro",
+      "components/organisms/CategoryBar.astro",
+      "components/organisms/ContextMenu.svelte",
+      "components/organisms/DisplaySettings.svelte",
+      "components/organisms/FloatingControls.astro",
+      "components/organisms/LightDarkSwitch.svelte",
+      "components/organisms/RouteProgress.svelte",
+      "components/organisms/Search.svelte",
+      "components/organisms/SideBar.astro",
+      "components/system/ConfigCarrier.astro",
+      "components/system/ImageFallback.astro",
+      "components/system/UmamiRuntime.astro",
     ]) {
       expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
     }
@@ -293,11 +304,36 @@ describe("S2 legacy theme isolation (ratchet)", () => {
       "shared/ui/organisms/Footer.astro",
       "shared/ui/organisms/SiteNavigationDrawer.svelte",
       "shared/ui/atoms/FooterBar.astro",
+      "shared/ui/atoms/ConfigCarrier.astro",
+      "shared/ui/atoms/ImageFallback.astro",
+      "shared/ui/atoms/UmamiRuntime.astro",
+      "shared/ui/organisms/BannerStage.astro",
+      "shared/ui/organisms/CategoryBar.astro",
+      "shared/ui/organisms/ContextMenu.svelte",
+      "shared/ui/organisms/DisplaySettings.svelte",
+      "shared/ui/organisms/FloatingControls.astro",
+      "shared/ui/organisms/LightDarkSwitch.svelte",
+      "shared/ui/organisms/RouteProgress.svelte",
+      "shared/ui/organisms/Search.svelte",
+      "shared/ui/organisms/SideBar.astro",
+      "shared/ui/organisms/Snackbar.svelte",
     ]) {
       expect(existsSync(join(SRC_ROOT, path)), path).toBe(true);
     }
     const shellFiles = files.filter((file) => file.relativePath.startsWith("shared/ui/"));
     expect(shellFiles.some((file) => importsLegacyTheme(file))).toBe(false);
+  });
+
+  it("keeps the shared app layout in shared/ui with the legacy layouts removed", () => {
+    for (const path of ["layouts/Layout.astro", "layouts/MainGridLayout.astro"]) {
+      expect(existsSync(join(SRC_ROOT, path)), path).toBe(false);
+    }
+    expect(existsSync(join(SRC_ROOT, "shared/ui/layouts/AppLayout.astro"))).toBe(true);
+    for (const name of ["home", "articles", "tools", "about"]) {
+      const capitalized = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+      const page = readFileSync(join(SRC_ROOT, `modules/${name}/application/pages/${capitalized}Page.astro`), "utf8");
+      expect(page, name).toContain('from "@/shared/ui/layouts/AppLayout.astro"');
+    }
   });
 
   it("keeps one Icon implementation behind virtual:himi-icons", () => {
