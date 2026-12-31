@@ -175,9 +175,7 @@ const LEGACY_DIRECTORIES = [
   "content/",
   "crosscutting/i18n/legacy/",
   "data/",
-  "integration/",
   "layouts/",
-  "plugins/",
   "styles/",
   "types/",
   "user/",
@@ -261,8 +259,20 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     const tsconfig = readFileSync(join(process.cwd(), "tsconfig.json"), "utf8");
     expect(tsconfig).toMatch(/"@iconify\/svelte":\s*\[\s*"src\/shared\/ui\/atoms\/Icon\.svelte"\s*\]/);
 
-    const integration = readFileSync(join(SRC_ROOT, "integration", "index.ts"), "utf8");
+    const integration = readFileSync(join(process.cwd(), "build", "integration", "index.ts"), "utf8");
     expect(integration).toContain('join(src, "shared/ui/atoms/Icon.svelte")');
     expect(integration).not.toContain('join(src, "components/atoms/display/Icon.svelte")');
+  });
+
+  it("keeps src/ from reaching into build-time sources except the known adapters", () => {
+    // `build/` holds the Astro integration and the Markdown plugins: build-only
+    // code with no server or browser counterpart. Site code may only borrow the
+    // Markdown helpers that still need the plugin implementation, and this
+    // allowlist is shrink-only — S2 removes these adapters with the legacy theme.
+    const importers = files
+      .filter((file) => file.imports.some((specifier) => specifier.includes("/build/")))
+      .map((file) => file.relativePath)
+      .sort();
+    expect(importers).toEqual(["utils/acfun.ts", "utils/bilibili.ts", "utils/markdown-assets.ts", "utils/youtube.ts"]);
   });
 });

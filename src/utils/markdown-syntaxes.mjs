@@ -1,4 +1,4 @@
-import markdownManifest from "../plugins/markdown/manifest.json" with {
+import markdownManifest from "../../build/plugins/markdown/manifest.json" with {
 	type: "json",
 };
 

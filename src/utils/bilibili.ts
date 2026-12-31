@@ -1,4 +1,4 @@
-import { getBilibiliPlayerUrl } from "../plugins/markdown/core/bilibili.mjs";
+import { getBilibiliPlayerUrl } from "../../build/plugins/markdown/core/bilibili.mjs";
 import { bindVideoFacadePreload } from "./video-facade";
 
 /**

@@ -137,7 +137,7 @@
 					"default": null
 				}
 			],
-			"implementation": ["src/plugins/markdown/remark-abbreviations.mjs"],
+			"implementation": ["build/plugins/markdown/remark-abbreviations.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/abbreviations.css"],
 			"runtime": {
@@ -195,11 +195,11 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/core/acfun.d.mts",
-				"src/plugins/markdown/core/acfun.mjs",
-				"src/plugins/markdown/core/video-preload.mjs",
-				"src/plugins/markdown/remark-acfun.mjs",
-				"src/plugins/rehype-component-acfun.mjs"
+				"build/plugins/markdown/core/acfun.d.mts",
+				"build/plugins/markdown/core/acfun.mjs",
+				"build/plugins/markdown/core/video-preload.mjs",
+				"build/plugins/markdown/remark-acfun.mjs",
+				"build/plugins/rehype-component-acfun.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/acfun.css"],
@@ -259,8 +259,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/remark-admonitions.mjs",
-				"src/plugins/rehype-component-admonition.mjs"
+				"build/plugins/markdown/remark-admonitions.mjs",
+				"build/plugins/rehype-component-admonition.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
@@ -320,11 +320,11 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/core/artplayer.d.mts",
-				"src/plugins/markdown/core/artplayer.mjs",
-				"src/plugins/markdown/core/video-preload.mjs",
-				"src/plugins/markdown/remark-artplayer.mjs",
-				"src/plugins/rehype-component-artplayer.mjs"
+				"build/plugins/markdown/core/artplayer.d.mts",
+				"build/plugins/markdown/core/artplayer.mjs",
+				"build/plugins/markdown/core/video-preload.mjs",
+				"build/plugins/markdown/remark-artplayer.mjs",
+				"build/plugins/rehype-component-artplayer.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/artplayer.css"],
@@ -374,10 +374,10 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/core/audio-reader.d.mts",
-				"src/plugins/markdown/core/audio-reader.mjs",
-				"src/plugins/markdown/remark-audio-reader.mjs",
-				"src/plugins/rehype-component-audio-reader.mjs"
+				"build/plugins/markdown/core/audio-reader.d.mts",
+				"build/plugins/markdown/core/audio-reader.mjs",
+				"build/plugins/markdown/remark-audio-reader.mjs",
+				"build/plugins/rehype-component-audio-reader.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/audio-reader.css"],
@@ -442,11 +442,11 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/core/bilibili.d.mts",
-				"src/plugins/markdown/core/bilibili.mjs",
-				"src/plugins/markdown/core/video-preload.mjs",
-				"src/plugins/markdown/remark-bilibili.mjs",
-				"src/plugins/rehype-component-bilibili.mjs"
+				"build/plugins/markdown/core/bilibili.d.mts",
+				"build/plugins/markdown/core/bilibili.mjs",
+				"build/plugins/markdown/core/video-preload.mjs",
+				"build/plugins/markdown/remark-bilibili.mjs",
+				"build/plugins/rehype-component-bilibili.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/bilibili.css"],
@@ -519,9 +519,9 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/code/remark-code-tree.mjs",
-				"src/plugins/markdown/containers/rehype-code-tree.mjs",
-				"src/plugins/markdown/core/file-tree-icons.mjs"
+				"build/plugins/markdown/code/remark-code-tree.mjs",
+				"build/plugins/markdown/containers/rehype-code-tree.mjs",
+				"build/plugins/markdown/core/file-tree-icons.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/trees.css"],
@@ -579,9 +579,9 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/remark-collapse-panels.mjs",
-				"src/plugins/markdown/containers/rehype-collapse-panels.mjs",
-				"src/plugins/markdown/core/disclosure.mjs"
+				"build/plugins/markdown/remark-collapse-panels.mjs",
+				"build/plugins/markdown/containers/rehype-collapse-panels.mjs",
+				"build/plugins/markdown/core/disclosure.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
@@ -635,7 +635,7 @@
 					"default": null
 				}
 			],
-			"implementation": ["src/plugins/markdown/remark-content-annotations.mjs"],
+			"implementation": ["build/plugins/markdown/remark-content-annotations.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/content-annotations.css"],
 			"runtime": {
@@ -725,8 +725,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/expressive-code/custom-copy-button.ts",
-				"src/plugins/expressive-code/language-badge.ts"
+				"build/plugins/expressive-code/custom-copy-button.ts",
+				"build/plugins/expressive-code/language-badge.ts"
 			],
 			"registeredIn": "astro.config.mjs",
 			"styles": ["src/styles/markdown/expressive-code.css"],
@@ -780,8 +780,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/remark-fields.mjs",
-				"src/plugins/markdown/containers/rehype-fields.mjs"
+				"build/plugins/markdown/remark-fields.mjs",
+				"build/plugins/markdown/containers/rehype-fields.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/fields.css"],
@@ -829,10 +829,10 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/code/remark-file-tree.mjs",
-				"src/plugins/markdown/containers/rehype-file-tree.mjs",
-				"src/plugins/markdown/core/disclosure.mjs",
-				"src/plugins/markdown/core/file-tree-icons.mjs"
+				"build/plugins/markdown/code/remark-file-tree.mjs",
+				"build/plugins/markdown/containers/rehype-file-tree.mjs",
+				"build/plugins/markdown/core/disclosure.mjs",
+				"build/plugins/markdown/core/file-tree-icons.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
@@ -880,7 +880,7 @@
 					"default": null
 				}
 			],
-			"implementation": ["src/plugins/rehype-component-github-card.mjs"],
+			"implementation": ["build/plugins/rehype-component-github-card.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/github-card.css"],
 			"runtime": {
@@ -938,7 +938,7 @@
 					"default": "cover"
 				}
 			],
-			"implementation": ["src/plugins/rehype-component-image-grid.mjs"],
+			"implementation": ["build/plugins/rehype-component-image-grid.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/image-grids.css"],
 			"runtime": {
@@ -982,8 +982,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/rehype-markdown-images.mjs",
-				"src/plugins/markdown/core/image-line.mjs"
+				"build/plugins/rehype-markdown-images.mjs",
+				"build/plugins/markdown/core/image-line.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/image-presentations.css"],
@@ -1036,7 +1036,7 @@
 					"default": null
 				}
 			],
-			"implementation": ["src/plugins/markdown/remark-includes.mjs"],
+			"implementation": ["build/plugins/markdown/remark-includes.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [],
 			"runtime": {
@@ -1083,8 +1083,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/remark-marker.mjs",
-				"src/plugins/rehype-component-marker.mjs"
+				"build/plugins/markdown/remark-marker.mjs",
+				"build/plugins/rehype-component-marker.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/marker.css"],
@@ -1162,8 +1162,8 @@
 			],
 			"attributes": [],
 			"implementation": [
-				"src/plugins/remark-mermaid.mjs",
-				"src/plugins/rehype-mermaid-fallback.mjs"
+				"build/plugins/remark-mermaid.mjs",
+				"build/plugins/rehype-mermaid-fallback.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/mermaid.css"],
@@ -1220,8 +1220,8 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/remark-option-groups.mjs",
-				"src/plugins/markdown/containers/rehype-option-groups.mjs"
+				"build/plugins/markdown/remark-option-groups.mjs",
+				"build/plugins/markdown/containers/rehype-option-groups.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/option-groups.css"],
@@ -1259,7 +1259,7 @@
 				}
 			],
 			"attributes": [],
-			"implementation": ["src/plugins/rehype-component-spoiler.mjs"],
+			"implementation": ["build/plugins/rehype-component-spoiler.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/spoiler.css"],
 			"runtime": {
@@ -1307,7 +1307,7 @@
 					"default": 1
 				}
 			],
-			"implementation": ["src/plugins/markdown/containers/rehype-steps.mjs"],
+			"implementation": ["build/plugins/markdown/containers/rehype-steps.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/steps.css"],
 			"runtime": {
@@ -1359,11 +1359,11 @@
 				}
 			],
 			"implementation": [
-				"src/plugins/markdown/core/youtube.d.mts",
-				"src/plugins/markdown/core/youtube.mjs",
-				"src/plugins/markdown/core/video-preload.mjs",
-				"src/plugins/markdown/remark-youtube.mjs",
-				"src/plugins/rehype-component-youtube.mjs"
+				"build/plugins/markdown/core/youtube.d.mts",
+				"build/plugins/markdown/core/youtube.mjs",
+				"build/plugins/markdown/core/video-preload.mjs",
+				"build/plugins/markdown/remark-youtube.mjs",
+				"build/plugins/rehype-component-youtube.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": ["src/styles/markdown/youtube.css"],

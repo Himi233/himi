@@ -369,14 +369,20 @@ export async function loadConfigModule(
 	return loadModuleFile(paths, entry, `config:${name}`, registryRef);
 }
 
-/** Load a module that ships with the package (never user-provided). */
+/**
+ * Load a module that ships with the package (never user-provided).
+ *
+ * `base` defaults to the package `src/`; build-time sources outside `src/`
+ * (the Markdown plugins, for instance) pass `paths.buildDir` instead.
+ */
 export async function loadPackageModule(
 	paths: ResolvedHimiPaths,
 	relativePath: string,
+	base: string = paths.packageSrc,
 ): Promise<LoadedModule> {
-	const entry = probeFile(join(paths.packageSrc, relativePath));
+	const entry = probeFile(join(base, relativePath));
 	if (!entry) {
-		throw new Error(`[himi] Package module not found: src/${relativePath}`);
+		throw new Error(`[himi] Package module not found: ${relativePath}`);
 	}
 	return loadModuleFile(paths, entry, `pkg:${relativePath}`);
 }

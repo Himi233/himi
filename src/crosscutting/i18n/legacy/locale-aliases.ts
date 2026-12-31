@@ -3,7 +3,7 @@
  *
  * Kept free of imports on purpose: the integration reads it in plain Node to
  * learn the site's locale before Vite exists (see
- * `src/integration/vite/active-locale.ts`).
+ * `build/integration/vite/active-locale.ts`).
  */
 export const LOCALE_NAMES = ["en", "zh_CN"] as const;
 

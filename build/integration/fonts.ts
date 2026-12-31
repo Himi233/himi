@@ -10,9 +10,9 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
-import { FONT_ROLES } from "../types/fontConfig.ts";
-import type { MetingMusicConfig, MusicProvider } from "../types/musicConfig.ts";
-import { buildMetingUrl } from "../utils/music/meting.ts";
+import { FONT_ROLES } from "../../src/types/fontConfig.ts";
+import type { MetingMusicConfig, MusicProvider } from "../../src/types/musicConfig.ts";
+import { buildMetingUrl } from "../../src/utils/music/meting.ts";
 import { getFontFallbackOptions } from "./font-fallback.ts";
 import { collectMetingSongText, metingTextSource } from "./meting-text.ts";
 import { loadConfigModule } from "./resolve/load-config.ts";

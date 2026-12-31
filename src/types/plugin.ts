@@ -14,7 +14,7 @@
  * ```
  *
  * Self-contained on purpose: this file ships in the package as
- * `himi/types/plugin`, where `src/integration/` does not exist.
+ * `himi/types/plugin`, where `build/integration/` does not exist.
  *
  * See `docs/plugin-scripts.md`.
  */

@@ -1,6 +1,6 @@
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
-import himi from "./src/integration/index.ts";
+import himi from "./build/integration/index.ts";
 
 // 全站 SSR（ARCH-03）；主题集成驱动其余配置（旧 himi-web 设计系统兼容层，restore-theme）。
 // 运行期配置（HOST/PORT/API 地址等）在 host/services.ts 中从 process.env 读取。

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import markdownManifest from "../plugins/markdown/manifest.json" with {
+import markdownManifest from "../../build/plugins/markdown/manifest.json" with {
 	type: "json",
 };
 
