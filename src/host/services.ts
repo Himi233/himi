@@ -6,7 +6,8 @@ import type { RuntimeDependencies } from "./runtime";
 
 /**
  * 组合根 ServiceRegister（ARCH-06）：集中读取配置并装配运行时服务。
- * 请求级服务由 middleware 调用 createServices(process.env) 构建后放入 locals。
+ * 请求级服务由 middleware 调用 createServices(process.env, { requestId }) 构建后放入 locals；
+ * requestId 透传到该请求的出站请求与脱敏日志。
  */
 export type Services = RuntimeDependencies & {
   readonly about: AboutService;
@@ -15,6 +16,7 @@ export type Services = RuntimeDependencies & {
 export interface ServiceOverrides {
   readonly config?: Partial<AppConfig>;
   readonly logger?: Logger;
+  readonly requestId?: string;
   readonly mockHandlers?: Record<string, MockHandler>;
   readonly fetchImpl?: typeof fetch;
   readonly about?: AboutService;
@@ -29,6 +31,9 @@ export function createServices(
   const http = createHttpClient({
     apiBaseUrl: config.apiBaseUrl,
     apiMock: config.apiMock,
+    upstream: { name: "himi-api" },
+    logger,
+    ...(overrides.requestId === undefined ? {} : { requestId: overrides.requestId }),
     ...(overrides.mockHandlers === undefined ? {} : { mockHandlers: overrides.mockHandlers }),
     ...(overrides.fetchImpl === undefined ? {} : { fetchImpl: overrides.fetchImpl }),
   });

@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadConfig } from "@/crosscutting/config";
 
 describe("loadConfig", () => {
@@ -7,7 +7,7 @@ describe("loadConfig", () => {
     expect(config.nodeEnv).toBe("development");
     expect(config.host).toBe("127.0.0.1");
     expect(config.port).toBe(4321);
-    expect(config.apiBaseUrl).toBe("http://10.8.0.2:8080");
+    expect(config.apiBaseUrl).toBe("http://127.0.0.1:8080");
     expect(config.apiMock).toBe(false);
   });
 

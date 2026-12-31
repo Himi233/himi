@@ -8,7 +8,7 @@ export interface AppConfig {
   readonly apiMock: boolean;
 }
 
-const DEFAULT_API_BASE_URL = "http://10.8.0.2:8080";
+const DEFAULT_API_BASE_URL = "http://127.0.0.1:8080";
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 4321;
 
@@ -51,7 +51,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
 
   if (nodeEnv === "production" && host !== "127.0.0.1") {
-    throw configError("In production HOST must be 127.0.0.1 (the Node service is exposed only via OpenResty)");
+    throw configError(
+      "In production HOST must be 127.0.0.1 (bind the Node service to loopback behind a reverse proxy)",
+    );
   }
 
   return {
