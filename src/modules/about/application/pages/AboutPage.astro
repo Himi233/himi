@@ -1,56 +1,241 @@
 ---
 /**
- * 关于页（`/about/`）页面组合：S2 过渡期仍由旧主题组件（Card + Markdown + SkillSection + MainGridLayout）渲染，
- * 路由薄壳在 `src/pages/about.astro`。PR-D 从 `pages/` 迁入，逻辑不变（页面开关守卫留在路由层）；
- * 重写该页时移除旧主题引用。
+ * 关于页（`/about/`）：由 host 注入的关于服务提供正文与技能视图模型。
+ * 本页为 SSR 新分层页面，不引用旧主题组件或旧配置。
  */
-import { getEntry, render } from "astro:content";
-import Card from "@components/atoms/display/Card.svelte";
-import Markdown from "@components/content/Markdown.astro";
-import SkillSection from "@components/organisms/SkillSection.svelte";
-import I18nKey from "@i18n/i18nKey";
-import MainGridLayout from "@/shared/ui/layouts/AppLayout.astro";
-import { resolveSkillsData } from "@utils/feature-data";
-import { resolveI18nText } from "@utils/i18n-utils";
-import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
-import { aboutConfig } from "@/crosscutting/config/legacy/aboutConfig";
-import { skillsConfig } from "@/crosscutting/config/legacy/skillsConfig";
+import AppLayout from "@/shared/ui/layouts/AppLayout.astro";
+import SkillSection from "../components/SkillSection.svelte";
 
-const pageTitle = resolveI18nText(aboutConfig.title, I18nKey.about);
-const pageDescription = resolveI18nText(aboutConfig.description, I18nKey.about);
+const data = Astro.locals.services.about.getAboutPage(Astro.locals.locale);
+---
 
-const aboutPost = await getEntry("spec", "about");
+<AppLayout title={data.title} description={data.description} page="about">
+  <div class="about-stack">
+    <article class="about-card" aria-label={data.title}>
+      <div class="about-prose" set:html={data.html} />
+    </article>
+    <section id="skills" class="scroll-mt-24" aria-label={data.skills.title}>
+      <SkillSection skills={data.skills} client:visible />
+    </section>
+  </div>
+</AppLayout>
 
-if (!aboutPost) {
-	throw new Error("About page content not found");
+<style>
+.about-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-height: 8rem;
+  overflow: hidden;
+  border-radius: var(--shape-corner-l);
 }
 
-const { Content, remarkPluginFrontmatter } = await render(aboutPost);
-const markdownStylesheetAssets = await getMarkdownStylesheetAssets(
-	remarkPluginFrontmatter.markdownSyntaxes,
-);
+.about-card {
+  position: relative;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: var(--shape-corner-l);
+  background: var(--card-bg, var(--surface));
+  color: var(--on-surface);
+}
 
-// 技能清单并入关于页（SITE-05）：不设独立技能路由，统一在 /about/#skills 展示。
-const skillsTitle = resolveI18nText(skillsConfig.title, I18nKey.skills);
-const skillsDescription = resolveI18nText(skillsConfig.description, I18nKey.skillsBanner);
-const skillItems = resolveSkillsData(skillsConfig);
----
-<MainGridLayout title={pageTitle} description={pageDescription} page="about">
-	{markdownStylesheetAssets.map(({ pack, css }) => <style is:inline slot="head" data-swup-optional={pack} set:html={css}></style>)}
-	<div class="flex flex-col gap-4 w-full rounded-[var(--shape-corner-l)] overflow-hidden relative min-h-32">
-		<Card color="var(--card-bg)" radius="l" class="z-10 p-6 lg:p-8 relative w-full">
-			<Markdown class="mt-2">
-				<Content />
-			</Markdown>
-		</Card>
-		<section id="skills" aria-label={skillsTitle} class="scroll-mt-24">
-			<SkillSection
-				categories={skillsConfig.categories}
-				items={skillItems}
-				title={skillsTitle}
-				subtitle={skillsDescription}
-				client:visible
-			/>
-		</section>
-	</div>
-</MainGridLayout>
+@media (min-width: 1024px) {
+  .about-card {
+    padding: 2rem;
+  }
+}
+
+.about-prose {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--color-prose-body);
+}
+
+.about-prose :global(> :first-child) {
+  margin-top: 0;
+}
+
+.about-prose :global(h1) {
+  margin: 1rem 0 0.5rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1111;
+  color: var(--color-prose-heading);
+}
+
+.about-prose :global(h2) {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3333;
+  color: var(--color-prose-heading);
+}
+
+.about-prose :global(h3) {
+  margin: 1.6em 0 0.6em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-prose-heading);
+}
+
+.about-prose :global(h4) {
+  margin: 1.5em 0 0.5em;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--color-prose-heading);
+}
+
+.about-prose :global(p) {
+  margin: 1.25rem 0;
+}
+
+.about-prose :global(p:has(> img:only-child)) {
+  margin: 0;
+}
+
+.about-prose :global(img) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 2rem;
+  border-radius: 12px;
+}
+
+.about-prose :global(ul),
+.about-prose :global(ol) {
+  margin: 0 0 1.25rem;
+  padding-left: 1.625em;
+}
+
+.about-prose :global(ul) {
+  list-style: disc;
+}
+
+.about-prose :global(ol) {
+  list-style: decimal;
+}
+
+.about-prose :global(li) {
+  margin: 0.5em 0;
+  padding-left: 0.375em;
+}
+
+.about-prose :global(li::marker) {
+  color: var(--primary);
+}
+
+.about-prose :global(a) {
+  position: relative;
+  display: inline;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-prose-heading);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: auto;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition:
+    color var(--m3e-duration-short) var(--m3e-easing-standard),
+    background-color var(--m3e-duration-short) var(--m3e-easing-standard);
+}
+
+.about-prose :global(a:hover),
+.about-prose :global(a:active) {
+  background: var(--btn-plain-bg-hover);
+  text-decoration-line: none;
+}
+
+.about-prose :global(strong) {
+  font-weight: 600;
+  color: var(--color-prose-heading);
+}
+
+.about-prose :global(a.anchor) {
+  margin-left: 0.2ch;
+  opacity: 0;
+  user-select: none;
+  transition: opacity var(--m3e-duration-short) var(--m3e-easing-standard);
+}
+
+.about-prose :global(.anchor-icon) {
+  margin-inline: 0.45ch;
+}
+
+.about-prose :global(
+    h1:hover .anchor,
+    h2:hover .anchor,
+    h3:hover .anchor,
+    h4:hover .anchor,
+    h1:focus-within .anchor,
+    h2:focus-within .anchor,
+    h3:focus-within .anchor,
+    h4:focus-within .anchor
+  ) {
+  opacity: 1;
+}
+
+.about-prose :global(code) {
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  background: var(--inline-code-bg, var(--surface-container));
+  color: var(--inline-code-color, inherit);
+  font-family: var(--m3e-font-mono-family), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  font-weight: inherit;
+  overflow-wrap: anywhere;
+}
+
+.about-prose :global(pre) {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: var(--shape-corner-m);
+  background: var(--inline-code-bg, var(--surface-container));
+  line-height: 1.7;
+}
+
+.about-prose :global(pre code) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.about-prose :global(blockquote) {
+  position: relative;
+  margin: 1.25rem 0;
+  padding-left: 1rem;
+  border-inline-start: 4px solid var(--primary);
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.about-prose :global(blockquote p:first-of-type) {
+  margin-top: 0;
+}
+
+.about-prose :global(blockquote p:last-of-type) {
+  margin-bottom: 0;
+}
+
+.about-prose :global(hr) {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+</style>

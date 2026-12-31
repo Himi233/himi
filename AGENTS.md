@@ -6,7 +6,7 @@
 
 - 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
 - 内容基线：`himi-content` 是唯一内容源，经 `scripts/content/sync.mjs` 物化；映射、白名单与校验规则见 `docs/architecture.md` §5.1。
-- 本仓是独立新前端（无上游模板）。旧站外观仍为过渡态：S2 PR-D 起 `src/pages/{index,archive,tools,about}.astro` 是路由薄壳，渲染 `modules/<name>/application/pages/*.astro`（`/tools/` 为工具页唯一主入口；`/projects/` 与 `/skills/` 无路由→404，不设重定向）；旧主题目录为只减不增存量，逐页重写后删除。PR-F1 把顶栏、页脚与移动抽屉重写为 `src/shared/ui/` 共享组件；PR-F2a 把应用布局（`src/shared/ui/layouts/AppLayout.astro`）与内容壳层（侧栏/音乐栏/搜索/显示设置/右键菜单/横幅/分类栏/浮动控件及客户端脚本）重写为 `src/shared/ui/` 新分层实现，旧 `src/layouts/{Layout,MainGridLayout}.astro` 与旧壳层组件已删除。内容区与部分旧主题组件仍为过渡。`system` 提供 `/healthz`。PR-G1 固化目标顶层目录与 DDD 依赖倒置/组合根规则（见下）。
+- 本仓是独立新前端（无上游模板）。旧站外观仍为过渡态：S2 PR-D 起 `src/pages/{index,archive,tools,about}.astro` 是路由薄壳，渲染 `modules/<name>/application/pages/*.astro`（`/tools/` 为工具页唯一主入口；`/projects/` 与 `/skills/` 无路由→404，不设重定向）；旧主题目录为只减不增存量，逐页重写后删除。PR-F1 把顶栏、页脚与移动抽屉重写为 `src/shared/ui/` 共享组件；PR-F2a 把应用布局（`src/shared/ui/layouts/AppLayout.astro`）与内容壳层（侧栏/音乐栏/搜索/显示设置/右键菜单/横幅/分类栏/浮动控件及客户端脚本）重写为 `src/shared/ui/` 新分层实现，旧 `src/layouts/{Layout,MainGridLayout}.astro` 与旧壳层组件已删除。PR-G2 已把关于页重写为新分层：`modules/about/application/pages/AboutPage.astro` + `SkillSection.svelte`，`domain/model.ts` 定义 `AboutContent`、`domain/ports.ts` 定义 `AboutGateway`，由 `infrastructure/about-gateway.ts` 读取 `crosscutting/content`，旧 `components/content/Markdown.astro`、`components/molecules/SkillCard.svelte`、`components/organisms/SkillSection.svelte` 与旧 `aboutConfig` 已删除；该页不再引用旧主题。其余 `/`、`/archive/`、`/tools/` 内容区仍为过渡。`system` 提供 `/healthz`。PR-G1 固化目标顶层目录与 DDD 依赖倒置/组合根规则（见下）。
 
 ## 不可违反的架构约束（PRD ARCH）
 
@@ -47,7 +47,7 @@ pnpm.cmd fonts:check       # 字体 woff2 与预算检查（build 末尾自动�
 
 ## 文档与变更纪律
 
-- **旧主题过渡棘轮**：旧主题目录（见 `tests/unit/architecture.test.ts` 的 `LEGACY_DIRECTORIES`）只减不增；`modules/`、`shared/`、`crosscutting/`、`host/` 不得引用旧主题（唯一例外：`LEGACY_MODULE_PAGE_ALLOWLIST` 的 4 个模块 `application/pages`，PR-D 过渡期仍渲染旧主题），`pages/` 只允许 `LEGACY_PAGE_ALLOWLIST` 中的条目，每迁完一个就从清单删除（测试会强制清单与现状一致）。`src/shared/ui/` 的共享壳层不属于旧主题存量，不得添加旧主题 import。唯一 Icon 实现在 `src/shared/ui/atoms/Icon.svelte`（`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 都指向它）；`src/components/atoms/display/Icon.svelte` 仅为旧组件过渡包装，PR6 删除。
+- **旧主题过渡棘轮**：旧主题目录（见 `tests/unit/architecture.test.ts` 的 `LEGACY_DIRECTORIES`）只减不增；`modules/`、`shared/`、`crosscutting/`、`host/` 不得引用旧主题（唯一例外：`LEGACY_MODULE_PAGE_ALLOWLIST` 中剩余的 3 个过渡模块 `application/pages`），`pages/` 只允许 `LEGACY_PAGE_ALLOWLIST` 中的条目，每迁完一个就从清单删除（测试会强制清单与现状一致）。`src/shared/ui/` 的共享壳层不属于旧主题存量，不得添加旧主题 import。唯一 Icon 实现在 `src/shared/ui/atoms/Icon.svelte`（`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 都指向它）；`src/components/atoms/display/Icon.svelte` 仅为旧组件过渡包装，PR6 删除。
 - 改接口先改《Himi接口契约.md》，再同步 `src/shared/contracts`、模块 adapter 与 `himi-api`，并构建验证。
 - 改架构/目录/配置/流程时同步 `docs/architecture.md`、`docs/development.md` 与 README，避免文档与代码漂移。
 - 改内容同步映射、配置白名单或校验规则时，同步 `docs/architecture.md` §5.1、`README.md`、`docs/development.md` 以及 `../himi-content` 的 README / config README。

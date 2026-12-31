@@ -1,19 +1,23 @@
 import { type AppConfig, loadConfig } from "@/crosscutting/config";
 import { createLogger, type Logger } from "@/crosscutting/logger";
-import { createHttpClient, type HttpClient, type MockHandler } from "@/shared/infrastructure/http/client";
+import { type AboutService, createAboutModule } from "@/modules/about";
+import { createHttpClient, type MockHandler } from "@/shared/infrastructure/http/client";
 import type { RuntimeDependencies } from "./runtime";
 
 /**
  * 组合根 ServiceRegister（ARCH-06）：集中读取配置并装配运行时服务。
  * 请求级服务由 middleware 调用 createServices(process.env) 构建后放入 locals。
  */
-export type Services = RuntimeDependencies;
+export type Services = RuntimeDependencies & {
+  readonly about: AboutService;
+};
 
 export interface ServiceOverrides {
   readonly config?: Partial<AppConfig>;
   readonly logger?: Logger;
   readonly mockHandlers?: Record<string, MockHandler>;
   readonly fetchImpl?: typeof fetch;
+  readonly about?: AboutService;
 }
 
 export function createServices(
@@ -28,5 +32,5 @@ export function createServices(
     ...(overrides.mockHandlers === undefined ? {} : { mockHandlers: overrides.mockHandlers }),
     ...(overrides.fetchImpl === undefined ? {} : { fetchImpl: overrides.fetchImpl }),
   });
-  return { config, logger, http };
+  return { config, logger, http, about: overrides.about ?? createAboutModule() };
 }

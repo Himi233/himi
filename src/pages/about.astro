@@ -1,11 +1,6 @@
 ---
-/** `/about/` 路由薄壳：路由级开关守卫在此，页面组合与渲染在 `modules/about/application/pages/AboutPage.astro`。 */
-import { aboutConfig } from "@/crosscutting/config/legacy/aboutConfig";
+/** `/about/` 路由薄壳：页面组合与渲染在 `modules/about/application/pages/AboutPage.astro`。 */
 import AboutPage from "@/modules/about/application/pages/AboutPage.astro";
-
-if (!aboutConfig.enable) {
-	return Astro.redirect("/404/");
-}
 ---
 
 <AboutPage />
