@@ -4,7 +4,7 @@
 
 ## 1. 目标与形态
 
-- 独立新前端仓（无上游模板），全站 **SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面在请求时由 Node 渲染，不使用构建期页面预渲染。
+- 独立新前端仓（无上游模板），全站 **SSR**：`output: "server"` + `@astrojs/node` standalone；所有页面在请求时由 Node 渲染，不使用构建期页面预渲染（仅静态端点与 `robots.txt` 显式 `prerender = true`，`sitemap` 由构建期生成）。
 - 构建产物：`dist/client/`（CSS/JS/静态资源）与 `dist/server/`（Node 入口 `entry.mjs`）。
 - **Node BFF**：浏览器只与本站同源交互；登录态读写由 Node 页面动作/路由处理器接收、校验并转发到 `himi-api`（WireGuard 内网 `10.8.0.1 → 10.8.0.2:8080`），`Set-Cookie` 由 `himi-api` 下发并经 Node 透传；OpenResty `/api/` 直连保留给契约明确允许的公开只读接口/健康探测。
 - 目标部署拓扑（第 4 部分执行）：OpenResty（HTTPS、页面 `location /` 反代 `127.0.0.1:4321`、静态前缀直出 `client`、`/api/` 代理）→ Node 26 只监听回环 → `himi-api`。
@@ -30,9 +30,11 @@ src/
   crosscutting/styles/      过渡期旧主题设计令牌 tokens.styl（S2 并入 src/styles/global.css）
   crosscutting/content/     内容读取层：生成 JSON 的类型化入口（index.ts）、资源 URL 解析（assets.ts）、类型（types.ts）、服务端 Markdown 渲染（markdown.ts）
   generated/content/        物化产物（gitignored）：config/*.json、data/*.json、documents.json、manifest.json
+  generated/images/         H2 静态图片清单（gitignored）：manifest.ts，由 scripts/images/build-static-images.mjs 生成
   styles/global.css         Tailwind 4 引入 + 设计令牌（与 DESIGN.md 同步）
 scripts/content/            构建期内容同步：pipeline.mjs（校验与产物构建）、sync.mjs（CLI）
 scripts/theme/              过渡期旧主题同步：sync.mjs（物化 src/content、src/data、src/user、src/assets/images、FooterConfig.html）
+scripts/images/             H2 静态图片构建：build-static-images.mjs（sharp 预生成 public/media/images/** 的 WebP/AVIF 与 manifest.ts）
 scripts/fonts/             字体检查：check-fonts.mjs（扫描 dist 的 html/css/js 中 url(字体) 引用并校验 woff2 与预算；纯 SSR 下字体在 server chunk 的内联 CSS 中）、asset-path.mjs
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
   fixtures/content/         CI/单测最小内容夹具（不是真实内容）
@@ -111,6 +113,15 @@ host（组合根）可依赖各模块装配出口
 - **Banner 图片**：`site.yaml` 的 `banner.images.{desktop,mobile}`（可选）在同步时做可选字符串校验并写入 `config/site.json`；页面用 `resolveContentAssetUrl` 转站点 URL（内容仓当前为 `assets/images/banner/desktop/1.webp` 与 `mobile/1.webp`）。
 - **迁移边界**：第 3 部分迁移内容/配置/数据/资源；第 3B 部分曾按 `home` / `articles` / `tools` / `about` 模块实现四个公开内容页；restore-theme 过渡期改由恢复的旧 `himi-web` 主题源码渲染外观（见 §1），新分层重写目标不变；音乐播放器/主题外壳已随旧主题恢复，搜索、RSS/sitemap、分类/标签等仍属业务阶段。`config/site.yaml` 中引用的 favicon 文件在内容仓 `public/` 缺失；restore-theme 已恢复旧主题 `public/favicon/`（过渡期）待 S2 统一处理。
 
+### 5.2 静态图片与静态端点（H2，2026-12-31）
+
+- **问题**：restore-theme 恢复的旧主题图片经 Astro `getImage()` 走 `/_image` 运行时优化端点，该端点在容器内自取 `/_astro` 源图并要求镜像携带 `client/`（图片热修 H 临时补 `COPY client ./client`）；页面每次请求都要生成/读取优化图，且构建期 `shell-styles`、`widget-data` 等仍是按请求生成的端点。
+- **静态图片**：`scripts/images/build-static-images.mjs` 在 `dev` / `check` / `test` / `build` 前运行（`package.json` 链：content sync → theme sync → images:build → 主命令），用 sharp 把 `src/assets/images/**`（theme:sync 物化）预生成为多宽度 WebP/AVIF，写到 `public/media/images/**`（gitignored），URL 前缀 `/media/images/`；文件名 `<name>-<width>w.<sha256前8>.<format>` 带内容哈希，可长期缓存；同时写出 `src/generated/images/manifest.ts`（纯对象常量，不 import 其他模块，避免架构边界误判）。档位：Banner 桌面 `[1280,1600,1920]`、移动 `[640,828,1080]`（AVIF q55 + WebP q68）；头像 `[128,256,384,512]`（WebP q72）；音乐封面 `[64,128]`（WebP q68）；文章封面 `[320,480,640]`（AVIF+WebP）；`og-cover` 跳过。当前 7 个源图 → 24 个文件约 1.2 MB。
+- **读取**：`src/utils/static-images.ts`（过渡期位于旧主题 `utils/`）导出 `toStaticImageKey`、`buildStaticImageSet(entry, widths?)`、`getStaticImageSet(src, widths?)`；页面（`BannerStage`、`Profile`、`MusicSidebar`、`PostCard`）删除 `astro:assets` `getImage`，改查 manifest；未命中时回退原 URL 或 `resolveImageAsset`。因此运行时不调用 `/_image`，镜像无需为图片优化携带 `client/`（Dockerfile 仍保留 `COPY client ./client` 不影响）。
+- **静态端点**：`src/pages/shell-styles/[sheet].css.ts`、`src/pages/widget-data/[name].json.ts`、`src/pages/robots.txt.ts` 顶部 `export const prerender = true`；构建后产物位于 `dist/client/shell-styles/*.css`、`dist/client/widget-data/*.json`、`dist/client/robots.txt`（内容：`User-agent: *` / `Disallow: /_astro/` / `Sitemap: <SITE>/sitemap-index.xml`）。`@astrojs/sitemap` 的 `sitemap-index.xml`、`sitemap-0.xml` 也在 `dist/client` 根目录。页面路由本身仍为 SSR，不预渲染。
+- **Nginx 分工**（模板 `../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`）：`/api/`、`/_astro/`、`/assets/`、`/content/`、`/favicon/`、`/media/`、`/shell-styles/`、`/widget-data/` 用 `^~` 前缀直出；`/media/`、`/shell-styles/`、`/_astro/` 为 immutable 长缓存；`/robots.txt`、`/favicon.svg`、`/favicon.ico`（try_files 映射到 `/favicon/favicon.ico`）、`/site.webmanifest`、`/sitemap-*.xml` 为精确/正则静态；`/_image` 与公网 `/healthz` 直接 404；其余静态后缀 `try_files $uri =404`，不回退 Node。以后若要新增运行期 `.xml`/`.json`（如 `/rss.xml`）或 `.txt` 端点，须在该正则之前加例外，否则会被当作静态文件 404。
+- **测试**：`tests/unit/static-images.test.ts` 覆盖 key 归一化、按请求档位过滤 srcset、fallback 取最大档、未命中返回 null、候选 URL 不含 `/_image`（不依赖真实 manifest，使用样本条目）。
+
 ## 6. HTTP 客户端（`shared/infrastructure/http/client.ts`，基于 ky 2.3.0）
 
 - `createHttpClient({ apiBaseUrl, apiMock, mockHandlers, fetchImpl, timeoutMs, retryLimit })` 返回 `{ request, get }`；内部用 `ky.create()`（`throwHttpErrors: true`，`timeout` 为单次尝试超时，`totalTimeout: false` 保持“每次尝试独立超时”）。
@@ -166,6 +177,7 @@ host（组合根）可依赖各模块装配出口
 - CSP 与更细的权限策略、限流、告警。
 - Playwright 端到端（按需在业务模块加入）。
 - 内容缺口：`site.yaml` 引用的 favicon 文件在 `himi-content/public` 中不存在（当前沿用 himi 仓库自带 `/favicon.svg`）。
+- H2 已落地：本地图构建期预生成 WebP/AVIF（`/media/images/**`）与 `robots.txt`/`shell-styles`/`widget-data` 预渲染；`/_image` 已不再被页面使用并由 Nginx 模板屏蔽。图片优化端点本身仍随 Astro 存在，仅作关闭项的兜底说明。
 
 ## 11. 决策记录
 
@@ -194,3 +206,4 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | Icon 单一实现迁至 `src/shared/ui/atoms/Icon.svelte`（含 `.d.ts`）；`@iconify/svelte` 的 tsconfig/Vite 别名、`shared/ui/atoms/Icon.astro` 指向它；`src/components/atoms/display/Icon.svelte` 仅为旧组件包装 | 消除两套图标实现；虚拟集合仍由 integration 生成；PR6 删除旧包装 |
 | 2026-12-31 | S2 PR1b 设计令牌迁至 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入，旧主题边界内）；旧主题 i18n 运行时迁至 `src/crosscutting/i18n/legacy/`（只保留 en/zh_CN，语言取生成后的 site 配置），新分层 i18n 保留在 `src/crosscutting/i18n/`；`tests/unit/architecture.test.ts` 锁定 legacy 子目录为旧主题存量且新层不得引用它 | PR1b 先冻结旧主题的令牌与 i18n 边界，S2 后续切片把样式与文案迁入新分层后再删 legacy |
 | 2026-12-31 | 字体检查 `scripts/fonts/check-fonts.mjs` 扫描 dist 的 `.html/.css/.mjs/.js`（纯 SSR 的 `@font-face` 内联在 server chunk），资源 URL 在 `dist/client` 解析，同时校验 woff2 与字体预算；`build` 末尾执行 | 修复纯 SSR 下只扫 html/css 曾报 0 个字体的问题；当前 4 个 woff2 共 305.4 KB（预算 6144 KB） |
+| 2026-12-31 | H2：静态图片改为构建期 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（manifest 为 `src/generated/images/manifest.ts`），页面不再用 `getImage`/`/_image`；`shell-styles`、`widget-data`、`robots.txt` 加 `prerender = true`；Nginx 模板新增静态直出并屏蔽 `/_image` 与公网 `/healthz` | 去掉运行时图片优化对容器内 `client/` 的依赖与每请求生成成本；静态文件由 Nginx 直接缓存，Node 只处理 SSR 页面 |
