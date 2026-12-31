@@ -11,7 +11,7 @@ import {
 // Keep the custom rules in the same eagerly tracked stylesheet graph as the
 // handler. A dynamic CSS import can make Astro emit a prefetch URL for a
 // below-inlining chunk that is not published, causing a first-open 404.
-import "../styles/fancybox-custom.css";
+import "../styles/theme/fancybox-custom.css";
 
 // Fancybox 模块类型
 // biome-ignore lint/suspicious/noExplicitAny: Fancybox 模块动态加载，无精确类型

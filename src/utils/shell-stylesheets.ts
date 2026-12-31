@@ -54,7 +54,7 @@ async function compileMusicSidebarCss(): Promise<string> {
 }
 
 async function loadTextureCss(): Promise<string> {
-	return (await import("../styles/textures.css?raw")).default;
+	return (await import("../styles/theme/textures.css?raw")).default;
 }
 
 function toStylesheet(name: ShellStylesheetName, css: string): ShellStylesheet {

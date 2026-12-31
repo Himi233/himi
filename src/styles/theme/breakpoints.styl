@@ -1,5 +1,5 @@
 /* 断点变量（stylus 编译期替换，对齐 Tailwind 默认断点）。
-   组件在 <style lang="stylus"> 里用 @import "../../../styles/breakpoints.styl"（按层级调整）后引用：
+   组件在 <style lang="stylus"> 里用 @import "../../../styles/theme/breakpoints.styl"（按层级调整）后引用：
      @media (min-width: bp-md)        → @media (min-width: 768px)
      @media (max-width: bp-md - 1px)  → @media (max-width: 767px)
    同步维护：src/styles/variables.styl 的 --m3e-bp-* CSS 变量（供 JS/内联使用）。

@@ -131,7 +131,7 @@ const ratingLabel = $derived(
 </article>
 
 <style lang="stylus">
-@import "../../styles/collection-card.styl"
+@import "../../styles/theme/collection-card.styl"
 
 .game-card
 	&__cover

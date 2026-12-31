@@ -135,5 +135,5 @@ function commit() {
 {/snippet}
 
 <style lang="stylus">
-@import "../../styles/pagination.styl"
+@import "../../styles/theme/pagination.styl"
 </style>
