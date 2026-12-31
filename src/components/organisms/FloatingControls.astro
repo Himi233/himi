@@ -13,7 +13,7 @@ import type { MarkdownHeading } from "astro";
  * 严格遵循【零额外负担】原则：评论系统未启用或当前文章禁用评论时，不输出评论按钮。
  */
 import { commentConfig, fabConfig, resolveCommentOptions } from "@/crosscutting/config/legacy";
-import { BANNER_HEIGHT } from "@/shared/constants/constants";
+import { BANNER_HEIGHT } from "@/crosscutting/site/constants";
 import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 interface Props {

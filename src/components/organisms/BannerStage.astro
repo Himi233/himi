@@ -264,8 +264,8 @@ const initialMobileBanner = page === "home";
 		EASING_DECELERATE,
 		prefersReducedMotion,
 	} from "@utils/motion";
-	import { getStoredWallpaperMode } from "@utils/setting-utils";
-	import { WALLPAPER_MODE_CHANGE_EVENT, THEME_CHANGE_EVENT } from "@constants/constants";
+import { getStoredWallpaperMode } from "@/crosscutting/theme/setting-utils";
+import { WALLPAPER_MODE_CHANGE_EVENT, THEME_CHANGE_EVENT } from "@/crosscutting/site/constants";
 	import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 	interface BannerRuntime {
