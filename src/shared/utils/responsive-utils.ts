@@ -1,5 +1,5 @@
 import { sidebarConfig } from "@/crosscutting/config/legacy/sidebarConfig";
-import { PAGE_WIDTH, PAGE_WIDTH_DUAL } from "../constants/constants";
+import { PAGE_WIDTH, PAGE_WIDTH_DUAL } from "@/crosscutting/site/constants";
 
 export interface ResponsiveSidebarConfig {
 	arrangement: "single" | "dual";

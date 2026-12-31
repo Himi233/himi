@@ -65,7 +65,7 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 
 `local` 模式下 `withUserConfig()` 原样返回默认值，零开销。`external` 模式下，
 内容仓 `config/site.yaml` 里的键会与默认值**深合并**（对象递归合并、数组整体替换）
-后返回，合并源是 `pnpm content:sync` 生成的 `src/user/user-config.ts`。
+后返回，合并源是 `pnpm theme:sync` 生成的 `src/crosscutting/site/generated-user-config.ts`。
 
 因此本目录的定位没有变：**它是默认值与配置文档的唯一真源**，
 注释写得越清楚，内容仓那边越不需要猜。契约与 YAML 写法见
@@ -91,7 +91,7 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 把最小覆盖集写回内容仓的 `config/*.yaml`（保留用户已有的注释与格式，只增改不删键）。
 它是 `deepMerge` 的精确逆运算，因此喂回 `content:sync` 之后生效配置逐字段不变。
 
-典型用途是救援：`content:clean` 会把 `src/user/user-config.ts` 重置成空覆盖层，
+典型用途是救援：`content:clean` 会把 `src/crosscutting/site/generated-user-config.ts` 重置成空覆盖层，
 在那份生成物里的改动会因此丢失；导出能先把它固化成 YAML。默认只预演，用法与安全机制见
 [`docs/content-separation/cli-workflows.md`](../../docs/content-separation/cli-workflows.md)。
 

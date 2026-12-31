@@ -53,7 +53,7 @@ const closeDuration = Number(config.closeDuration ?? 86400);
 
 <script>
 	import { EASING_EMPHASIZED, prefersReducedMotion } from "@utils/motion";
-	import { clearPreference, readPreference, writePreference } from "@utils/preferences-storage";
+import { clearPreference, readPreference, writePreference } from "@/crosscutting/theme/preferences-storage";
 	const STORAGE_KEY_CLOSED = "announcementClosed";
 	const STORAGE_KEY_TIME = "announcementClosedTime";
 

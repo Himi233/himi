@@ -2,7 +2,7 @@
 /**
  * 主题兼容层同步（restore-theme）：himi-content → 旧主题约定的物化目录。
  * 只做物化，不修改内容源；源仍是 himi-content，产物不手改。
- * 产出：src/user/user-config.ts、src/data/*.ts、src/content/**、src/assets/images/**、src/crosscutting/config/legacy/FooterConfig.html
+ * 产出：src/crosscutting/site/generated-user-config.ts、src/data/*.ts、src/content/**、src/assets/images/**、src/crosscutting/config/legacy/FooterConfig.html
  * 主题字体 src/assets/fonts/** 属于主题自带资产，不在此脚本清理范围内。
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -35,8 +35,9 @@ const userConfig = [
   `export const userConfigSources: readonly string[] = ${JSON.stringify(sources, null, 2)};`,
   "",
 ].join("\n");
-mkdirSync(join(ROOT, "src", "user"), { recursive: true });
-writeFileSync(join(ROOT, "src", "user", "user-config.ts"), userConfig, "utf8");
+const userConfigTarget = join(ROOT, "src", "crosscutting", "site", "generated-user-config.ts");
+mkdirSync(dirname(userConfigTarget), { recursive: true });
+writeFileSync(userConfigTarget, userConfig, "utf8");
 
 const dataSrc = join(CONTENT_DIR, "data");
 const dataDst = join(ROOT, "src", "data");

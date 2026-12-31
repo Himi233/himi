@@ -174,18 +174,15 @@ const LEGACY_DIRECTORIES = [
   "crosscutting/config/legacy/",
   "data/",
   "layouts/",
-  "shared/constants/",
   "shared/types/",
   "shared/utils/",
   "styles/theme/",
-  "user/",
 ] as const;
 
 const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@assets/": "assets/",
   "@components/": "components/",
   "@config/": "crosscutting/config/legacy/",
-  "@constants/": "shared/constants/",
   "@layouts/": "layouts/",
   "@utils/": "shared/utils/",
 };
@@ -262,6 +259,24 @@ describe("S2 legacy theme isolation (ratchet)", () => {
     expect(existsSync(join(SRC_ROOT, "i18n"))).toBe(false);
     expect(existsSync(join(SRC_ROOT, "crosscutting", "i18n", "legacy"))).toBe(false);
     expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "dictionaries")).sort()).toEqual(["en.ts", "zh-CN.ts"]);
+  });
+
+  it("keeps one theme and site runtime under crosscutting", () => {
+    for (const name of [
+      "theme-utils.ts",
+      "setting-utils.ts",
+      "mc-types.ts",
+      "mc-utils.ts",
+      "preferences-storage.ts",
+      "default-scheme-style.ts",
+    ]) {
+      expect(existsSync(join(SRC_ROOT, "shared", "utils", name))).toBe(false);
+      expect(existsSync(join(SRC_ROOT, "crosscutting", "theme", name))).toBe(true);
+    }
+    expect(existsSync(join(SRC_ROOT, "shared", "constants"))).toBe(false);
+    expect(existsSync(join(SRC_ROOT, "crosscutting", "site", "icon.ts"))).toBe(true);
+    expect(existsSync(join(SRC_ROOT, "crosscutting", "site", "site-config.ts"))).toBe(true);
+    expect(existsSync(join(SRC_ROOT, "user"))).toBe(false);
   });
 
   it("keeps one Icon implementation behind virtual:himi-icons", () => {

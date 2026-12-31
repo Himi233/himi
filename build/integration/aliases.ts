@@ -14,7 +14,6 @@ export const THEME_ALIASES: readonly (readonly [string, string])[] = [
 	["@layouts/", "layouts"],
 	["@i18n/", "crosscutting/i18n"],
 	["@config/", "crosscutting/config/legacy"],
-	["@constants/", "shared/constants"],
 	["@assets/", "assets"],
 	["@/", ""],
 ];
