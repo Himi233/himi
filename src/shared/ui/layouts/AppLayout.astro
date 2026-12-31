@@ -11,6 +11,7 @@ import type { MarkdownHeading } from "astro";
 import "@/styles/global.css";
 import { profileConfig } from "@/crosscutting/content";
 import { translate } from "@/crosscutting/i18n";
+import { documentLanguage } from "@/crosscutting/i18n/document-language";
 import {
 	AUTO_MODE,
 	BANNER_HEIGHT,
@@ -185,7 +186,7 @@ const pageTitle = title
 
 const favicons: Favicon[] =
 	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
-const siteLang = (lang ?? siteConfig.lang).replace("_", "-");
+const siteLang = documentLanguage(locale, lang);
 const fontRoleStyle = createFontRoleStyle(resolvedFontOptions);
 const configuredFontRoles = getConfiguredFontRoles(resolvedFontOptions);
 const defaultSchemeStyle = createDefaultSchemeStyle();
