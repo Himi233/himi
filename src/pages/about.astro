@@ -1,55 +1,11 @@
 ---
-import { getEntry, render } from "astro:content";
-import Card from "@components/atoms/display/Card.svelte";
-import Markdown from "@components/content/Markdown.astro";
-import SkillSection from "@components/organisms/SkillSection.svelte";
-import I18nKey from "@i18n/i18nKey";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { resolveSkillsData } from "@utils/feature-data";
-import { resolveI18nText } from "@utils/i18n-utils";
-import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
+/** `/about/` 路由薄壳：路由级开关守卫在此，页面组合与渲染在 `modules/about/application/pages/AboutPage.astro`。 */
 import { aboutConfig } from "@/crosscutting/config/legacy/aboutConfig";
-import { skillsConfig } from "@/crosscutting/config/legacy/skillsConfig";
+import AboutPage from "@/modules/about/application/pages/AboutPage.astro";
 
 if (!aboutConfig.enable) {
 	return Astro.redirect("/404/");
 }
-
-const pageTitle = resolveI18nText(aboutConfig.title, I18nKey.about);
-const pageDescription = resolveI18nText(aboutConfig.description, I18nKey.about);
-
-const aboutPost = await getEntry("spec", "about");
-
-if (!aboutPost) {
-	throw new Error("About page content not found");
-}
-
-const { Content, remarkPluginFrontmatter } = await render(aboutPost);
-const markdownStylesheetAssets = await getMarkdownStylesheetAssets(
-	remarkPluginFrontmatter.markdownSyntaxes,
-);
-
-// 技能清单并入关于页（SITE-05）：不设独立技能路由，统一在 /about/#skills 展示。
-const skillsTitle = resolveI18nText(skillsConfig.title, I18nKey.skills);
-const skillsDescription = resolveI18nText(skillsConfig.description, I18nKey.skillsBanner);
-const skillItems = resolveSkillsData(skillsConfig);
 ---
-<MainGridLayout title={pageTitle} description={pageDescription} page="about">
-	{markdownStylesheetAssets.map(({ pack, css }) => <style is:inline slot="head" data-swup-optional={pack} set:html={css}></style>)}
-	<div class="flex flex-col gap-4 w-full rounded-[var(--shape-corner-l)] overflow-hidden relative min-h-32">
-		<Card color="var(--card-bg)" radius="l" class="z-10 p-6 lg:p-8 relative w-full">
-			<Markdown class="mt-2">
-				<Content />
-			</Markdown>
-		</Card>
-		<section id="skills" aria-label={skillsTitle} class="scroll-mt-24">
-			<SkillSection
-				categories={skillsConfig.categories}
-				items={skillItems}
-				title={skillsTitle}
-				subtitle={skillsDescription}
-				client:visible
-			/>
-		</section>
-	</div>
-</MainGridLayout>
+
+<AboutPage />

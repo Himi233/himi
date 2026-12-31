@@ -1,18 +1,18 @@
 ---
-import type { ArticlesPageData } from "../service";
-import ArticleList from "../components/ArticleList.astro";
+/**
+ * 归档页（`/archive/`）页面组合：S2 过渡期仍由旧主题组件（ArchivePanel + MainGridLayout）渲染，
+ * 路由薄壳在 `src/pages/archive.astro`。PR-D 从 `pages/` 迁入，逻辑不变；重写该页时移除旧主题引用。
+ */
+import ArchivePanel from "@components/organisms/ArchivePanel.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getListedPostsList } from "@utils/content-utils";
 
-interface Props {
-  data: ArticlesPageData;
-}
-
-const { data } = Astro.props;
+const sortedPostsList = await getListedPostsList();
+const archiveSummary = `${sortedPostsList.length} ${i18n(I18nKey.postsCount)}`;
 ---
 
-<section class="flex flex-col gap-6" aria-labelledby="articles-title">
-  <header class="flex flex-col gap-2">
-    <h1 id="articles-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.title}</h1>
-    <p class="text-muted">{data.description}</p>
-  </header>
-  <ArticleList items={data.items} emptyTitle={data.emptyTitle} emptyDescription={data.emptyDescription} />
-</section>
+<MainGridLayout title={i18n(I18nKey.archive)} description={archiveSummary} page="archive">
+	<ArchivePanel sortedPosts={sortedPostsList} client:visible></ArchivePanel>
+</MainGridLayout>
