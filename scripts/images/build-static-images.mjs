@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 构建期图片静态化（H2 过渡期）。
+ * 构建期图片静态化。
  *
  * 背景：全站 SSR 后 `astro:assets` 的 `<Image>` / `<Picture>` / `getImage()` 会把图片
  * 输出为 `/_image?href=...`，每个尺寸/格式都回到 Node 现场转码。这里在构建前用 sharp
@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -36,8 +36,15 @@ const PROFILES = [
 const DEFAULT_PROFILE = { widths: [320, 480, 640], avif: true, webpQuality: 68 };
 const AVIF_QUALITY = 55;
 
-async function listImages(dir, prefix = "") {
-  const entries = await readdir(dir, { withFileTypes: true });
+export async function listImages(dir, prefix = "") {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (error) {
+    // 公共仓 CI 使用不含图片资产的最小内容夹具；缺目录等价于没有待生成的图片。
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return [];
+    throw error;
+  }
   const files = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -126,4 +133,6 @@ async function main() {
   );
 }
 
-await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  await main();
+}
