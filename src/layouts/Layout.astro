@@ -5,14 +5,14 @@ import ConfigCarrier from "@components/system/ConfigCarrier.astro";
 import ImageFallback from "@components/system/ImageFallback.astro";
 import UmamiRuntime from "@components/system/UmamiRuntime.astro";
 import { resolveAsset } from "@utils/asset-utils";
-import { createDefaultSchemeStyle } from "@utils/default-scheme-style";
+import { createDefaultSchemeStyle } from "@/crosscutting/theme/default-scheme-style";
 import { getShellStylesheetHref } from "@utils/shell-stylesheets";
 import {
 	SCHEME_CACHE_KEY,
 	SCHEME_CACHE_VERSION,
 	SPEC_KEY,
 	STYLE_KEY,
-} from "@utils/theme-utils";
+} from "@/crosscutting/theme/theme-utils";
 import { pathsEqual, toAbsoluteUrl, url } from "@utils/url-utils";
 import {
 	expressiveCodeConfig,
@@ -33,8 +33,8 @@ import {
 	DEFAULT_THEME,
 	LIGHT_MODE,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
-} from "../shared/constants/constants";
-import { defaultFavicons } from "../shared/constants/icon";
+} from "@/crosscutting/site/constants";
+import { defaultFavicons } from "@/crosscutting/site/icon";
 import type { BannerSourceValue, Favicon } from "../shared/types/config";
 import {
 	createFontRoleStyle,
@@ -348,8 +348,8 @@ const defaultSchemeStyle = createDefaultSchemeStyle();
 
 <script>
 import { initLastUpdatedNotices } from "../shared/utils/last-updated-notice";
-import {getHue, getStoredTheme, setHue, setTheme} from "../shared/utils/setting-utils";
-import { WALLPAPER_MODE_CHANGE_EVENT, BANNER_HEIGHT, BANNER_HEIGHT_EXTEND } from "../shared/constants/constants";
+import {getHue, getStoredTheme, setHue, setTheme} from "@/crosscutting/theme/setting-utils";
+import { WALLPAPER_MODE_CHANGE_EVENT, BANNER_HEIGHT, BANNER_HEIGHT_EXTEND } from "@/crosscutting/site/constants";
 import { copyPageLink } from "../shared/utils/copy-page-link";
 
 function setClickOutsideToClose(panel: string, ignores: string[]) {

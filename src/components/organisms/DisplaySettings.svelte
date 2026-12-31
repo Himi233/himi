@@ -4,7 +4,7 @@ import Tabs from "@components/atoms/navigation/Tabs.svelte";
 import SegmentedButton from "@components/atoms/selection/SegmentedButton.svelte";
 import Slider from "@components/atoms/selection/Slider.svelte";
 import Switch from "@components/atoms/selection/Switch.svelte";
-import { TEXTURE_SCALE_MAX, TEXTURE_SCALE_MIN } from "@constants/constants.ts";
+import { TEXTURE_SCALE_MAX, TEXTURE_SCALE_MIN } from "@/crosscutting/site/constants.ts";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import Icon from "@iconify/svelte";
@@ -20,7 +20,7 @@ import {
 	MC_STYLES,
 	type McSpec,
 	type McStyle,
-} from "@utils/mc-types";
+} from "@/crosscutting/theme/mc-types";
 import {
 	getDefaultHue,
 	getDefaultTextureOpacity,
@@ -38,7 +38,7 @@ import {
 	setTexturePreset,
 	setTextureScale,
 	setWallpaperMode,
-} from "@utils/setting-utils";
+} from "@/crosscutting/theme/setting-utils";
 import {
 	getSpec,
 	getStyle,
@@ -46,7 +46,7 @@ import {
 	setSpec,
 	setStyle,
 	warnSchemeEngineUnavailable,
-} from "@utils/theme-utils";
+} from "@/crosscutting/theme/theme-utils";
 import { onMount } from "svelte";
 import {
 	getDefaultSpec,

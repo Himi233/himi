@@ -14,7 +14,7 @@ import { postListConfig } from "@/crosscutting/config/legacy/postListConfig";
 import type { PostListMode } from "@/shared/types/postListConfig";
 import { packMasonry } from "./masonry";
 import { flipFromRect, prefersReducedMotion } from "./motion";
-import { readPreference, writePreference } from "./preferences-storage";
+import { readPreference, writePreference } from "@/crosscutting/theme/preferences-storage";
 
 const MODE_KEY = "post-list-mode";
 

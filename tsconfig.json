@@ -18,7 +18,6 @@
       "@layouts/*": ["src/layouts/*"],
       "@i18n/*": ["src/crosscutting/i18n/*"],
       "@config/*": ["src/crosscutting/config/legacy/*"],
-      "@constants/*": ["src/shared/constants/*"],
       "@assets/*": ["src/assets/*"],
       "@iconify/svelte": ["src/shared/ui/atoms/Icon.svelte"],
       "@himi/iconify-offline": ["node_modules/@iconify/svelte/dist/OfflineIcon.svelte"],

@@ -20,7 +20,7 @@ public/media/
 # 主题兼容层物化产物（由 pnpm theme:sync 生成，不手改、不入库）
 /src/content/
 /src/data/
-/src/user/
+/src/crosscutting/site/generated-user-config.ts
 /src/assets/images/
 /src/crosscutting/config/legacy/FooterConfig.html
 .himi-cache/
