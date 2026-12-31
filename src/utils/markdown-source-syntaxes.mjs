@@ -2,9 +2,9 @@ import remarkDirective from "remark-directive";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
-import { remarkCodeTree } from "../plugins/markdown/code/remark-code-tree.mjs";
-import { remarkFileTree } from "../plugins/markdown/code/remark-file-tree.mjs";
-import { remarkMermaid } from "../plugins/remark-mermaid.mjs";
+import { remarkCodeTree } from "../../build/plugins/markdown/code/remark-code-tree.mjs";
+import { remarkFileTree } from "../../build/plugins/markdown/code/remark-file-tree.mjs";
+import { remarkMermaid } from "../../build/plugins/remark-mermaid.mjs";
 import { createMarkdownSyntaxSnapshot } from "./markdown-syntaxes.mjs";
 
 const sourceSyntaxProcessor = unified()

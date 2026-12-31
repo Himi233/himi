@@ -1,4 +1,4 @@
-# `src/integration/`
+# `build/integration/`
 
 The theme runs in two modes and this directory is where they meet.
 
@@ -52,11 +52,11 @@ The upstream packaging repo hardcodes these paths in
 package's type source:
 
 ```
-src/integration/index.ts
-src/integration/collections.ts
-src/integration/routes.ts
-src/integration/cli.mjs
-src/integration/types.ts
+build/integration/index.ts
+build/integration/collections.ts
+build/integration/routes.ts
+build/integration/cli.mjs
+build/integration/types.ts
 ```
 
 Moving any of them breaks the package build, and the fix has to land in both

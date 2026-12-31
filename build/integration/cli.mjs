@@ -38,7 +38,7 @@ import {
 	sep,
 } from "node:path";
 import { fileURLToPath } from "node:url";
-// Shared with `src/integration/verify-peers.ts`. See `version-range.mjs`
+// Shared with `build/integration/verify-peers.ts`. See `version-range.mjs`
 // for why it is a `.mjs` and not a `.ts`.
 import { rangesIntersect } from "./version-range.mjs";
 
@@ -218,7 +218,7 @@ async function countFiles(dir) {
  * package.json and installs.
  *
  * This is the short list, and each entry has a reason recorded in
- * `src/integration/verify-peers.ts`, which also reports a missing one with
+ * `build/integration/verify-peers.ts`, which also reports a missing one with
  * the exact install command instead of pnpm's generic peer warning.
  */
 

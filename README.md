@@ -73,7 +73,7 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 
 ## 主题同步（过渡期 restore-theme）
 
-- 为最大程度保留旧站外观，本分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils` 及旧 `src/styles/*`），并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。旧主题 i18n 运行时已收口到 `src/crosscutting/i18n/legacy/`（仅 en/zh_CN，过渡期）；旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`。
+- 为最大程度保留旧站外观，本分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils` 及旧 `src/styles/*`（构建期集成与 Markdown 插件另见 `build/integration`、`build/plugins`）），并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。旧主题 i18n 运行时已收口到 `src/crosscutting/i18n/legacy/`（仅 en/zh_CN，过渡期）；旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`。
 - `scripts/theme/sync.mjs` 在 `dev`/`build`/`check`/`test` 前物化旧主题依赖的内容：`src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`（这些目录/文件不手改；`src/assets/fonts/` 入仓）。
 - 新分层代码（`modules/*`、`shared/*`、`crosscutting/*`）仍保留，待 S2 将主题重写进新分层后替换；旧主题目录为过渡态。
 - 已知限制：旧主题 i18n 由站点配置（当前 zh_CN）决定，运行时 `en` 切换尚未恢复；恢复的旧主题源码的许可与第三方声明需随重写补齐。
@@ -119,7 +119,7 @@ tests/unit/                 Vitest 单元测试
 docs/                       架构与开发文档
 ```
 
-说明：`src/components`、`src/config`、`src/constants`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils` 与部分 `src/styles/*`、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`、设计令牌在 `src/crosscutting/styles/tokens.styl`（同样为过渡存量）；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
+说明：`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils` 与部分 `src/styles/*`，以及已移出 `src/` 的构建期 `build/integration`、`build/plugins`、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest` 为 restore-theme 从旧 `himi-web` 恢复的过渡代码；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`、设计令牌在 `src/crosscutting/styles/tokens.styl`（同样为过渡存量）；`scripts/theme/sync.mjs` 负责物化；`src/assets/fonts/Yozai-Medium.ttf` 入仓。依赖规则、请求生命周期与扩展方式见 [docs/architecture.md](docs/architecture.md)。
 
 > **S2 过渡约束（2026-12-31 起）**：旧主题目录是只减不增的存量——`modules/`、`shared/`、`crosscutting/`、`host/` 禁止引用旧主题，`pages/` 的旧主题引用只允许 `tests/unit/architecture.test.ts` 的 `LEGACY_PAGE_ALLOWLIST` 条目（迁完即删）；`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 统一到唯一实现 `src/shared/ui/atoms/Icon.svelte`，旧 `components/atoms/display/Icon.svelte` 仅为包装。
 

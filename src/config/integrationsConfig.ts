@@ -12,7 +12,7 @@ import type expressiveCode from "astro-expressive-code";
 /**
  * 所有模式共享的集成选项。
  *
- * 主题只有一份 Astro 配置入口：`src/integration/index.ts` 在
+ * 主题只有一份 Astro 配置入口：`build/integration/index.ts` 在
  * `astro:config:setup` 阶段的 `updateConfig()`。源码模式（本仓 checkout）与
  * 包模式（npm 安装）都通过 `integrations: [himi()]` 跑它——本仓的
  * `astro.config.mjs` 只剩这一行接线。源码模式由 in-repo 检测
@@ -20,7 +20,7 @@ import type expressiveCode from "astro-expressive-code";
  * 原生的 pages/组件照常被 Astro 拾取。
  *
  * **只放「选项值」和纯函数，不放接线（wiring）。** 接线集中在
- * `src/integration/index.ts`，按模式分支，不要往这里搬：
+ * `build/integration/index.ts`，按模式分支，不要往这里搬：
  *
  * - `vite.resolve.alias` —— 两侧根目录和依赖树不同；
  * - `svelte().preprocess` —— 由 integration 显式传 `vitePreprocess`（本仓的
