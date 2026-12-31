@@ -10,8 +10,8 @@ import { i18n } from "@i18n/translation";
 import { resolveImageAsset } from "@utils/asset-utils";
 import { getStaticImageSet } from "@utils/static-images";
 import { url } from "@utils/url-utils";
-import { profileConfig } from "@/config";
-import type { ProfileWidget } from "@/types/sidebarConfig";
+import { profileConfig } from "@/crosscutting/config/legacy";
+import type { ProfileWidget } from "@/shared/types/sidebarConfig";
 
 interface Props {
 	class?: string;

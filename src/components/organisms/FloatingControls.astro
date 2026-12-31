@@ -12,9 +12,9 @@ import type { MarkdownHeading } from "astro";
  * 右下角悬浮控制流有机体：统领全站 FAB 导航项、响应式设备适配与 Swup 生命周期。
  * 严格遵循【零额外负担】原则：评论系统未启用或当前文章禁用评论时，不输出评论按钮。
  */
-import { commentConfig, fabConfig, resolveCommentOptions } from "@/config";
-import { BANNER_HEIGHT } from "@/constants/constants";
-import type { SidebarPage } from "@/types/sidebarConfig";
+import { commentConfig, fabConfig, resolveCommentOptions } from "@/crosscutting/config/legacy";
+import { BANNER_HEIGHT } from "@/shared/constants/constants";
+import type { SidebarPage } from "@/shared/types/sidebarConfig";
 
 interface Props {
 	headings?: MarkdownHeading[];

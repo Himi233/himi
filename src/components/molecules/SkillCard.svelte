@@ -5,7 +5,7 @@ import Icon from "@components/atoms/display/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { reveal } from "@utils/motion";
-import type { SkillItem, SkillLevel } from "@/types/skillsConfig";
+import type { SkillItem, SkillLevel } from "@/shared/types/skillsConfig";
 
 let { skill, delay = 0 }: { skill: SkillItem; delay?: number } = $props();
 

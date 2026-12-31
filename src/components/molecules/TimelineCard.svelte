@@ -3,7 +3,7 @@ import Icon from "@components/atoms/display/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { reveal } from "@utils/motion";
-import type { TimelineItem } from "@/types/timelineConfig";
+import type { TimelineItem } from "@/shared/types/timelineConfig";
 
 let {
 	item,

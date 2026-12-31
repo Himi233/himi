@@ -54,7 +54,7 @@ export interface OverlayTarget {
  *
  * | package             | user project                 |
  * |---------------------|------------------------------|
- * | `src/config/*`      | `himi/config/*`          |
+ * | `src/crosscutting/config/legacy/*` | `himi/config/*` |
  * | `src/data/*`        | `himi/config/data/*`     |
  * | `src/components/**` | `src/components/**`          |
  * | `src/layouts/**`    | `src/layouts/**`             |
@@ -65,7 +65,7 @@ export function createOverlayTargets(
 	return [
 		{
 			label: "config",
-			packageDir: join(paths.packageSrc, "config"),
+			packageDir: join(paths.packageSrc, "crosscutting", "config", "legacy"),
 			userDir: paths.configDir,
 			extensions: CONFIG_EXTENSIONS,
 		},

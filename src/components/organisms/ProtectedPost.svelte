@@ -5,7 +5,7 @@
  */
 import PasswordGate from "@components/organisms/PasswordGate.svelte";
 import { initPostDecryption } from "@utils/post-decryption";
-import type { ProtectedPayload } from "@/types/protectedContent";
+import type { ProtectedPayload } from "@/shared/types/protectedContent";
 
 let {
 	payload,

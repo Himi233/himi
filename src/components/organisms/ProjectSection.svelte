@@ -10,7 +10,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { packMasonry, setupMasonry } from "@utils/masonry";
 import { onMount } from "svelte";
-import type { ProjectCategory, ProjectItem } from "@/types/projectsConfig";
+import type { ProjectCategory, ProjectItem } from "@/shared/types/projectsConfig";
 
 let {
 	categories = [] as ProjectCategory[],

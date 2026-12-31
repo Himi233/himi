@@ -2,7 +2,7 @@
 /**
  * 主题兼容层同步（restore-theme）：himi-content → 旧主题约定的物化目录。
  * 只做物化，不修改内容源；源仍是 himi-content，产物不手改。
- * 产出：src/user/user-config.ts、src/data/*.ts、src/content/**、src/assets/images/**、src/config/FooterConfig.html
+ * 产出：src/user/user-config.ts、src/data/*.ts、src/content/**、src/assets/images/**、src/crosscutting/config/legacy/FooterConfig.html
  * 主题字体 src/assets/fonts/** 属于主题自带资产，不在此脚本清理范围内。
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -65,7 +65,11 @@ const imagesSource = join(CONTENT_DIR, "assets", "images");
 if (existsSync(imagesSource)) cpSync(imagesSource, imagesTarget, { recursive: true });
 
 const footer = join(CONTENT_DIR, "config", "footer.html");
-if (existsSync(footer)) cpSync(footer, join(ROOT, "src", "config", "FooterConfig.html"));
+if (existsSync(footer)) {
+  const target = join(ROOT, "src", "crosscutting", "config", "legacy", "FooterConfig.html");
+  mkdirSync(dirname(target), { recursive: true });
+  cpSync(footer, target);
+}
 
 console.log(
   `[theme] 已物化：user-config(${sources.length} 域)、data(${dataCount} 文件)、content、images、footer → src/`,

@@ -2,8 +2,8 @@
 import AlbumGallery from "@components/organisms/AlbumGallery.svelte";
 import PasswordGate from "@components/organisms/PasswordGate.svelte";
 import { parseProtectedPayload } from "@utils/password-protection";
-import type { AlbumLayout, AlbumPhoto } from "@/types/album";
-import type { ProtectedPayload } from "@/types/protectedContent";
+import type { AlbumLayout, AlbumPhoto } from "@/shared/types/album";
+import type { ProtectedPayload } from "@/shared/types/protectedContent";
 
 let {
 	payload,

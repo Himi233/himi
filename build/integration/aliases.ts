@@ -10,10 +10,11 @@
  */
 export const THEME_ALIASES: readonly (readonly [string, string])[] = [
 	["@components/", "components"],
-	["@utils/", "utils"],
+	["@utils/", "shared/utils"],
 	["@layouts/", "layouts"],
-	["@i18n/", "crosscutting/i18n/legacy"],
-	["@constants/", "constants"],
+	["@i18n/", "crosscutting/i18n/legacy"],
+	["@config/", "crosscutting/config/legacy"],
+	["@constants/", "shared/constants"],
 	["@assets/", "assets"],
 	["@/", ""],
 ];

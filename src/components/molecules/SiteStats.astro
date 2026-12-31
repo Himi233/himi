@@ -4,8 +4,8 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { getSiteStats } from "@utils/site-stats";
-import { momentsConfig, seriesConfig } from "@/config";
-import type { StatsWidget } from "@/types/sidebarConfig";
+import { momentsConfig, seriesConfig } from "@/crosscutting/config/legacy";
+import type { StatsWidget } from "@/shared/types/sidebarConfig";
 import WidgetLayout from "./WidgetLayout.astro";
 
 interface Props {

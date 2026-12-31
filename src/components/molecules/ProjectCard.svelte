@@ -4,7 +4,7 @@ import Icon from "@components/atoms/display/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { reveal } from "@utils/motion";
-import type { ProjectItem, ProjectPhase } from "@/types/projectsConfig";
+import type { ProjectItem, ProjectPhase } from "@/shared/types/projectsConfig";
 
 let { project, delay = 0 }: { project: ProjectItem; delay?: number } = $props();
 

@@ -74,14 +74,14 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 ## 主题同步（过渡期 restore-theme）
 
 - 为最大程度保留旧站外观，本分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/layouts`、`src/types`、`src/utils` 及旧 `src/styles/*`（构建期集成与 Markdown 插件另见 `build/integration`、`build/plugins`）），并恢复音乐栏、Swup 外壳与主题切换；旧主题目录已从 Biome 检查中排除。旧主题 i18n 运行时已收口到 `src/crosscutting/i18n/legacy/`（仅 en/zh_CN，过渡期）；旧主题样式与设计令牌集中在 `src/styles/theme/`（`tokens.css`），`src/styles/global.css` 为新分层入口。
-- `scripts/theme/sync.mjs` 在 `dev`/`build`/`check`/`test` 前物化旧主题依赖的内容：`src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`（这些目录/文件不手改；`src/assets/fonts/` 入仓）。
+- `scripts/theme/sync.mjs` 在 `dev`/`build`/`check`/`test` 前物化旧主题依赖的内容：`src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/crosscutting/config/legacy/FooterConfig.html`（这些目录/文件不手改；`src/assets/fonts/` 入仓）。
 - 新分层代码（`modules/*`、`shared/*`、`crosscutting/*`）仍保留，待 S2 将主题重写进新分层后替换；旧主题目录为过渡态。
 - 已知限制：旧主题 i18n 由站点配置（当前 zh_CN）决定，运行时 `en` 切换尚未恢复；恢复的旧主题源码的许可与第三方声明需随重写补齐。
 
 ## 静态图片与静态端点（H2）
 
 - 图片在构建期由 `scripts/images/build-static-images.mjs` 用 sharp 预生成多档 WebP / AVIF 到 `public/media/images/**`（gitignored，URL 前缀 `/media/images/`），并写出 `src/generated/images/manifest.ts`（同样 gitignored、不手改）。`dev` / `check` / `test` / `build` 前自动执行；也可单独 `pnpm.cmd images:build`。
-- 页面统一经 `src/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 查 manifest，得到 `fallback` / `webpSrcset` / `avifSrcset` / 宽高；Banner、头像、音乐封面、文章卡片封面已接入。manifest 未命中时回退原图 URL 或 `resolveImageAsset`，不再调用 `getImage`，因此运行时不需要 `/_image`，也不依赖容器内 `/app/client` 自取源图。
+- 页面统一经 `src/shared/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 查 manifest，得到 `fallback` / `webpSrcset` / `avifSrcset` / 宽高；Banner、头像、音乐封面、文章卡片封面已接入。manifest 未命中时回退原图 URL 或 `resolveImageAsset`，不再调用 `getImage`，因此运行时不需要 `/_image`，也不依赖容器内 `/app/client` 自取源图。
 - 档位（见脚本 `sourceProfiles`）：Banner 桌面 `1280/1600/1920`、移动 `640/828/1080`（WebP + AVIF）；头像 `128/256/384/512`、音乐封面 `64/128`、文章封面 `320/480/640`（WebP）；`og-cover` 跳过。
 - `src/pages/shell-styles/[sheet].css.ts`、`src/pages/widget-data/[name].json.ts` 与新增 `src/pages/robots.txt.ts` 均 `export const prerender = true`，由构建期生成到 `dist/client`（页面本身仍为全站 SSR）。Nginx 模板（`../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`）为 `/media/`、`/shell-styles/`、`/widget-data/`、`/robots.txt`、`/sitemap-*.xml`、`/favicon.ico` 增加静态直出与缓存，`/_image` 与公网 `/healthz` 直接 404，其余静态后缀 `try_files $uri =404`（不回退 Node）。
 
