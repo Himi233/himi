@@ -50,7 +50,7 @@ async function compileMusicSidebarCss(): Promise<string> {
     import("../organisms/music/musicSidebarStyles.ts"),
   ]);
   return new Promise<string>((resolve, reject) => {
-    stylus.render(musicSidebarStylus, (error, css) => {
+    stylus.render(musicSidebarStylus, (error: Error | null, css: string) => {
       if (error) reject(error);
       else resolve(css);
     });

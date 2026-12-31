@@ -1,18 +1,65 @@
 ---
 /**
- * 归档页（`/archive/`）页面组合：S2 过渡期仍由旧主题组件（ArchivePanel + MainGridLayout）渲染，
- * 路由薄壳在 `src/pages/archive.astro`。PR-D 从 `pages/` 迁入，逻辑不变；重写该页时移除旧主题引用。
+ * 文章页（`/archive/`）：新分层页面。列表来自 ArticlesPageData，当前无文章接口，显示空态。
  */
-import ArchivePanel from "@components/organisms/ArchivePanel.svelte";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@/shared/ui/layouts/AppLayout.astro";
-import { getListedPostsList } from "@utils/content-utils";
+import Icon from "@/shared/ui/atoms/Icon.astro";
+import AppLayout from "@/shared/ui/layouts/AppLayout.astro";
+import ArticleList from "../components/ArticleList.astro";
+import { getArticlesPageData } from "../service";
 
-const sortedPostsList = await getListedPostsList();
-const archiveSummary = `${sortedPostsList.length} ${i18n(I18nKey.postsCount)}`;
+const data = getArticlesPageData(Astro.locals.locale);
 ---
 
-<MainGridLayout title={i18n(I18nKey.archive)} description={archiveSummary} page="archive">
-	<ArchivePanel sortedPosts={sortedPostsList} client:visible></ArchivePanel>
-</MainGridLayout>
+<AppLayout title={data.title} description={data.description} page="archive">
+  <section class="archive-page" aria-labelledby="archive-heading">
+    <header class="archive-page__header">
+      <span class="archive-page__icon" aria-hidden="true">
+        <Icon icon="material-symbols:archive-outline-rounded" />
+      </span>
+      <div>
+        <h2 id="archive-heading">{data.title}</h2>
+        <p>{data.items.length} {data.countLabel}</p>
+      </div>
+    </header>
+    <ArticleList items={data.items} emptyTitle={data.emptyTitle} emptyDescription={data.emptyDescription} />
+  </section>
+</AppLayout>
+
+<style>
+.archive-page {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.25rem 1.5rem;
+  overflow: hidden;
+  border-radius: var(--shape-corner-l);
+  background: var(--card-bg, var(--surface));
+  color: var(--on-surface);
+}
+
+.archive-page__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.archive-page__icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+  font-size: 1.75rem;
+}
+
+.archive-page__header h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.archive-page__header p {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+</style>

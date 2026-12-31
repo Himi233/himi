@@ -1,11 +1,6 @@
 ---
-/** `/tools/` 路由薄壳：路由级开关守卫在此，页面组合与渲染在 `modules/tools/application/pages/ToolsPage.astro`。 */
-import { projectsConfig } from "@/crosscutting/config/legacy/projectsConfig";
+/** `/tools/` 路由薄壳：工具页唯一主入口，页面组合与渲染在 `modules/tools/application/pages/ToolsPage.astro`。 */
 import ToolsPage from "@/modules/tools/application/pages/ToolsPage.astro";
-
-if (!projectsConfig.enable) {
-	return Astro.redirect("/404/");
-}
 ---
 
 <ToolsPage />

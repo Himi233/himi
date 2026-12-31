@@ -1,5 +1,9 @@
-import { CALENDAR_DATA_NAME, getCalendarData, isCalendarWidgetEnabled } from "@utils/calendar-data";
 import type { APIRoute, GetStaticPaths } from "astro";
+import {
+  CALENDAR_DATA_NAME,
+  getCalendarData,
+  isCalendarWidgetEnabled,
+} from "@/modules/articles/application/calendar-data";
 
 /** 构建期生成静态文件（dist/client/widget-data/*.json），不走 SSR。 */
 export const prerender = true;
