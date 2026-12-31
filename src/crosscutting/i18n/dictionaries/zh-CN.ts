@@ -398,4 +398,8 @@ export const zhCN = {
   lightDarkMode: "浅色/深色模式",
   resetToDefault: "恢复默认",
   goToAboutPage: "前往关于页",
+  footerRightsReserved: ". 保留所有权利。",
+  footerPoweredBy: "技术支持",
+  footerVersion: "版本",
+  footerSitemap: "站点地图",
 } as const;
