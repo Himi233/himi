@@ -68,6 +68,43 @@ describe("architecture boundaries (skeleton-level)", () => {
     }
   });
 
+  it("keeps domain code independent from application, host, UI and HTTP", () => {
+    const domainFiles = files.filter((file) => /^modules\/[^/]+\/domain\//.test(file.relativePath));
+    for (const file of domainFiles) {
+      for (const specifier of file.imports) {
+        const target = toSourcePath(file.relativePath, specifier);
+        expect(target ?? specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(
+          /^(?:modules\/[^/]+\/(?:application|infrastructure)|shared\/(?:infrastructure|ui)|host|pages)(?:\/|$)/,
+        );
+      }
+      expect(readFileSync(file.path, "utf8"), file.relativePath).not.toMatch(/\bfetch\s*\(/);
+    }
+  });
+
+  it("keeps application code independent from infrastructure and HTTP", () => {
+    const applicationFiles = files.filter((file) => /^modules\/[^/]+\/application\//.test(file.relativePath));
+    for (const file of applicationFiles) {
+      for (const specifier of file.imports) {
+        const target = toSourcePath(file.relativePath, specifier);
+        expect(target ?? specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(
+          /^(?:modules\/[^/]+\/infrastructure|shared\/infrastructure)(?:\/|$)/,
+        );
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toBe("ky");
+      }
+      expect(readFileSync(file.path, "utf8"), file.relativePath).not.toMatch(/\bfetch\s*\(/);
+    }
+  });
+
+  it("requires ports and a public entry when a module owns infrastructure", () => {
+    const modulesRoot = join(SRC_ROOT, "modules");
+    for (const entry of readdirSync(modulesRoot)) {
+      if (!statSync(join(modulesRoot, entry)).isDirectory()) continue;
+      if (!existsSync(join(modulesRoot, entry, "infrastructure"))) continue;
+      expect(existsSync(join(modulesRoot, entry, "domain", "ports.ts")), `${entry} needs domain/ports.ts`).toBe(true);
+      expect(existsSync(join(modulesRoot, entry, "index.ts")), `${entry} needs index.ts`).toBe(true);
+    }
+  });
+
   it("keeps module components free of direct HTTP imports", () => {
     const componentFiles = files.filter((file) => /^modules\/[^/]+\/application\/components\//.test(file.relativePath));
     for (const file of componentFiles) {
@@ -136,7 +173,7 @@ describe("architecture boundaries (skeleton-level)", () => {
     }
   });
 
-  it("keeps module infrastructure private to the infrastructure layer, module entry and host", () => {
+  it("keeps module infrastructure private to the infrastructure layer and module entry", () => {
     for (const file of files) {
       for (const specifier of file.imports) {
         const target = toSourcePath(file.relativePath, specifier);
@@ -145,8 +182,7 @@ describe("architecture boundaries (skeleton-level)", () => {
         const targetModule = match[1];
         const allowed =
           file.relativePath.startsWith(`modules/${targetModule}/infrastructure/`) ||
-          file.relativePath === `modules/${targetModule}/index.ts` ||
-          file.relativePath.startsWith("host/");
+          file.relativePath === `modules/${targetModule}/index.ts`;
         expect(allowed, `${file.relativePath} -> ${specifier}`).toBe(true);
       }
     }
@@ -163,12 +199,50 @@ describe("architecture boundaries (skeleton-level)", () => {
 });
 
 /**
+ * S2 PR-G1 目标目录基线：src/ 顶层只允许目标分层加过渡存量。
+ * - TARGET_SRC_ROOT_FILES / TARGET_SRC_DIRECTORIES 是最终结构；
+ * - LEGACY_ROOT_FILES / LEGACY_SRC_DIRECTORIES 只减不增，删除后同步收窄并集。
+ * 新增顶层目录或文件前，先更新架构文档与这里的目标结构，而不是扩过渡清单。
+ */
+const TARGET_SRC_DIRECTORIES = [
+  "assets/",
+  "crosscutting/",
+  "generated/",
+  "host/",
+  "modules/",
+  "pages/",
+  "shared/",
+  "styles/",
+] as const;
+const TARGET_SRC_ROOT_FILES = ["env.d.ts", "middleware.ts"] as const;
+const LEGACY_SRC_DIRECTORIES = ["components/", "content/", "data/"] as const;
+const LEGACY_SRC_ROOT_FILES = ["content.config.ts", "env-legacy.d.ts", "global.d.ts"] as const;
+
+describe("S2 target directory map (PR-G1)", () => {
+  it("keeps src top-level directories within the target map plus shrink-only legacy roots", () => {
+    const directories = readdirSync(SRC_ROOT, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${entry.name}/`)
+      .sort();
+    expect(directories).toEqual([...TARGET_SRC_DIRECTORIES, ...LEGACY_SRC_DIRECTORIES].sort());
+  });
+
+  it("keeps src root files within Astro conventions plus shrink-only legacy files", () => {
+    const rootFiles = readdirSync(SRC_ROOT, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .sort();
+    expect(rootFiles).toEqual([...TARGET_SRC_ROOT_FILES, ...LEGACY_SRC_ROOT_FILES].sort());
+  });
+});
+
+/**
  * S2 过渡期棘轮：旧主题目录是只减不增的存量，新分层不得再引用它。
  * 每迁完一个页面 / 端点，就从 LEGACY_PAGE_ALLOWLIST 删除对应条目；
  * 列表只允许缩小，新增引用会让测试失败。
  */
 const LEGACY_DIRECTORIES = [
-  "assets/",
+  "assets/images/",
   "components/",
   "content/",
   "crosscutting/config/legacy/",
@@ -185,7 +259,7 @@ const LEGACY_ALIAS_TARGETS: Readonly<Record<string, string>> = {
   "@utils/": "shared/utils/",
 };
 
-const LEGACY_ROOT_FILES = new Set(["content.config.ts"]);
+const LEGACY_ROOT_FILES = new Set<string>(LEGACY_SRC_ROOT_FILES);
 
 const LEGACY_PAGE_ALLOWLIST = [
   "pages/about.astro",
