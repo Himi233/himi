@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectLocale, isLocale, translate, translator } from "@/crosscutting/i18n";
+import { en } from "@/crosscutting/i18n/dictionaries/en";
+import { zhCN } from "@/crosscutting/i18n/dictionaries/zh-CN";
 
 describe("i18n", () => {
   it("falls back to zh-CN when no or unknown Accept-Language is provided", () => {
@@ -25,5 +27,16 @@ describe("i18n", () => {
     expect(translate("en", "notFound.title")).toBe("Page not found");
     expect(translator("zh-CN")("nav.tools")).toBe("工具");
     expect(translator("en")("nav.tools")).toBe("Tools");
+  });
+
+  it("serves the old theme keys from the same dictionaries", () => {
+    expect(translate("zh-CN", "home")).toBe("首页");
+    expect(translate("en", "home")).toBe("Home");
+    expect(translate("zh-CN", "goToAboutPage")).toBe("前往关于页");
+    expect(translate("en", "goToAboutPage")).toBe("Go to About Page");
+  });
+
+  it("keeps both dictionaries on the same key set", () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(zhCN).sort());
   });
 });
