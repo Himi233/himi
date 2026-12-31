@@ -1,6 +1,6 @@
 # himi 架构说明（ADR）
 
-> 状态：基础设施第 2/3/3B/4 部分已上线；当前分支 `restore-theme` 为旧站外观还原过渡态（恢复旧 `himi-web` 主题源码；页面由旧主题渲染，新分层模块保留待 S2 重写）。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～10）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
+> 状态：基础设施第 2/3/3B/4 部分已上线；S2 重写进行中——PR-A（构建期源码外移）、PR-B（样式与令牌归位）、PR-C（核心目录归位）、PR-D（页面薄壳）已落地。页面外观仍由旧 `himi-web` 主题以过渡态渲染（组合在 `modules/<name>/application/pages/`），旧主题代码在 S2 逐页重写完成后删除。需求依据：`../Himi产品需求分析.md` v2.0（ARCH-01～10）、`../Himi基础设施交接.md`、`../Himi接口契约.md` v0.2。本文记录当前已落地的结构与明确的待办边界。
 
 ## 1. 目标与形态
 
@@ -8,17 +8,17 @@
 - 构建产物：`dist/client/`（CSS/JS/静态资源）与 `dist/server/`（Node 入口 `entry.mjs`）。
 - **Node BFF**：浏览器只与本站同源交互；登录态读写由 Node 页面动作/路由处理器接收、校验并转发到 `himi-api`（内部网络 `192.0.2.1 → 192.0.2.2:8080`），`Set-Cookie` 由 `himi-api` 下发并经 Node 透传；OpenResty `/api/` 直连保留给契约明确允许的公开只读接口/健康探测。
 - 目标部署拓扑（第 4 部分执行）：OpenResty（HTTPS、页面 `location /` 反代 `127.0.0.1:4321`、静态前缀直出 `client`、`/api/` 代理）→ Node 26 只监听回环 → `himi-api`。
-- **过渡态（restore-theme，2026-12-31）**：为最大程度还原旧站外观，从旧 `himi-web`（MIT）恢复了主题源码并接入页面（旧主题外壳、音乐栏、Swup、主题切换；见 §2）；当前页面路由由旧主题页面渲染（`/`、`/archive/`、`/tools/`、`/about/`），`/projects/` 与 `/skills/` 返回 404（不设重定向）。新分层模块与测试保留，S2 将主题重写进新分层后删除旧主题代码；旧主题 i18n 目前按站点配置 `zh_CN` 渲染（运行时 `en` 待 S2 恢复）。
+- **过渡态（restore-theme，2026-12-31）**：为最大程度还原旧站外观，从旧 `himi-web`（MIT）恢复了主题源码并接入页面（旧主题外壳、音乐栏、Swup、主题切换；见 §2）；`src/pages/{index,archive,tools,about}.astro` 为薄壳，渲染 `modules/<name>/application/pages/*.astro`，后者在 PR-D 过渡期继续由旧主题组件渲染（`/`、`/archive/`、`/tools/`、`/about/`），`/projects/` 与 `/skills/` 返回 404（不设重定向）。旧主题文件为只减不增存量（`LEGACY_DIRECTORIES`、`LEGACY_PAGE_ALLOWLIST`、`LEGACY_MODULE_PAGE_ALLOWLIST`），S2 逐页重写后移除条目并最终删除旧主题代码；旧主题 i18n 目前按站点配置 `zh_CN` 渲染（运行时 `en` 待 S2 恢复）。
 
 ## 2. 目录与职责
 
 ```text
 src/
-  pages/                    Astro 路由（控制层薄壳：装配页面并调用模块应用服务）
+  pages/                    Astro 路由薄壳（解析路由与配置开关守卫，渲染模块 application/pages/*.astro）
   middleware.ts             请求入口横切：requestId、服务装配、语言解析、守卫匹配、安全响应头
   host/                     组合根 ServiceRegister：配置读取与运行时服务装配（config/logger/http）
-  modules/<name>/           按业务模块垂直划分（home、articles、tools、about、system；新分层，restore-theme 过渡期页面由旧主题渲染，模块保留待 S2 重写）
-    application/            service（用例编排/数据装配）、pages、components
+  modules/<name>/           按业务模块垂直划分（home、articles、tools、about、system；新分层）
+    application/            service（用例编排/数据装配）、pages（页面组合；PR-D 过渡期这 4 个页面渲染旧主题，重写后接管）、components（Svelte 岛）
     domain/                 类型、纯校验规则、状态机/业务规则
     infrastructure/        services 实现、adapter（调用 himi-api / 外部资源）
   shared/
@@ -39,13 +39,13 @@ scripts/images/             H2 静态图片构建：build-static-images.mjs（sh
 scripts/fonts/             字体检查：check-fonts.mjs（扫描 dist 的 html/css/js 中 url(字体) 引用并校验 woff2 与预算；纯 SSR 下字体在 server chunk 的内联 CSS 中）、asset-path.mjs
 build/                      构建期源码（不进浏览器/服务端运行时）：
   integration/              旧主题 Astro 集成（astro.config.mjs 引入 build/integration/index.ts）
-  plugins/                  remark/rehype 插件（仅 src/utils 中 4 个已知 adapter 可引用）
+  plugins/                  remark/rehype 插件（仅 src/shared/utils 中 4 个已知 adapter 可引用）
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
   fixtures/content/         CI/单测最小内容夹具（不是真实内容）
 docs/                       ADR 与开发指南
 ```
 
-> restore-theme 过渡期新增/恢复的目录：`components/`、`config/`、`constants/`、`layouts/`、`types/`、`utils/`（旧 `himi-web` 主题源码，MIT 上游，S2 重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡存量），旧主题样式集中在 `src/styles/theme/`（`main.css`、`font-faces.css`、`markdown/**`、`breakpoints.styl` 等，`src/layouts/Layout.astro` 引入），旧主题设计令牌为 `src/styles/theme/tokens.css`（S2 PR-B 由原 `src/crosscutting/styles/tokens.styl` 编译迁入）；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/crosscutting/config/legacy/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
+> restore-theme 过渡期新增/恢复的目录：`components/`、`layouts/`（旧 `himi-web` 主题源码，MIT 上游；S2 逐页重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；PR-C 已将 `utils/`、`types/`、`constants/` 迁入 `src/shared/`，`config/` 迁入 `src/crosscutting/config/legacy/`，`integration/`、`plugins/` 迁入 `build/`——这些路径仍在 `LEGACY_DIRECTORIES` 只减不增清单内，随 S2 重写逐步删除。旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡存量），旧主题样式集中在 `src/styles/theme/`（`main.css`、`font-faces.css`、`markdown/**`、`breakpoints.styl` 等，`src/layouts/Layout.astro` 引入），旧主题设计令牌为 `src/styles/theme/tokens.css`（S2 PR-B 由原 `src/crosscutting/styles/tokens.styl` 编译迁入）；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/crosscutting/config/legacy/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
 > 构建期源码边界：`build/integration` 与 `build/plugins` 只服务 Astro 配置与 Markdown 编译，不得被浏览器端或 SSR 运行时引用；`src/` 只允许 4 个已知 adapter（`src/shared/utils/acfun.ts`、`src/shared/utils/bilibili.ts`、`src/shared/utils/youtube.ts`、`src/shared/utils/markdown-assets.ts`）越过该边界，由 `tests/unit/architecture.test.ts` 的 shrink-only 清单锁定，新增越界须先改清单并在评审中说明理由。
 
 ## 3. 依赖规则（ARCH-06）
@@ -86,7 +86,7 @@ host（组合根）可依赖各模块装配出口
    - 从 `Accept-Language` 解析 `locale`（`zh-CN`/`en`，缺省 `zh-CN`）放入 `locals.locale`；
    - 路由守卫匹配（`ROUTE_GUARDS` 当前为空；骨架期所有请求放行，命中规则时 302 到 `loginPath?next=...`）；
    - `next()` 后统一附加安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`）。
-4. Astro 路由渲染：当前 restore-theme 过渡态由恢复的旧主题页面渲染——`/` → `src/pages/index.astro`、`/archive/` → `archive.astro`、`/tools/` → `tools.astro`（旧主题 ProjectSection）、`/about/` → `about.astro`（旧主题布局、音乐栏、Swup 外壳）；新分层模块 `home/articles/tools/about` 的页面保留，待 S2 重写时接回。
+4. Astro 路由渲染：`src/pages/{index,archive,tools,about}.astro` 为薄壳——解析路由、读取站点配置开关后渲染 `modules/<name>/application/pages/*.astro`；PR-D 过渡期这些模块页面仍由恢复的旧主题组件渲染（`/` → HomePage、`/archive/` → ArticlesPage、`/tools/` → ToolsPage（旧主题 ProjectSection）、`/about/` → AboutPage，旧主题布局、音乐栏、Swup 外壳）。页面从旧主题重写完成即从 `LEGACY_MODULE_PAGE_ALLOWLIST` 移除；`src/pages/{index,archive}.astro` 已不直接引用旧主题。
 5. 响应 HTML：公开内容页设置 `Cache-Control: no-cache`（`CACHE_CONTROL.publicPage`；是否启用公共缓存由第 4 部分定稿）；JSON 端点 `/healthz` 返回 `{"status":"ok","timestamp":...}`。
 6. 未匹配路由 → `404.astro`（404 + `noindex` + no-store）；未捕获异常由 Astro 渲染 `500.astro`（固定 i18n 文案，不暴露堆栈/内部地址）。
 7. 无短表重定向：`/tools/` 是工具页唯一主入口（200）；`/projects/`、`/skills/` 无路由，返回 404（用户 2026-12-31 选方案 1，已删除 `projects.astro`、`skills.astro`）；技能清单固定在 `/about/#skills` 锚点。
@@ -116,13 +116,13 @@ host（组合根）可依赖各模块装配出口
 - **校验与测试**：`content:validate` 不写盘；单测覆盖配置/数据校验（未知键、未知配置、分类引用、重名、duration、缺 about.md）、确定性/摘要、public 映射清理、loader 导出与架构边界（除 `crosscutting/content/` 外禁止导入 `@/generated/content`）。`tests/fixtures/content/` 是 CI/单测最小夹具，不代表真实内容。
 - **CI**：公共 `himi` 仓 CI 设置 `CONTENT_DIR=tests/fixtures/content`；真实内容由 `himi-content` 的 workflow 调用本仓可复用 `.github/workflows/content-validate.yml`（只运行 `pnpm content:validate`）；发布构建在可访问真实 `himi-content` 的环境中执行（见 `himi-deploy/docs/deployment.md`）。
 - **Banner 图片**：`site.yaml` 的 `banner.images.{desktop,mobile}`（可选）在同步时做可选字符串校验并写入 `config/site.json`；页面用 `resolveContentAssetUrl` 转站点 URL（内容仓当前为 `assets/images/banner/desktop/1.webp` 与 `mobile/1.webp`）。
-- **迁移边界**：第 3 部分迁移内容/配置/数据/资源；第 3B 部分曾按 `home` / `articles` / `tools` / `about` 模块实现四个公开内容页；restore-theme 过渡期改由恢复的旧 `himi-web` 主题源码渲染外观（见 §1），新分层重写目标不变；音乐播放器/主题外壳已随旧主题恢复，搜索、RSS/sitemap、分类/标签等仍属业务阶段。`config/site.yaml` 中引用的 favicon 文件在内容仓 `public/` 缺失；restore-theme 已恢复旧主题 `public/favicon/`（过渡期）待 S2 统一处理。
+- **迁移边界**：第 3 部分迁移内容/配置/数据/资源；第 3B 部分曾按 `home` / `articles` / `tools` / `about` 模块实现四个公开内容页；restore-theme 恢复旧 `himi-web` 主题作为过渡外观，PR-D 起页面组合迁入各模块 `application/pages/` 并由旧主题渲染（见 §4），S2 逐页重写回新分层。音乐播放器/主题外壳已随旧主题恢复，搜索、RSS/sitemap、分类/标签等仍属业务阶段。`config/site.yaml` 中引用的 favicon 文件在内容仓 `public/` 缺失；restore-theme 已恢复旧主题 `public/favicon/`（过渡期）待 S2 统一处理。
 
 ### 5.2 静态图片与静态端点（H2，2026-12-31）
 
 - **问题**：restore-theme 恢复的旧主题图片经 Astro `getImage()` 走 `/_image` 运行时优化端点，该端点在容器内自取 `/_astro` 源图并要求镜像携带 `client/`（图片热修 H 临时补 `COPY client ./client`）；页面每次请求都要生成/读取优化图，且构建期 `shell-styles`、`widget-data` 等仍是按请求生成的端点。
 - **静态图片**：`scripts/images/build-static-images.mjs` 在 `dev` / `check` / `test` / `build` 前运行（`package.json` 链：content sync → theme sync → images:build → 主命令），用 sharp 把 `src/assets/images/**`（theme:sync 物化）预生成为多宽度 WebP/AVIF，写到 `public/media/images/**`（gitignored），URL 前缀 `/media/images/`；文件名 `<name>-<width>w.<sha256前8>.<format>` 带内容哈希，可长期缓存；同时写出 `src/generated/images/manifest.ts`（纯对象常量，不 import 其他模块，避免架构边界误判）。档位：Banner 桌面 `[1280,1600,1920]`、移动 `[640,828,1080]`（AVIF q55 + WebP q68）；头像 `[128,256,384,512]`（WebP q72）；音乐封面 `[64,128]`（WebP q68）；文章封面 `[320,480,640]`（AVIF+WebP）；`og-cover` 跳过。当前 7 个源图 → 24 个文件约 1.2 MB。
-- **读取**：`src/shared/utils/static-images.ts`（过渡期位于旧主题 `utils/`）导出 `toStaticImageKey`、`buildStaticImageSet(entry, widths?)`、`getStaticImageSet(src, widths?)`；页面（`BannerStage`、`Profile`、`MusicSidebar`、`PostCard`）删除 `astro:assets` `getImage`，改查 manifest；未命中时回退原 URL 或 `resolveImageAsset`。因此运行时不调用 `/_image`，镜像无需为图片优化携带 `client/`（Dockerfile 仍保留 `COPY client ./client` 不影响）。
+- **读取**：`src/shared/utils/static-images.ts`（PR-C 由旧主题 `utils/` 归位）导出 `toStaticImageKey`、`buildStaticImageSet(entry, widths?)`、`getStaticImageSet(src, widths?)`；页面（`BannerStage`、`Profile`、`MusicSidebar`、`PostCard`）删除 `astro:assets` `getImage`，改查 manifest；未命中时回退原 URL 或 `resolveImageAsset`。因此运行时不调用 `/_image`，镜像无需为图片优化携带 `client/`（Dockerfile 仍保留 `COPY client ./client` 不影响）。
 - **静态端点**：`src/pages/shell-styles/[sheet].css.ts`、`src/pages/widget-data/[name].json.ts`、`src/pages/robots.txt.ts` 顶部 `export const prerender = true`；构建后产物位于 `dist/client/shell-styles/*.css`、`dist/client/widget-data/*.json`、`dist/client/robots.txt`（内容：`User-agent: *` / `Disallow: /_astro/` / `Sitemap: <SITE>/sitemap-index.xml`）。`@astrojs/sitemap` 的 `sitemap-index.xml`、`sitemap-0.xml` 也在 `dist/client` 根目录。页面路由本身仍为 SSR，不预渲染。
 - **Nginx 分工**（模板 `../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`）：`/api/`、`/_astro/`、`/assets/`、`/content/`、`/favicon/`、`/media/`、`/shell-styles/`、`/widget-data/` 用 `^~` 前缀直出；`/media/`、`/shell-styles/`、`/_astro/` 为 immutable 长缓存；`/robots.txt`、`/favicon.svg`、`/favicon.ico`（try_files 映射到 `/favicon/favicon.ico`）、`/site.webmanifest`、`/sitemap-*.xml` 为精确/正则静态；`/_image` 与公网 `/healthz` 直接 404；其余静态后缀 `try_files $uri =404`，不回退 Node。以后若要新增运行期 `.xml`/`.json`（如 `/rss.xml`）或 `.txt` 端点，须在该正则之前加例外，否则会被当作静态文件 404。
 - **测试**：`tests/unit/static-images.test.ts` 覆盖 key 归一化、按请求档位过滤 srcset、fallback 取最大档、未命中返回 null、候选 URL 不含 `/_image`（不依赖真实 manifest，使用样本条目）。
@@ -170,8 +170,8 @@ host（组合根）可依赖各模块装配出口
 
 ## 10. 明确的未实现边界（截至 2026-12-31）
 
-- **过渡态（restore-theme）**：页面由恢复的旧 `himi-web` 主题渲染；`/projects/`、`/skills/` 返回 404（无重定向）；旧主题 i18n 固定 zh_CN（运行时 en 待 S2）；旧主题音乐栏/Swup 等随外观恢复；新分层模块保留待 S2 重写。
-- 3B 新分层页面（当前保留在 `modules/*`，未接入路由）：首页、文章（空态）、工具（只读+筛选）、关于（Markdown + 技能）。
+- **过渡态（restore-theme）**：页面组合在 `modules/<name>/application/pages/`（PR-D 薄壳），PR-D 过渡期仍引用恢复的旧 `himi-web` 主题渲染；`/projects/`、`/skills/` 返回 404（无重定向）；旧主题 i18n 固定 zh_CN（运行时 en 待 S2）；旧主题音乐栏/Swup 等随外观恢复。3B 的旧分层页面组件保留供重写参考。
+- **S2 重写进度**：PR-A（构建期源码外移）、PR-B（样式/令牌归位）、PR-C（核心目录归位）、PR-D（页面薄壳 + `LEGACY_MODULE_PAGE_ALLOWLIST`）已完成；后续按页面/组件切片把旧主题重写进新分层，每页重写完成即从白名单移除，最终删除旧主题目录与 `crosscutting/i18n/legacy/`。
 - 文章真实列表/详情/分页、自定义 permalink（模块 7，依赖 `himi-api` 文章接口；当前不造假数据）。
 - 工具的 CRUD/详情/搜索（模块 9；当前只读展示 himi-content 静态配置与数据）。
 - 音乐播放器、内容搜索、RSS/sitemap、分类/标签等页面（业务阶段按 PRD）。
@@ -215,3 +215,4 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | H2：静态图片改为构建期 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（manifest 为 `src/generated/images/manifest.ts`），页面不再用 `getImage`/`/_image`；`shell-styles`、`widget-data`、`robots.txt` 加 `prerender = true`；Nginx 模板新增静态直出并屏蔽 `/_image` 与公网 `/healthz` | 去掉运行时图片优化对容器内 `client/` 的依赖与每请求生成成本；静态文件由 Nginx 直接缓存，Node 只处理 SSR 页面 |
 | 2026-12-31 | S2 PR-A：构建期源码移出 `src/`——`src/integration` → `build/integration`、`src/plugins` → `build/plugins`；`astro.config.mjs` 引入 `./build/integration/index.ts`；`ResolvedHimiPaths` 新增 `buildDir` 以加载 expressive-code 插件；`src/` 仅 4 个 adapter（`utils/{acfun,bilibili,youtube}.ts`、`utils/markdown-assets.ts`）可越界，由 architecture 测试 shrink-only 锁定 | 构建期代码不应与浏览器/SSR 运行时源码同处 `src/`，为 S2 重写清出边界；目录 rename 被外部句柄卡住时改用逐子项 `git mv`，不改策略不绕沙箱 |
 | 2026-12-31 | S2 PR-C：核心目录归位——`src/utils` → `src/shared/utils`、`src/types` → `src/shared/types`、`src/constants` → `src/shared/constants`、`src/config` → `src/crosscutting/config/legacy`（与新层 `src/crosscutting/config/index.ts` 并存，旧配置整体下沉 legacy）；`@utils/`、`@constants/` 别名（tsconfig + `build/integration/aliases.ts`）改指新路径，新增 `@config/` → legacy；`build/integration` 中 `utils/`、`i18n/`、`config/` 的字面路径与 `build/plugins/markdown/manifest.json` 的 `registeredIn` 同步更新；`himi-content/data/*.ts` 的类型导入改为 `@/shared/types/*`，`anime.ts` 的相对导入改为别名 | 旧主题的 types/constants/utils/config 与新层同处 `src/` 根，物理目录不收敛就无法建立“新层不得引用旧主题”的边界；config 保留 `legacy/` 子目录以沿用只减不增的棘轮；`src/components`、`src/layouts` 不动，随 S2 各页面切片重写后再删 |
+| 2026-12-31 | S2 PR-D：页面组合从 `src/pages` 迁入 `modules/<name>/application/pages/*.astro`，`src/pages` 改为薄壳（路由解析、配置开关守卫）；`tests/unit/architecture.test.ts` 新增 `LEGACY_MODULE_PAGE_ALLOWLIST` 锁定过渡期引用旧主题的 4 个模块页面；`src/pages/about.astro`、`tools.astro` 暂留 `LEGACY_PAGE_ALLOWLIST`（仅配置开关 import），`components/layouts` 边界不动 | 页面归属模块应用层，后续逐页重写时把旧主题引用逐个替换并从白名单移除；保持 components/layouts 原归属避免大爆炸搬迁 |
