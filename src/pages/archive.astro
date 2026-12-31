@@ -1,14 +1,6 @@
 ---
-import ArchivePanel from "@components/organisms/ArchivePanel.svelte";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getListedPostsList } from "../shared/utils/content-utils";
-
-const sortedPostsList = await getListedPostsList();
-const archiveSummary = `${sortedPostsList.length} ${i18n(I18nKey.postsCount)}`;
+/** `/archive/` 路由薄壳：页面组合与渲染在 `modules/articles/application/pages/ArticlesPage.astro`。 */
+import ArticlesPage from "@/modules/articles/application/pages/ArticlesPage.astro";
 ---
 
-<MainGridLayout title={i18n(I18nKey.archive)} description={archiveSummary} page="archive">
-	<ArchivePanel sortedPosts={sortedPostsList} client:visible></ArchivePanel>
-</MainGridLayout>
+<ArticlesPage />

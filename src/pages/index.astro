@@ -1,25 +1,6 @@
 ---
-import PostPage from "@components/organisms/PostPage.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getListedPosts } from "@utils/content-utils";
-import { normalizePageSize } from "@utils/pagination";
-import type { Page } from "astro";
-import type { CollectionEntry } from "astro:content";
-import { postListConfig } from "@/crosscutting/config/legacy/postListConfig";
-
-const allPosts = await getListedPosts();
-const pageSize = normalizePageSize(postListConfig.pageSize);
-const page = {
-	data: allPosts.slice(0, pageSize),
-	currentPage: 1,
-	lastPage: 1,
-	start: 0,
-	end: allPosts.length,
-	total: allPosts.length,
-	url: { current: "/", prev: undefined, next: undefined },
-} as unknown as Page<CollectionEntry<"posts">>;
+/** `/` 路由薄壳：页面组合与渲染在 `modules/home/application/pages/HomePage.astro`。 */
+import HomePage from "@/modules/home/application/pages/HomePage.astro";
 ---
 
-<MainGridLayout page="home">
-	<PostPage page={page} />
-</MainGridLayout>
+<HomePage />

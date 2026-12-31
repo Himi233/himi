@@ -1,92 +1,73 @@
 ---
-import Icon from "@/shared/ui/atoms/Icon.astro";
-import ToolCard from "../components/ToolCard.astro";
-import type { ToolsPageData } from "../service";
+/**
+ * 工具页（主入口 `/tools/`）页面组合：配置层规则结合数据层传入交互岛，路由负责开关与编排。
+ * S2 过渡期仍由旧主题组件（ProjectSection + MainGridLayout）渲染，路由薄壳在 `src/pages/tools.astro`。
+ * PR-D 从 `pages/` 迁入，逻辑不变（页面开关守卫留在路由层）；重写该页时移除旧主题引用。
+ */
+import ProjectSection from "@components/organisms/ProjectSection.svelte";
+import I18nKey from "@i18n/i18nKey";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { resolveI18nText } from "@utils/i18n-utils";
+import { projectsConfig } from "@/crosscutting/config/legacy/projectsConfig";
+import { resolveProjectsData } from "@/shared/utils/feature-data";
 
-interface Props {
-  data: ToolsPageData;
-}
+const pageTitle = resolveI18nText(projectsConfig.title, I18nKey.projects);
+const pageDescription = resolveI18nText(projectsConfig.description, I18nKey.projectsBanner);
 
-const { data } = Astro.props;
+const items = resolveProjectsData(projectsConfig);
 ---
 
-<section class="flex flex-col gap-8" aria-labelledby="tools-title" data-tools-page>
-  <header class="flex flex-col gap-2">
-    <h1 id="tools-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.title}</h1>
-    <p class="text-muted">{data.description}</p>
-  </header>
+<MainGridLayout title={pageTitle} description={pageDescription} page="projects">
+	<ProjectSection
+		categories={projectsConfig.categories}
+		items={items}
+		title={pageTitle}
+		subtitle={pageDescription}
+		client:visible
+	/>
 
-  {
-    data.categories.length > 0 && data.tools.length > 0 && (
-      <div class="flex flex-wrap items-center gap-2" role="group" aria-label={data.filterLabel}>
-        <button
-          type="button"
-          data-tool-filter="all"
-          aria-pressed="true"
-          class="rounded-full border border-line px-3 py-1 text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary"
-        >
-          {data.filterAllLabel}
-        </button>
-        {data.categories.map((category) => (
-          <button
-            type="button"
-            data-tool-filter={category.key}
-            aria-pressed="false"
-            class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary"
-          >
-            <Icon name={category.icon} class="h-3.5 w-3.5" />
-            {category.label}
-            <span class="text-xs opacity-70">{category.count}</span>
-          </button>
-        ))}
-      </div>
-    )
-  }
-
-  {
-    data.tools.length === 0 ? (
-      <div class="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-        <p class="font-medium">{data.emptyLabel}</p>
-      </div>
-    ) : (
-      <ul class="grid gap-4 sm:grid-cols-2" data-tool-list>
-        {data.tools.map((tool) => (
-          <li data-tool-category={tool.category}>
-            <ToolCard tool={tool} visitLabel={data.visitLabel} />
-          </li>
-        ))}
-      </ul>
-    )
-  }
-</section>
-
-<script>
-  function initToolsFilters(): void {
-    const roots = document.querySelectorAll<HTMLElement>("[data-tools-page]");
-    for (const root of roots) {
-      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-tool-filter]"));
-      const items = Array.from(root.querySelectorAll<HTMLElement>("[data-tool-category]"));
-      const list = root.querySelector<HTMLElement>("[data-tool-list]");
-      if (buttons.length === 0 || items.length === 0) continue;
-
-      const apply = (filter: string): void => {
-        for (const button of buttons) {
-          button.setAttribute("aria-pressed", String(button.dataset.toolFilter === filter));
-        }
-        let visible = 0;
-        for (const item of items) {
-          const show = filter === "all" || item.dataset.toolCategory === filter;
-          item.hidden = !show;
-          if (show) visible += 1;
-        }
-        if (list !== null) list.hidden = visible === 0;
-      };
-
-      for (const button of buttons) {
-        button.addEventListener("click", () => apply(button.dataset.toolFilter ?? "all"));
-      }
-    }
-  }
-
-  initToolsFilters();
-</script>
+	<!-- Pre-layout before hydration (see himi-web projects.astro). -->
+	<script is:inline>
+	(function () {
+		var grid = document.querySelector(".projects-section__grid");
+		if (!grid) return;
+		grid.setAttribute("data-ssr-shown", "");
+		var done = false;
+		function pack() {
+			var style = getComputedStyle(grid);
+			if (style.display !== "grid") return false;
+			done = true;
+			if (style.gridAutoRows === "auto" || style.gridAutoRows === "normal") return true;
+			var cols = style.gridTemplateColumns.split(" ").filter(Boolean).length;
+			if (!cols) return true;
+			var heights = new Array(cols).fill(0);
+			var cards = grid.children;
+			for (var i = 0; i < cards.length; i++) {
+				var card = cards[i];
+				var shortest = 0;
+				for (var c = 1; c < cols; c++) if (heights[c] < heights[shortest]) shortest = c;
+				var h = card.offsetHeight + 16;
+				card.style.gridColumnStart = String(shortest + 1);
+				card.style.gridRowEnd = "span " + Math.ceil(h / 8);
+				heights[shortest] += h;
+			}
+			return true;
+		}
+		function repackWhenFontsLoad() {
+			if (document.fonts) document.fonts.ready.then(function () { if (grid.isConnected) pack(); });
+		}
+		if (pack()) return repackWhenFontsLoad();
+		var links = document.querySelectorAll('link[rel="stylesheet"]');
+		var observer = new ResizeObserver(check);
+		function check() {
+			if (done || !pack()) return;
+			observer.disconnect();
+			repackWhenFontsLoad();
+			for (var i = 0; i < links.length; i++) links[i].removeEventListener("load", check);
+		}
+		observer.observe(grid);
+		for (var i = 0; i < links.length; i++) links[i].addEventListener("load", check);
+		setTimeout(function () { observer.disconnect(); }, 10000);
+	})();
+	</script>
+</MainGridLayout>

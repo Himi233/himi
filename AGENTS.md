@@ -6,7 +6,7 @@
 
 - 需求基线：`../Himi产品需求分析.md`（v2.0，待评审）；运行与部署：`../Himi基础设施交接.md`；接口约定：`../Himi接口契约.md`（v0.2 骨架，契约先行）。
 - 内容基线：`himi-content` 是唯一内容源，经 `scripts/content/sync.mjs` 物化；映射、白名单与校验规则见 `docs/architecture.md` §5.1。
-- 本仓是独立新前端（无上游模板）。当前 `restore-theme` 分支为旧站外观还原过渡态：`src/pages/{index,archive,tools,about}.astro` 由恢复的旧 `himi-web` 主题源码渲染（`/tools/` 为工具页唯一主入口；`/projects/` 与 `/skills/` 无路由→404，不设重定向）；旧主题目录为过渡态，S2 重写后删除。第 3B 的新分层模块 `modules/{home,articles,tools,about}` 保留待重写/切换；`system` 提供 `/healthz`。
+- 本仓是独立新前端（无上游模板）。旧站外观仍为过渡态：S2 PR-D 起 `src/pages/{index,archive,tools,about}.astro` 是路由薄壳，渲染 `modules/<name>/application/pages/*.astro`，这些模块页面过渡期仍由恢复的旧 `himi-web` 主题源码渲染（`/tools/` 为工具页唯一主入口；`/projects/` 与 `/skills/` 无路由→404，不设重定向）；旧主题目录为只减不增存量，逐页重写后删除。`system` 提供 `/healthz`。
 
 ## 不可违反的架构约束（PRD ARCH）
 
@@ -16,8 +16,8 @@
 - **内容同步**：`himi-content` → 本仓只经 `scripts/content/sync.mjs`（`pnpm.cmd content:sync`）；不手改 `src/generated/content/**`、`public/assets/**`、`public/content/**`。配置只接受白名单 `site/profile/projects/skills/music.yaml` 与 `footer.html`；新增或变更映射、白名单、校验规则时须同步校验、测试与文档。公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验，发布构建使用真实内容。
 - **静态图片（H2）**：本地图片只经 `scripts/images/build-static-images.mjs`（`pnpm.cmd images:build`，`dev`/`check`/`test`/`build` 前自动执行）由 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**` 与 `src/generated/images/manifest.ts`（均 gitignored，不手改）；页面只经 `src/shared/utils/static-images.ts` 读取候选，不再使用 `getImage`/`/_image`。新增图片源/档位须同步脚本 `sourceProfiles`、页面 `widths`、测试与文档。
 - **静态端点**：`shell-styles/[sheet].css.ts`、`widget-data/[name].json.ts`、`robots.txt.ts` 为构建期 `prerender = true` 的静态文件；不要将 `prerender` 用于 SSR 页面。新增运行期 `.xml`/`.json`/`.txt` 路由时须同步 `../himi-deploy` 的 Nginx 模板静态后缀例外。
-- **构建期源码边界（S2 PR-A）**：`build/integration`（旧主题 Astro 集成）与 `build/plugins`（remark/rehype 插件）只服务配置与 Markdown 编译，不得被浏览器端或 SSR 运行时引用；`src/` 仅 `utils/{acfun,bilibili,youtube}.ts` 与 `utils/markdown-assets.ts` 四个 adapter 可越界，由 `tests/unit/architecture.test.ts` 的 shrink-only 清单锁定（越界只减不增，新增须改清单并在 PR 说明理由）。
-- **主题同步（过渡期）**：`scripts/theme/sync.mjs`（`pnpm.cmd theme:sync`）物化 `src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/crosscutting/config/legacy/FooterConfig.html`；不手改这些物化产物；`src/assets/fonts/` 入仓。旧主题源码目录（`src/{components,config,constants,layouts,types,utils}` 等；`integration`、`plugins` 已移出到 `build/`）来自 `himi-web`，当前仅作外观还原过渡态，S2 重写后删除。旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡期，只保留 en/zh_CN；`@i18n/*` 别名指向它），新分层 i18n 在 `src/crosscutting/i18n/`（index.ts + dictionaries），两者在 S2 合并前不得互相新增依赖（架构测试锁定）；旧主题样式与设计令牌集中在 `src/styles/theme/**`（`main.css`、`font-faces.css`、`markdown/**`、`breakpoints.styl`、`tokens.css`），`src/styles/global.css` 是新分层入口；新增样式不得写入 `theme/`。
+- **构建期源码边界（S2 PR-A）**：`build/integration`（旧主题 Astro 集成）与 `build/plugins`（remark/rehype 插件）只服务配置与 Markdown 编译，不得被浏览器端或 SSR 运行时引用；`src/` 仅 `shared/utils/{acfun,bilibili,youtube}.ts` 与 `shared/utils/markdown-assets.ts` 四个 adapter 可越界，由 `tests/unit/architecture.test.ts` 的 shrink-only 清单锁定（越界只减不增，新增须改清单并在 PR 说明理由）。
+- **主题同步（过渡期）**：`scripts/theme/sync.mjs`（`pnpm.cmd theme:sync`）物化 `src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/crosscutting/config/legacy/FooterConfig.html`；不手改这些物化产物；`src/assets/fonts/` 入仓。旧主题源码来自 `himi-web`：PR-C 后原 `utils/`、`types/`、`constants/` 位于 `src/shared/{utils,types,constants}/`，原 `config/` 位于 `src/crosscutting/config/legacy/`，`integration/`、`plugins/` 在 `build/`，`src/components/`、`src/layouts/` 仍在原处；这些路径均属过渡存量（`LEGACY_DIRECTORIES`），S2 逐页重写后删除。旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡期，只保留 en/zh_CN；`@i18n/*` 别名指向它），新分层 i18n 在 `src/crosscutting/i18n/`（index.ts + dictionaries），两者在 S2 合并前不得互相新增依赖（架构测试锁定）；旧主题样式与设计令牌集中在 `src/styles/theme/**`（`main.css`、`font-faces.css`、`markdown/**`、`breakpoints.styl`、`tokens.css`），`src/styles/global.css` 是新分层入口；新增样式不得写入 `theme/`。
 - **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
 - **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
 - **i18n**：首版目标为 `zh-CN` 与 `en`；新分层代码的界面文案走 key 与字典，新增/修改 key 必须同步两种语言字典。过渡期说明：restore-theme 的旧主题页面当前使用旧主题 i18n（由站点配置 zh_CN 决定），运行时 `en` 切换在 S2 重写时恢复。
@@ -45,7 +45,7 @@ pnpm.cmd fonts:check       # 字体 woff2 与预算检查（build 末尾自动�
 
 ## 文档与变更纪律
 
-- **旧主题过渡棘轮**：旧主题目录（见 `tests/unit/architecture.test.ts` 的 `LEGACY_DIRECTORIES`）只减不增；`modules/`、`shared/`、`crosscutting/`、`host/` 不得引用旧主题，`pages/` 只允许 `LEGACY_PAGE_ALLOWLIST` 中的条目，每迁完一个就从清单删除（测试会强制清单与现状一致）。唯一 Icon 实现在 `src/shared/ui/atoms/Icon.svelte`（`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 都指向它）；`src/components/atoms/display/Icon.svelte` 仅为旧组件过渡包装，PR6 删除。
+- **旧主题过渡棘轮**：旧主题目录（见 `tests/unit/architecture.test.ts` 的 `LEGACY_DIRECTORIES`）只减不增；`modules/`、`shared/`、`crosscutting/`、`host/` 不得引用旧主题（唯一例外：`LEGACY_MODULE_PAGE_ALLOWLIST` 的 4 个模块 `application/pages`，PR-D 过渡期仍渲染旧主题），`pages/` 只允许 `LEGACY_PAGE_ALLOWLIST` 中的条目，每迁完一个就从清单删除（测试会强制清单与现状一致）。唯一 Icon 实现在 `src/shared/ui/atoms/Icon.svelte`（`@iconify/svelte` 别名与 `shared/ui/atoms/Icon.astro` 都指向它）；`src/components/atoms/display/Icon.svelte` 仅为旧组件过渡包装，PR6 删除。
 - 改接口先改《Himi接口契约.md》，再同步 `src/shared/contracts`、模块 adapter 与 `himi-api`，并构建验证。
 - 改架构/目录/配置/流程时同步 `docs/architecture.md`、`docs/development.md` 与 README，避免文档与代码漂移。
 - 改内容同步映射、配置白名单或校验规则时，同步 `docs/architecture.md` §5.1、`README.md`、`docs/development.md` 以及 `../himi-content` 的 README / config README。
