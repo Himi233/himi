@@ -45,6 +45,9 @@ export const en = {
   archiveGroupCategory: "By Category",
   archiveGroupTag: "By Tag",
   search: "Search",
+  searchHint: "Type a keyword to start searching",
+  searchUnavailable: "Search index is unavailable",
+  searchNoResults: "No matching results found",
   clear: "Clear",
 
   friends: "Friends",

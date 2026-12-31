@@ -1,0 +1,253 @@
+---
+/**
+ * Umami 分析 / 公开分享统计运行时（新共享壳层单点入口）。
+ *
+ * 配置取自新配置覆盖层 `getUserConfig("umami")`，默认不启用：
+ * - 未配置、或 enable !== true：零输出、零脚本、零外部请求；
+ * - enable === true 且同时配置 websiteId + scriptUrl：输出访问采集脚本
+ *   （data-auto-track="true"，与旧 Layout 行为一致）；
+ * - enable === true 且配置 shareUrl：输出公开统计运行时（样式 + 内联脚本），
+ *   由 oddmisc 集成提供 window.oddmisc 并读取 data-himi-umami DOM 占位。
+ *   这些均为公开统计值；不记录 Cookie、令牌或任何凭据。
+ *
+ * 集成：父布局只需要挂载一次 `<UmamiRuntime />`，不再需要旧 Layout 里
+ * 分散的 umami script 条件 / UmamiRuntime 条件。配置仍由页面构建期读取，
+ * 是公开的静态配置（与旧实现相同，不是秘密）。
+ */
+import { getUserConfig } from "@/crosscutting/site/config-overlay";
+
+interface UmamiConfigShape {
+  enable?: unknown;
+  shareUrl?: unknown;
+  websiteId?: unknown;
+  scriptUrl?: unknown;
+}
+
+function readString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+const rawConfig = getUserConfig("umami");
+const config: UmamiConfigShape | undefined =
+  rawConfig !== null && typeof rawConfig === "object"
+    ? (rawConfig as UmamiConfigShape)
+    : undefined;
+const enabled = config?.enable === true;
+const websiteId = enabled ? readString(config?.websiteId) : "";
+const scriptUrl = enabled ? readString(config?.scriptUrl) : "";
+const shareUrl = enabled ? readString(config?.shareUrl) : "";
+const trackingEnabled = websiteId !== "" && scriptUrl !== "";
+const shareEnabled = shareUrl !== "";
+---
+
+{trackingEnabled && (
+  <script
+    is:inline
+    async
+    src={scriptUrl}
+    data-website-id={websiteId}
+    data-auto-track="true"
+  ></script>
+)}
+
+{shareEnabled && (
+  <>
+  <style is:inline data-himi-umami-runtime>
+    .himi-umami-stats {
+      color: var(--on-surface-variant, var(--color-muted));
+    }
+
+    .himi-umami-stats--meta {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--m3e-space-2, 0.5rem);
+      min-height: 2rem;
+    }
+
+    .himi-umami-stats [data-himi-umami-display] {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--m3e-space-1, 0.25rem) var(--m3e-space-3, 0.75rem);
+      min-inline-size: 0;
+    }
+
+    .himi-umami-stats [data-himi-umami-metric] {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--m3e-space-1, 0.25rem);
+      white-space: nowrap;
+    }
+
+    .himi-umami-stats--meta [data-himi-umami-display] {
+      font: var(--m3e-type-body-medium, 400 0.875rem/1.25rem var(--font-sans, system-ui, sans-serif));
+      font-weight: 500;
+    }
+
+    .himi-umami-stats [data-himi-umami-value] {
+      display: inline-block;
+      inline-size: 7ch;
+      flex: 0 0 7ch;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    .himi-umami-stats--profile {
+      margin-top: var(--m3e-space-3, 0.75rem);
+    }
+
+    .himi-umami-stats--profile hr {
+      margin: var(--m3e-space-2, 0.5rem) 0;
+      border: 0;
+      border-top: 1px dashed var(--outline-variant, var(--color-line));
+    }
+
+    .himi-umami-stats--profile > div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--m3e-space-2, 0.5rem);
+      font: var(--m3e-type-body-small, 400 0.75rem/1rem var(--font-sans, system-ui, sans-serif));
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .himi-umami-stats--profile [data-himi-umami-display] {
+      display: grid;
+      grid-template-columns: auto auto auto;
+      column-gap: var(--m3e-space-2, 0.5rem);
+      width: auto;
+      justify-content: center;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+
+    .himi-umami-stats--profile [data-himi-umami-metric]:first-child {
+      justify-content: flex-end;
+    }
+
+    .himi-umami-stats--profile [data-himi-umami-metric]:last-child {
+      justify-content: flex-start;
+    }
+
+    .himi-umami-stats__separator {
+      color: var(--outline, var(--color-muted));
+    }
+
+    .himi-umami-stats--profile [data-himi-umami-value] {
+      inline-size: auto;
+      flex: 0 0 auto;
+    }
+
+    .himi-umami-stats--profile svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  </style>
+
+  <script is:inline>
+    (() => {
+      if (window.__himiUmamiRuntimeBound) return;
+      window.__himiUmamiRuntimeBound = true;
+      const rootSelector = "[data-himi-umami]";
+      let scheduled = false;
+
+      function formatCount(value) {
+        try {
+          return new Intl.NumberFormat(document.documentElement.lang || undefined, {
+            notation: "compact",
+            compactDisplay: "short",
+            maximumFractionDigits: 1,
+          }).format(value);
+        } catch {
+          return String(value);
+        }
+      }
+
+      function schedule() {
+        if (scheduled) return;
+        scheduled = true;
+        const run = () => {
+          scheduled = false;
+          void loadStats();
+        };
+        if (typeof window.requestAnimationFrame === "function") {
+          window.requestAnimationFrame(run);
+        } else {
+          window.setTimeout(run, 0);
+        }
+      }
+
+      async function loadStats() {
+        const roots = Array.from(document.querySelectorAll(rootSelector)).filter(
+          (root) => !root.dataset.umamiLoaded,
+        );
+        const client = window.oddmisc;
+        if (roots.length === 0 || !client) return;
+
+        const promises = (window.__himiUmamiStatsPromises ??= {});
+        await Promise.all(
+          roots.map(async (root) => {
+            root.dataset.umamiLoaded = "loading";
+            const path = root.dataset.umamiPath;
+            const key = path ? `page:${path}` : "site";
+            try {
+              const request = (promises[key] ??= path
+                ? client.getPageStats(path)
+                : client.getSiteStats());
+              let stats = await request;
+              if (
+                (stats.pageviews || 0) === 0 &&
+                (stats.visits || 0) === 0 &&
+                stats._fromCache
+              ) {
+                if (typeof client.clearCache === "function") client.clearCache();
+                const refreshed = path
+                  ? client.getPageStats(path)
+                  : client.getSiteStats();
+                promises[key] = refreshed;
+                stats = await refreshed;
+              }
+              if (!root.isConnected) return;
+
+              const pageViews = Number.isFinite(stats.pageviews) ? stats.pageviews : 0;
+              const visits = Number.isFinite(stats.visits) ? stats.visits : 0;
+              const pageViewsDisplay = root.querySelector("[data-himi-umami-pageviews]");
+              const visitsDisplay = root.querySelector("[data-himi-umami-visits]");
+              const display = root.querySelector("[data-himi-umami-display]");
+              if (!pageViewsDisplay || !visitsDisplay || !display) {
+                delete root.dataset.umamiLoaded;
+                return;
+              }
+
+              pageViewsDisplay.textContent = formatCount(pageViews);
+              pageViewsDisplay.setAttribute("title", String(pageViews));
+              visitsDisplay.textContent = formatCount(visits);
+              visitsDisplay.setAttribute("title", String(visits));
+              display.setAttribute("aria-busy", "false");
+              root.dataset.umamiLoaded = "true";
+            } catch {
+              delete promises[key];
+              if (!root.isConnected) return;
+              root
+                .querySelector("[data-himi-umami-display]")
+                ?.setAttribute("aria-busy", "false");
+              delete root.dataset.umamiLoaded;
+            }
+          }),
+        );
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", schedule, { once: true });
+      } else {
+        schedule();
+      }
+      window.addEventListener("oddmisc-ready", schedule);
+      document.addEventListener("swup:content:replace", schedule);
+      document.addEventListener("swup:page:view", schedule);
+      document.addEventListener("astro:page-load", schedule);
+    })();
+  </script>
+  </>
+)}

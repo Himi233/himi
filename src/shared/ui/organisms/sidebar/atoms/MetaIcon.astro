@@ -1,0 +1,32 @@
+---
+/** 32px tonal 圆角方块图标徽标（侧栏本地副本，纯装饰）。 */
+import Icon from "../../../atoms/Icon.svelte";
+
+interface Props {
+	icon: string;
+	class?: string;
+	style?: string;
+}
+
+const { icon, class: className, style } = Astro.props;
+---
+
+<span class:list={["m3-meta-icon", className]} style={style} aria-hidden="true">
+	<Icon icon={icon} />
+</span>
+
+<style lang="stylus">
+.m3-meta-icon
+	display: flex
+	align-items: center
+	justify-content: center
+	width: 2rem
+	height: 2rem
+	border-radius: var(--shape-corner-s)
+	background: var(--btn-regular-bg)
+	color: var(--btn-content)
+	flex-shrink: 0
+	> :global(svg)
+		width: 1.25rem
+		height: 1.25rem
+</style>
