@@ -4,6 +4,7 @@ import type { ArticleSummary } from "../domain/types";
 export interface ArticlesPageData {
   readonly title: string;
   readonly description: string;
+  readonly countLabel: string;
   readonly emptyTitle: string;
   readonly emptyDescription: string;
   readonly items: readonly ArticleSummary[];
@@ -18,6 +19,7 @@ export function getArticlesPageData(locale: Locale): ArticlesPageData {
   return {
     title: translate(locale, "articles.title"),
     description: translate(locale, "articles.description"),
+    countLabel: translate(locale, "postsCount"),
     emptyTitle: translate(locale, "articles.empty.title"),
     emptyDescription: translate(locale, "articles.empty.description"),
     items: [],

@@ -5,7 +5,7 @@
  * 背景：全站 SSR 后 `astro:assets` 的 `<Image>` / `<Picture>` / `getImage()` 会把图片
  * 输出为 `/_image?href=...`，每个尺寸/格式都回到 Node 现场转码。这里在构建前用 sharp
  * 预生成多宽度 WebP/AVIF，输出到 `public/media/images/**`（由 Nginx/静态服务器直出），
- * 并写入 `src/generated/images/manifest.ts`，供 `src/utils/static-images.ts` 组装
+ * 源图来自内容同步物化的 `public/assets/images/**`；同时写入 `src/generated/images/manifest.ts`，供 `src/shared/ui/media/static-images.ts` 组装
  * `<picture>` 的 srcset，运行时不再产生 `/_image` 请求。
  *
  * 产物不入库（见 .gitignore）。宽度档位与各消费组件请求的 widths 对齐。
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const SOURCE_DIR = path.join(ROOT, "src", "assets", "images");
+const SOURCE_DIR = path.join(ROOT, "public", "assets", "images");
 const OUTPUT_DIR = path.join(ROOT, "public", "media", "images");
 const MANIFEST_FILE = path.join(ROOT, "src", "generated", "images", "manifest.ts");
 const URL_PREFIX = "/media/images";

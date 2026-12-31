@@ -1,29 +1,82 @@
 ---
 /**
- * 首页（`/`）页面组合：S2 过渡期仍由旧主题组件（PostPage + MainGridLayout）渲染，
- * 路由薄壳在 `src/pages/index.astro`。PR-D 从 `pages/` 迁入，逻辑不变；重写该页时移除旧主题引用。
+ * 首页（`/`）：新分层页面。Banner/侧栏由 AppLayout 提供，内容区只渲染最新文章区块。
+ * 文章主数据源为 himi-api，当前尚无文章接口，因此显示本地化空态。
  */
-import PostPage from "@components/organisms/PostPage.astro";
-import MainGridLayout from "@/shared/ui/layouts/AppLayout.astro";
-import { getListedPosts } from "@utils/content-utils";
-import { normalizePageSize } from "@utils/pagination";
-import type { Page } from "astro";
-import type { CollectionEntry } from "astro:content";
-import { postListConfig } from "@/crosscutting/config/legacy/postListConfig";
+import Icon from "@/shared/ui/atoms/Icon.astro";
+import AppLayout from "@/shared/ui/layouts/AppLayout.astro";
+import { getHomePageData } from "../service";
 
-const allPosts = await getListedPosts();
-const pageSize = normalizePageSize(postListConfig.pageSize);
-const page = {
-	data: allPosts.slice(0, pageSize),
-	currentPage: 1,
-	lastPage: 1,
-	start: 0,
-	end: allPosts.length,
-	total: allPosts.length,
-	url: { current: "/", prev: undefined, next: undefined },
-} as unknown as Page<CollectionEntry<"posts">>;
+const data = getHomePageData(Astro.locals.locale);
 ---
 
-<MainGridLayout page="home">
-	<PostPage page={page} />
-</MainGridLayout>
+<AppLayout page="home">
+  <section class="home-latest" aria-labelledby="home-latest-heading">
+    <header class="home-latest__header">
+      <span class="home-latest__icon" aria-hidden="true">
+        <Icon icon="material-symbols:article-outline-rounded" />
+      </span>
+      <h2 id="home-latest-heading">{data.latestArticlesHeading}</h2>
+    </header>
+    <div class="home-latest__empty">
+      <p class="home-latest__empty-title">{data.emptyTitle}</p>
+      <p class="home-latest__empty-description">{data.emptyDescription}</p>
+    </div>
+  </section>
+</AppLayout>
+
+<style>
+.home-latest {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.25rem 1.5rem;
+  overflow: hidden;
+  border-radius: var(--shape-corner-l);
+  background: var(--card-bg, var(--surface));
+  color: var(--on-surface);
+}
+
+.home-latest__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.home-latest__icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+  font-size: 1.75rem;
+}
+
+.home-latest__header h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.home-latest__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--shape-corner-m);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
+.home-latest__empty-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.home-latest__empty-description {
+  margin: 0;
+  font-size: 0.9rem;
+}
+</style>

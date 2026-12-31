@@ -28,6 +28,12 @@ export interface ToolsPageData {
   readonly description: string;
   readonly filterLabel: string;
   readonly filterAllLabel: string;
+  readonly searchLabel: string;
+  readonly searchPlaceholder: string;
+  readonly clearLabel: string;
+  readonly noResultsLabel: string;
+  readonly countLabel: string;
+  readonly featuredLabel: string;
   readonly visitLabel: string;
   readonly emptyLabel: string;
   readonly categories: readonly ToolCategoryView[];
@@ -64,6 +70,12 @@ export function getToolsPageData(locale: Locale): ToolsPageData {
     description: translate(locale, "tools.description"),
     filterLabel: translate(locale, "tools.filterLabel"),
     filterAllLabel: translate(locale, "tools.filterAll"),
+    searchLabel: translate(locale, "tools.searchLabel"),
+    searchPlaceholder: translate(locale, "tools.searchPlaceholder"),
+    clearLabel: translate(locale, "tools.clear"),
+    noResultsLabel: translate(locale, "tools.noResults"),
+    countLabel: translate(locale, "tools.count"),
+    featuredLabel: translate(locale, "tools.featured"),
     visitLabel: translate(locale, "tools.visit"),
     emptyLabel: translate(locale, "tools.empty"),
     categories,

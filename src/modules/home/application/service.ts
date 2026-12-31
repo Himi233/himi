@@ -25,6 +25,8 @@ export interface HomePageData {
   readonly banner: HomeBanner;
   readonly profile: HomeProfile;
   readonly latestArticlesHeading: string;
+  readonly emptyTitle: string;
+  readonly emptyDescription: string;
 }
 
 /** 首页数据装配：Banner 文案/图片、站长简介与链接均来自 himi-content 物化数据。 */
@@ -52,5 +54,7 @@ export function getHomePageData(locale: Locale): HomePageData {
       })),
     },
     latestArticlesHeading: translate(locale, "home.latestArticles"),
+    emptyTitle: translate(locale, "articles.empty.title"),
+    emptyDescription: translate(locale, "articles.empty.description"),
   };
 }
