@@ -7,7 +7,6 @@
  *   具体文件导入（`@/crosscutting/config/legacy/siteConfig`），禁止走本 barrel，避免循环依赖。
  */
 
-export { aboutConfig } from "./aboutConfig";
 export { albumsConfig } from "./albumsConfig";
 export {
 	animeConfig,

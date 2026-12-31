@@ -7,7 +7,7 @@ import {
   skillsConfig,
   skillsData,
 } from "@/crosscutting/content";
-import { getAboutPageData } from "@/modules/about/application/service";
+import { createAboutModule } from "@/modules/about";
 import { groupSkills } from "@/modules/about/domain/skills";
 import { getArticlesPageData } from "@/modules/articles/application/service";
 import { getHomePageData } from "@/modules/home/application/service";
@@ -55,8 +55,8 @@ describe("public content pages data", () => {
   });
 
   it("about renders markdown and groups skills in configured category order", () => {
-    const zh = getAboutPageData("zh-CN");
-    expect(zh.html).toContain("<h1>");
+    const zh = createAboutModule().getAboutPage("zh-CN");
+    expect(zh.html).toContain("<h1 id=");
     expect(zh.title).toBe("关于");
     expect(zh.skills.title).toBe("技能清单");
     const total = zh.skills.groups.reduce((sum, group) => sum + group.items.length, 0);
@@ -68,7 +68,12 @@ describe("public content pages data", () => {
     );
     expect(zh.skills.groups.flatMap((group) => group.items).every((item) => item.levelLabel !== undefined)).toBe(true);
     const withLevel = zh.skills.groups.flatMap((group) => group.items).find((item) => item.levelLabel !== undefined);
-    expect(withLevel?.levelLabel).toBe("中级");
+    expect(withLevel?.levelLabel).toBe("熟悉");
+
+    const en = createAboutModule().getAboutPage("en");
+    expect(en.title).toBe("About");
+    expect(en.skills.items[0]?.levelLabel).toBe("Intermediate");
+    expect(en.skills.countLabel).toBe("skills");
   });
 
   it("groupSkills omits empty categories and keeps configured order", () => {
