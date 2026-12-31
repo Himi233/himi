@@ -56,8 +56,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/roboto':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.1
+        version: 6.0.1
       '@iconify-json/fa7-brands':
         specifier: 1.2.4
         version: 1.2.4
@@ -1364,8 +1364,8 @@ packages:
   '@fontsource/outfit@5.3.1':
     resolution: {integrity: sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==}
 
-  '@fontsource/roboto@5.3.1':
-    resolution: {integrity: sha512-tkzW42hwQnrcWdr3yjZldgTslD3z9l8z93BE478r/hAWTDKoq4fZR6tgAaGVheYH8j+M/ffa8R8iaDPsau2fyw==}
+  '@fontsource/roboto@6.0.1':
+    resolution: {integrity: sha512-vdcvuq21Y9QqxGDDIbS/vMvTO/XtuaTmDawxeHVno6xX2gTKclNu6JFJZchD+PIgaja1Gh+LUezJVy9A0xLAZA==}
 
   '@iconify-json/fa7-brands@1.2.4':
     resolution: {integrity: sha512-60acXyxhQl1lddBH5YGzfQLkzlP9jqNcblFmgel7lJpgsVx/4QmrXAL90ARb8XhHX7dFMGRDmlqER9mq8aaz2g==}
@@ -7310,7 +7310,7 @@ snapshots:
 
   '@fontsource/outfit@5.3.1': {}
 
-  '@fontsource/roboto@5.3.1': {}
+  '@fontsource/roboto@6.0.1': {}
 
   '@iconify-json/fa7-brands@1.2.4':
     dependencies:
