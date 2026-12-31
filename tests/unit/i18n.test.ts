@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectLocale, isLocale, translate, translator } from "@/crosscutting/i18n";
 import { en } from "@/crosscutting/i18n/dictionaries/en";
 import { zhCN } from "@/crosscutting/i18n/dictionaries/zh-CN";
+import { documentLanguage } from "@/crosscutting/i18n/document-language";
 
 describe("i18n", () => {
   it("falls back to zh-CN when no or unknown Accept-Language is provided", () => {
@@ -20,6 +21,12 @@ describe("i18n", () => {
     expect(isLocale("zh-CN")).toBe(true);
     expect(isLocale("en")).toBe(true);
     expect(isLocale("zh")).toBe(false);
+  });
+
+  it("defaults the document language to the request locale", () => {
+    expect(documentLanguage("zh-CN")).toBe("zh-CN");
+    expect(documentLanguage("en")).toBe("en");
+    expect(documentLanguage("en", "zh_CN")).toBe("zh-CN");
   });
 
   it("translates keys for both locales", () => {
