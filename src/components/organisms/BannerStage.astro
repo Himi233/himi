@@ -1,8 +1,8 @@
 ---
-import { getImage } from "astro:assets";
 import BannerWaves from "@components/molecules/BannerWaves.astro";
 import Icon from "@iconify/svelte";
 import { resolveImageAsset } from "@utils/asset-utils";
+import { getStaticImageSet } from "@utils/static-images";
 import { url } from "@utils/url-utils";
 import { siteConfig } from "@/config";
 import type { SidebarPage } from "@/types/sidebarConfig";
@@ -39,6 +39,19 @@ const optimizeBannerImage = async (
 	src: string,
 	viewport: "desktop" | "mobile",
 ): Promise<ResponsiveBannerImage> => {
+	const requestedWidths =
+		viewport === "desktop" ? [1280, 1600, 1920] : [640, 828, 1080];
+	// 构建期预生成的静态候选（public/media/images/**），不经过 /_image。
+	const staticSet = getStaticImageSet(src, requestedWidths);
+	if (staticSet) {
+		return {
+			fallback: staticSet.fallback,
+			avifSrcset: staticSet.avifSrcset,
+			webpSrcset: staticSet.webpSrcset,
+			width: staticSet.width,
+			height: staticSet.height,
+		};
+	}
 	const resolved = await resolveImageAsset(src);
 	if (typeof resolved === "string") {
 		return {
@@ -47,35 +60,10 @@ const optimizeBannerImage = async (
 			webpSrcset: "",
 		};
 	}
-
-	const requestedWidths =
-		viewport === "desktop" ? [1280, 1600, 1920] : [640, 828, 1080];
-	const widths = [
-		...new Set([
-			...requestedWidths.filter((width) => width <= resolved.width),
-			Math.min(requestedWidths.at(-1) ?? resolved.width, resolved.width),
-		]),
-	].sort((a, b) => a - b);
-	const createCandidates = async (format: "avif" | "webp", quality: number) =>
-		Promise.all(
-			widths.map(async (width) => ({
-				width,
-				image: await getImage({ src: resolved, width, format, quality }),
-			})),
-		);
-	const [avif, webp] = await Promise.all([
-		createCandidates("avif", 55),
-		createCandidates("webp", 68),
-	]);
-	const fallback = webp.at(-1)?.image.src ?? resolved.src;
 	return {
-		fallback,
-		avifSrcset: avif
-			.map(({ image, width }) => `${image.src} ${width}w`)
-			.join(", "),
-		webpSrcset: webp
-			.map(({ image, width }) => `${image.src} ${width}w`)
-			.join(", "),
+		fallback: resolved.src,
+		avifSrcset: "",
+		webpSrcset: "",
 		width: resolved.width,
 		height: resolved.height,
 	};

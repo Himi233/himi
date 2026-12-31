@@ -2,7 +2,7 @@
 
 Himi 个人站点的前端项目：全站 SSR（Astro 7 + Svelte 5 + TypeScript strict + Tailwind CSS 4；服务端请求经 ky 2.3 封装的共享 HTTP 客户端）。所有页面在请求时由 Node 服务端渲染；Node 作为 BFF 调用 `himi-api`；静态内容由 `himi-content` 经同步脚本物化后进入构建（不手改物化产物）。
 
-> **状态（2026-12-31，图片热修 H 与 S1 治理完成）**：基础设施第 2/3/3B/4 部分、S0 外观还原与图片热修（H）已完成并上线——线上 `current` → release `20261231030914`（`main` `02ff8ce`；Node 容器 `web-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出；镜像已含 `client/` 供 Astro `/_image/` 自取源图，Nginx 直出 `/favicon/` 与 `/site.webmanifest`）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
+> **状态（2026-12-31，H2 静态图片与静态端点已完成，随本次发布上线）**：基础设施第 2/3/3B/4 部分、S0 外观还原与图片热修（H）已完成并上线——H2 前线上 `current` → release `20261231030914`（`main` `02ff8ce`；Node 容器 `web-ssr` 监听 `127.0.0.1:4321`，OpenResty 页面反代 + 静态直出；镜像已含 `client/` 供 Astro `/_image/` 自取源图，Nginx 直出 `/favicon/` 与 `/site.webmanifest`）。**H2（本次）**：站点图片改为构建期由 `scripts/images/build-static-images.mjs` 用 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（`/media/...` 静态直出），页面不再使用 Astro `/_image` 优化端点；`shell-styles`、`widget-data`、`robots.txt` 改为构建期 `prerender` 静态文件，Nginx 模板同步补齐静态直出与 `^~ /api/`（H2 的线上发布记录见 `../himi-deploy/docs/deployment.md`）。本版为“最大程度还原旧站外观”的过渡态：恢复旧 `himi-web` 的主题外壳/组件/样式/音乐栏/Swup 与主题切换；对外路由为首页 `/`、文章 `/archive/`（空态）、工具 `/tools/`（唯一主入口）、关于 `/about/`（`#skills`）与 `/healthz`；`/projects/` 与 `/skills/` **不提供（404）**，不设重定向。旧主题 i18n 由站点配置（zh_CN）决定，运行时 `en` 切换尚未恢复（S2 重写时处理）。新分层模块 `home/articles/tools/about` 仍保留，待 S2 重写进新分层后删除旧主题代码。文章主数据源为 `himi-api`，接口未建前只呈空态。
 >
 > **治理（S1，2026-12-31）**：`Himi233/himi` 已转私有；`himi-content`、`himi-api`、`himi-deploy` 的 `infra/himi-v2` 已合并 main（`ade9356` / `47098de` / `2251bda`）；旧 `himi-web` 静态部署已清理并归档（服务器备份 `himi-web-static-releases-20261231.tar.gz`）。GitHub 免费账户的个人私有仓不支持分支保护/Rulesets（API 403），`main` 保护暂无法启用，继续以人工流程执行 PR + CI；待维护者在“升级 GitHub Pro / 改为公开 / 维持私有+手工约束”之间决定。S2（旧主题重写进新分层）、S3（开源治理）尚未开始。
 
@@ -27,6 +27,7 @@ pnpm.cmd test         # Vitest
 pnpm.cmd build        # 产出 dist/client（静态资源）+ dist/server（Node 入口）
 pnpm.cmd start        # node --env-file-if-exists=.env ./dist/server/entry.mjs
 pnpm.cmd theme:sync   # 过渡期：旧主题数据/文本/图片物化与站点覆盖合并（dev/check/test/build 前自动执行）
+pnpm.cmd images:build # 构建期静态图片：sharp 生成 public/media/images/** 与 src/generated/images/manifest.ts（dev/check/test/build 前自动执行）
 pnpm.cmd fonts:check  # 字体子集与预算检查（build 末尾自动执行；扫描纯 SSR server chunk 内联 @font-face）
 pnpm.cmd lint         # biome check
 pnpm.cmd format       # biome format --write .
@@ -47,6 +48,11 @@ pnpm.cmd format       # biome format --write .
 | `/about/` | 关于页：渲染 `content/spec/about.md` + 技能数据（`#skills` 锚点） |
 | `/skills/` | 不提供（404；技能清单固定在 `/about/#skills`） |
 | `/healthz` | Node 健康检查 JSON |
+| `/robots.txt` | 构建期预渲染（`src/pages/robots.txt.ts`，`prerender = true`）：`Disallow: /_astro/` 与 `Sitemap` |
+| `/sitemap-index.xml`、`/sitemap-0.xml` | `@astrojs/sitemap` 构建期产物 |
+| `/shell-styles/<sheet>.css`、`/widget-data/<name>.json` | 旧主题静态端点，构建期 `prerender` 到 `dist/client` |
+| `/media/images/**` | H2 预生成的多宽度 WebP/AVIF（`public/media/`，gitignored；构建时生成） |
+| `/_image` | 已关闭（不再使用 Astro 图片优化端点；Nginx 模板直接 404） |
 | `/posts/<slug>/`、`/login`、`/register`、`/me`、`/admin/` | 尚未实现（业务开发阶段，模块 7 / 2 / 11 / 13） |
 
 ## 内容同步（himi-content → himi）
@@ -72,6 +78,13 @@ pnpm.cmd content:check     # 校验并比对磁盘产物是否与内容源一致
 - 新分层代码（`modules/*`、`shared/*`、`crosscutting/*`）仍保留，待 S2 将主题重写进新分层后替换；旧主题目录为过渡态。
 - 已知限制：旧主题 i18n 由站点配置（当前 zh_CN）决定，运行时 `en` 切换尚未恢复；恢复的旧主题源码的许可与第三方声明需随重写补齐。
 
+## 静态图片与静态端点（H2）
+
+- 图片在构建期由 `scripts/images/build-static-images.mjs` 用 sharp 预生成多档 WebP / AVIF 到 `public/media/images/**`（gitignored，URL 前缀 `/media/images/`），并写出 `src/generated/images/manifest.ts`（同样 gitignored、不手改）。`dev` / `check` / `test` / `build` 前自动执行；也可单独 `pnpm.cmd images:build`。
+- 页面统一经 `src/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 查 manifest，得到 `fallback` / `webpSrcset` / `avifSrcset` / 宽高；Banner、头像、音乐封面、文章卡片封面已接入。manifest 未命中时回退原图 URL 或 `resolveImageAsset`，不再调用 `getImage`，因此运行时不需要 `/_image`，也不依赖容器内 `/app/client` 自取源图。
+- 档位（见脚本 `sourceProfiles`）：Banner 桌面 `1280/1600/1920`、移动 `640/828/1080`（WebP + AVIF）；头像 `128/256/384/512`、音乐封面 `64/128`、文章封面 `320/480/640`（WebP）；`og-cover` 跳过。
+- `src/pages/shell-styles/[sheet].css.ts`、`src/pages/widget-data/[name].json.ts` 与新增 `src/pages/robots.txt.ts` 均 `export const prerender = true`，由构建期生成到 `dist/client`（页面本身仍为全站 SSR）。Nginx 模板（`../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`）为 `/media/`、`/shell-styles/`、`/widget-data/`、`/robots.txt`、`/sitemap-*.xml`、`/favicon.ico` 增加静态直出与缓存，`/_image` 与公网 `/healthz` 直接 404，其余静态后缀 `try_files $uri =404`（不回退 Node）。
+
 ## 环境变量
 
 | 变量 | 默认值 | 说明 |
@@ -96,8 +109,11 @@ src/
   crosscutting/             config / i18n / logger / error / guards / http headers
   crosscutting/content/     内容读取层：生成 JSON 类型化入口、manifest、资源 URL 解析、服务端 Markdown 渲染（markdown-it）
   generated/content/        物化产物（gitignored，只由 content:sync 生成）
-  styles/global.css         Tailwind 4 + 设计令牌
-scripts/content/            内容同步：pipeline.mjs（校验/构建产物）与 sync.mjs（CLI）
+-  styles/global.css         Tailwind 4 + 设计令牌
+  utils/static-images.ts     静态图片 manifest 查询（过渡期位于旧主题 utils/；纯函数 buildStaticImageSet 可单测）
+  generated/images/manifest.ts  H2 静态图片产物清单（gitignored，只由 images:build 生成）
+  scripts/content/            内容同步：pipeline.mjs（校验/构建产物）与 sync.mjs（CLI）
+  scripts/images/             静态图片构建：build-static-images.mjs（sharp → public/media/images/** + manifest）
 tests/unit/                 Vitest 单元测试
   fixtures/content/         CI/单测用最小内容夹具（非真实内容）
 docs/                       架构与开发文档

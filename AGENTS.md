@@ -14,6 +14,8 @@
 - **Node BFF**：浏览器只与本站同源交互；登录态读写经 Node 转发并由 Node 透传 `Set-Cookie`。只有基础设施层（`shared/infrastructure`、`modules/*/infrastructure`）可以发起外部 HTTP 请求。
 - **请求库与端口**：出站 HTTP 统一经 `HttpClient`（`shared/infrastructure/http/client.ts`，内部使用 **ky**）；只有该目录可以 `import "ky"`。模块的出站能力由 `domain` 定义端口接口（例如 `AuthGateway`），`infrastructure` 用共享 `HttpClient` 实现并做 DTO/错误映射；`application` 依赖注入的端口，不依赖具体实现，也不得直接引 ky 或 fetch。
 - **内容同步**：`himi-content` → 本仓只经 `scripts/content/sync.mjs`（`pnpm.cmd content:sync`）；不手改 `src/generated/content/**`、`public/assets/**`、`public/content/**`。配置只接受白名单 `site/profile/projects/skills/music.yaml` 与 `footer.html`；新增或变更映射、白名单、校验规则时须同步校验、测试与文档。公共仓 CI 使用 `tests/fixtures/content` 夹具；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验，发布构建使用真实内容。
+- **静态图片（H2）**：本地图片只经 `scripts/images/build-static-images.mjs`（`pnpm.cmd images:build`，`dev`/`check`/`test`/`build` 前自动执行）由 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**` 与 `src/generated/images/manifest.ts`（均 gitignored，不手改）；页面只经 `src/utils/static-images.ts` 读取候选，不再使用 `getImage`/`/_image`。新增图片源/档位须同步脚本 `sourceProfiles`、页面 `widths`、测试与文档。
+- **静态端点**：`shell-styles/[sheet].css.ts`、`widget-data/[name].json.ts`、`robots.txt.ts` 为构建期 `prerender = true` 的静态文件；不要将 `prerender` 用于 SSR 页面。新增运行期 `.xml`/`.json`/`.txt` 路由时须同步 `../himi-deploy` 的 Nginx 模板静态后缀例外。
 - **主题同步（过渡期）**：`scripts/theme/sync.mjs`（`pnpm.cmd theme:sync`）物化 `src/content`、`src/data`、`src/user/user-config.ts`、`src/assets/images`、`src/config/FooterConfig.html`；不手改这些物化产物；`src/assets/fonts/` 入仓。旧主题源码目录（`src/{components,config,constants,integration,layouts,plugins,types,utils}` 等）来自 `himi-web`，当前仅作外观还原过渡态，S2 重写后删除。旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡期，只保留 en/zh_CN；`@i18n/*` 别名指向它），新分层 i18n 在 `src/crosscutting/i18n/`（index.ts + dictionaries），两者在 S2 合并前不得互相新增依赖（架构测试锁定）；旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`。
 - **三层校验**：浏览器端（即时反馈）→ Node 服务端（守卫、表单/查询校验、会话校验）→ `himi-api`（权威层）。前端校验不替代后端校验；后端始终重验角色、归属、状态与唯一性。
 - **分层与依赖方向**（ARCH-06）：`src/pages` 薄壳 → `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `shared/infrastructure` + `crosscutting`；`modules/<name>/infrastructure` 实现该模块 `domain` 定义的能力；跨模块只能经 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；`host` 组合根可依赖各模块装配出口。模块组件不得直连 HTTP 或读取服务端状态。
@@ -36,6 +38,7 @@ pnpm.cmd content:sync      # himi-content → src/generated/content + public（d
 pnpm.cmd content:validate  # 只校验内容源，不写盘
 pnpm.cmd content:check     # 比对物化产物与内容源，不写盘
 pnpm.cmd theme:sync        # 过渡期：旧主题物化与站点覆盖合并（dev/check/test/build 前自动执行）
+pnpm.cmd images:build      # H2 静态图片：sharp 预生成 public/media/images/** 与 src/generated/images/manifest.ts（dev/check/test/build 前自动执行）
 pnpm.cmd fonts:check       # 字体 woff2 与预算检查（build 末尾自动执行）
 ```
 

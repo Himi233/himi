@@ -24,9 +24,10 @@ pnpm.cmd install
 | `pnpm.cmd start` | 以 `.env`（若存在）启动 `dist/server/entry.mjs`（先同步内容） |
 | `pnpm.cmd content:sync` / `content:validate` / `content:check` | 手动同步 / 只校验 / 比对物化产物与内容源（后两者不写盘） |
 | `pnpm.cmd theme:sync` | 过渡期：旧主题数据/文本/图片物化与站点覆盖合并 |
+| `pnpm.cmd images:build` | H2 静态图片：sharp 将 `src/assets/images/**` 预生成为多宽度 WebP/AVIF（`public/media/images/**`）并写 `src/generated/images/manifest.ts` |
 | `pnpm.cmd lint` / `format` | Biome 检查 / 格式化 |
 
-> `dev`/`check`/`test`/`build`/`start` 前依次自动执行 `content:sync` 与 `theme:sync`；手工执行对应命令时按需单独运行。
+> `dev`/`check`/`test`/`build` 前依次自动执行 `content:sync`、`theme:sync` 与 `images:build`；`start` 只启动已构建产物；手工执行对应命令时按需单独运行。
 
 ## 本地跑起生产构建
 
@@ -58,6 +59,13 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 - CI 用夹具 `tests/fixtures/content`（`CONTENT_DIR=tests/fixtures/content`）；真实内容由 `himi-content` 调用本仓可复用 `.github/workflows/content-validate.yml` 校验；发布构建需使用真实 `himi-content`。
 - 映射、校验规则、manifest 与 favicon 缺口说明见 `docs/architecture.md` §5.1。
 
+## 静态图片与静态端点（H2）
+
+- `pnpm.cmd images:build`（`scripts/images/build-static-images.mjs`）用 sharp 在构建期生成 7 个源图的 24 份 WebP/AVIF 到 `public/media/images/**`（gitignored，URL `/media/images/...`，文件名带内容哈希），并写出 `src/generated/images/manifest.ts`（gitignored，不手改）。档位与动图/大图策略见脚本 `sourceProfiles`；`og-cover` 跳过。
+- 页面统一经 `src/utils/static-images.ts` 的 `getStaticImageSet(src, widths)` 读取候选（Banner / Profile / MusicSidebar / PostCard）；未命中回退原图或 `resolveImageAsset`。不再调用 Astro `getImage`，也没有 `/_image` 链接；新增图片源或档位要同步脚本、页面 widths 与 `tests/unit/static-images.test.ts`，并更新 `docs/architecture.md` §5.2。
+- `shell-styles/[sheet].css.ts`、`widget-data/[name].json.ts`、`robots.txt.ts` 均 `prerender = true`：构建后位于 `dist/client/shell-styles/`、`dist/client/widget-data/`、`dist/client/robots.txt`。页面路由仍全部 SSR；不要把这些 `prerender` 推广到页面。
+- 本地验证：`pnpm.cmd build` 后 `node dist/server/entry.mjs`，首页 HTML 中 `/_image` 计数应为 0、`/media/images/` 引用存在；`/robots.txt`、`/shell-styles/<hash>.css`、`/widget-data/calendar.json` 返回 200。Nginx 模板同步见 `../himi-deploy/deploy/frontend/nginx/conf.d/himi.conf.example`。
+
 ## 主题同步与公共内容页（restore-theme 过渡态）
 
 - **旧主题恢复**：`restore-theme` 分支从 `himi-web`（MIT，上游 Shirone）恢复了旧主题源码（`src/components`、`src/config`、`src/constants`、`src/integration`、`src/layouts`、`src/plugins`、`src/types`、`src/utils`、旧样式等）并接管 `src/pages/{index,archive,tools,about}.astro` 的渲染（旧主题外壳、音乐栏、Swup、主题切换随之恢复）。这些目录为过渡态，S2 重写进新分层后删除；Biome 已排除旧主题目录。旧主题 i18n 运行时已迁到 `src/crosscutting/i18n/legacy/`（`@i18n/*` 别名指向该目录，仅 en/zh_CN），旧主题设计令牌迁到 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入）。
@@ -86,7 +94,7 @@ curl.exe -s -o NUL -w '404=%{http_code}\\n' http://127.0.0.1:4321/no-such-page
 ## 测试
 
 - `tests/unit/`：vitest，覆盖 config、i18n、guards、HTTP 客户端（ky：成功/ProblemDetails/GET 重试与 POST 不重试/网络/超时/204/非法 JSON/mock）、架构边界静态检查（`architecture.test.ts`，含 ky 仅允许在 `shared/infrastructure/http/`）与内容同步（`content-pipeline.test.ts`、`content-loader.test.ts`、`content-assets.test.ts`）。
-- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）；当前共 11 文件 56 项测试（含内容管线夹具 `about-illustration.webp`、工具页文案/路由变更适配、旧主题过渡棘轮与 legacy i18n 隔离断言）。
+- 公共内容页与 Markdown 测试：`pages.test.ts`（首页 Banner/简介/最新文章区、文章空态、工具映射、关于技能分组）、`content-markdown.test.ts`（图片改写/alt/loading、外链 `noopener noreferrer`、站内链接、原始 HTML 转义）、`static-images.test.ts`（H2：key 归一化 / 档位过滤 / 无 `/_image` 候选）；当前共 12 文件 59 项测试（含内容管线夹具 `about-illustration.webp`、工具页文案/路由变更适配、旧主题过渡棘轮与 legacy i18n 隔离断言）。
 - 运行：`pnpm.cmd test`。HTTP 测试一律注入 `fetchImpl`（经 ky 的 `fetch` 选项），禁止访问真实网络。
 - 字体：`pnpm.cmd fonts:check` 在 build 末尾自动执行，扫描 `dist` 下 `.html/.css/.mjs/.js` 中的 `url(...)` 字体引用并在 `dist/client` 解析（纯 SSR 的 `@font-face` 内联在 server chunk），校验无远程/未压缩字体与预算；当前 4 个 woff2 共 305.4 KB（预算 6144 KB）。
 - Playwright 未加入项目依赖；本地外观验收使用缓存中的 playwright-core + Edge headless（截图见 artifacts `20261231-Himi样式还原/screenshots`）。
