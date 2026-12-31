@@ -8,15 +8,15 @@
 
 /** Palette style — mirrors `com.materialkolor.PaletteStyle`. */
 export const MC_STYLES = [
-	"tonalSpot",
-	"vibrant",
-	"content",
-	"expressive",
-	"rainbow",
-	"fruitSalad",
-	"monochrome",
-	"neutral",
-	"fidelity",
+  "tonalSpot",
+  "vibrant",
+  "content",
+  "expressive",
+  "rainbow",
+  "fruitSalad",
+  "monochrome",
+  "neutral",
+  "fidelity",
 ] as const;
 export type McStyle = (typeof MC_STYLES)[number];
 
