@@ -177,7 +177,7 @@ $effect(() => {
 </Card>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 .devices-section
 	&__loading

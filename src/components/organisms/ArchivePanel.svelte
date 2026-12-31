@@ -244,7 +244,7 @@ $effect(() => {
 </Card>
 
 <style lang="stylus">
-@import "../../styles/breakpoints.styl"
+@import "../../styles/theme/breakpoints.styl"
 
 :global(.archive-panel)
 	@media (max-width: bp-sm - 1px)

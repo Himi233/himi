@@ -5,107 +5,107 @@
 		{
 			"id": "abbreviations",
 			"syntaxes": ["abbreviation"],
-			"styles": ["src/styles/markdown/abbreviations.css"]
+			"styles": ["src/styles/theme/markdown/abbreviations.css"]
 		},
 		{
 			"id": "acfun",
 			"syntaxes": ["acfun"],
-			"styles": ["src/styles/markdown/acfun.css"]
+			"styles": ["src/styles/theme/markdown/acfun.css"]
 		},
 		{
 			"id": "admonitions",
 			"syntaxes": ["admonition"],
-			"styles": ["src/styles/markdown/admonitions.css"]
+			"styles": ["src/styles/theme/markdown/admonitions.css"]
 		},
 		{
 			"id": "artplayer",
 			"syntaxes": ["artplayer"],
-			"styles": ["src/styles/markdown/artplayer.css"]
+			"styles": ["src/styles/theme/markdown/artplayer.css"]
 		},
 		{
 			"id": "audio-reader",
 			"syntaxes": ["audio-reader"],
-			"styles": ["src/styles/markdown/audio-reader.css"]
+			"styles": ["src/styles/theme/markdown/audio-reader.css"]
 		},
 		{
 			"id": "bilibili",
 			"syntaxes": ["bilibili"],
-			"styles": ["src/styles/markdown/bilibili.css"]
+			"styles": ["src/styles/theme/markdown/bilibili.css"]
 		},
 		{
 			"id": "collapse-panels",
 			"syntaxes": ["collapse-panels"],
-			"styles": ["src/styles/markdown/collapse-panels.css"]
+			"styles": ["src/styles/theme/markdown/collapse-panels.css"]
 		},
 		{
 			"id": "content-annotations",
 			"syntaxes": ["content-annotation"],
-			"styles": ["src/styles/markdown/content-annotations.css"]
+			"styles": ["src/styles/theme/markdown/content-annotations.css"]
 		},
 		{
 			"id": "expressive-code",
 			"syntaxes": ["expressive-code"],
-			"styles": ["src/styles/markdown/expressive-code.css"]
+			"styles": ["src/styles/theme/markdown/expressive-code.css"]
 		},
 		{
 			"id": "fields",
 			"syntaxes": ["fields"],
-			"styles": ["src/styles/markdown/fields.css"]
+			"styles": ["src/styles/theme/markdown/fields.css"]
 		},
 		{
 			"id": "github-card",
 			"syntaxes": ["github-card"],
-			"styles": ["src/styles/markdown/github-card.css"]
+			"styles": ["src/styles/theme/markdown/github-card.css"]
 		},
 		{
 			"id": "image-grids",
 			"syntaxes": ["image-grid"],
-			"styles": ["src/styles/markdown/image-grids.css"]
+			"styles": ["src/styles/theme/markdown/image-grids.css"]
 		},
 		{
 			"id": "image-presentations",
 			"syntaxes": ["image-presentation"],
-			"styles": ["src/styles/markdown/image-presentations.css"]
+			"styles": ["src/styles/theme/markdown/image-presentations.css"]
 		},
 		{
 			"id": "marker",
 			"syntaxes": ["marker"],
-			"styles": ["src/styles/markdown/marker.css"]
+			"styles": ["src/styles/theme/markdown/marker.css"]
 		},
 		{
 			"id": "math",
 			"syntaxes": ["math"],
-			"styles": ["src/styles/markdown/math.css"]
+			"styles": ["src/styles/theme/markdown/math.css"]
 		},
 		{
 			"id": "mermaid",
 			"syntaxes": ["mermaid"],
-			"styles": ["src/styles/mermaid.css"]
+			"styles": ["src/styles/theme/mermaid.css"]
 		},
 		{
 			"id": "option-groups",
 			"syntaxes": ["option-groups"],
-			"styles": ["src/styles/markdown/option-groups.css"]
+			"styles": ["src/styles/theme/markdown/option-groups.css"]
 		},
 		{
 			"id": "spoiler",
 			"syntaxes": ["spoiler"],
-			"styles": ["src/styles/markdown/spoiler.css"]
+			"styles": ["src/styles/theme/markdown/spoiler.css"]
 		},
 		{
 			"id": "steps",
 			"syntaxes": ["steps"],
-			"styles": ["src/styles/markdown/steps.css"]
+			"styles": ["src/styles/theme/markdown/steps.css"]
 		},
 		{
 			"id": "trees",
 			"syntaxes": ["code-tree", "file-tree"],
-			"styles": ["src/styles/markdown/trees.css"]
+			"styles": ["src/styles/theme/markdown/trees.css"]
 		},
 		{
 			"id": "youtube",
 			"syntaxes": ["youtube"],
-			"styles": ["src/styles/markdown/youtube.css"]
+			"styles": ["src/styles/theme/markdown/youtube.css"]
 		}
 	],
 	"syntaxes": [
@@ -139,7 +139,7 @@
 			],
 			"implementation": ["build/plugins/markdown/remark-abbreviations.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/abbreviations.css"],
+			"styles": ["src/styles/theme/markdown/abbreviations.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/abbreviations.ts"],
@@ -202,7 +202,7 @@
 				"build/plugins/rehype-component-acfun.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/acfun.css"],
+			"styles": ["src/styles/theme/markdown/acfun.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/acfun.ts", "src/utils/video-facade.ts"],
@@ -264,7 +264,7 @@
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
-				"src/styles/markdown/admonitions.css",
+				"src/styles/theme/markdown/admonitions.css",
 				"src/styles/variables.styl"
 			],
 			"runtime": {
@@ -327,7 +327,7 @@
 				"build/plugins/rehype-component-artplayer.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/artplayer.css"],
+			"styles": ["src/styles/theme/markdown/artplayer.css"],
 			"runtime": {
 				"mode": "none",
 				"modules": [],
@@ -380,7 +380,7 @@
 				"build/plugins/rehype-component-audio-reader.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/audio-reader.css"],
+			"styles": ["src/styles/theme/markdown/audio-reader.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/audio-reader.ts"],
@@ -449,7 +449,7 @@
 				"build/plugins/rehype-component-bilibili.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/bilibili.css"],
+			"styles": ["src/styles/theme/markdown/bilibili.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/bilibili.ts", "src/utils/video-facade.ts"],
@@ -524,7 +524,7 @@
 				"build/plugins/markdown/core/file-tree-icons.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/trees.css"],
+			"styles": ["src/styles/theme/markdown/trees.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/code-tree.ts"],
@@ -585,8 +585,8 @@
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
-				"src/styles/markdown/collapse-panels.css",
-				"src/styles/markdown/disclosures.css"
+				"src/styles/theme/markdown/collapse-panels.css",
+				"src/styles/theme/markdown/disclosures.css"
 			],
 			"runtime": {
 				"mode": "native",
@@ -637,7 +637,7 @@
 			],
 			"implementation": ["build/plugins/markdown/remark-content-annotations.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/content-annotations.css"],
+			"styles": ["src/styles/theme/markdown/content-annotations.css"],
 			"runtime": {
 				"mode": "native",
 				"modules": [],
@@ -729,7 +729,7 @@
 				"build/plugins/expressive-code/language-badge.ts"
 			],
 			"registeredIn": "astro.config.mjs",
-			"styles": ["src/styles/markdown/expressive-code.css"],
+			"styles": ["src/styles/theme/markdown/expressive-code.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/code-copy.ts", "src/utils/code-collapse.ts"],
@@ -784,7 +784,7 @@
 				"build/plugins/markdown/containers/rehype-fields.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/fields.css"],
+			"styles": ["src/styles/theme/markdown/fields.css"],
 			"runtime": { "mode": "none", "modules": [], "network": [] },
 			"docs": [
 				"src/content/posts/markdown-fields.md",
@@ -836,8 +836,8 @@
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
 			"styles": [
-				"src/styles/markdown/trees.css",
-				"src/styles/markdown/disclosures.css"
+				"src/styles/theme/markdown/trees.css",
+				"src/styles/theme/markdown/disclosures.css"
 			],
 			"runtime": {
 				"mode": "native",
@@ -882,7 +882,7 @@
 			],
 			"implementation": ["build/plugins/rehype-component-github-card.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/github-card.css"],
+			"styles": ["src/styles/theme/markdown/github-card.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/github-cards.ts"],
@@ -940,7 +940,7 @@
 			],
 			"implementation": ["build/plugins/rehype-component-image-grid.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/image-grids.css"],
+			"styles": ["src/styles/theme/markdown/image-grids.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/fancybox-handler.ts"],
@@ -986,7 +986,7 @@
 				"build/plugins/markdown/core/image-line.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/image-presentations.css"],
+			"styles": ["src/styles/theme/markdown/image-presentations.css"],
 			"runtime": {
 				"mode": "none",
 				"modules": [],
@@ -1087,7 +1087,7 @@
 				"build/plugins/rehype-component-marker.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/marker.css"],
+			"styles": ["src/styles/theme/markdown/marker.css"],
 			"runtime": {
 				"mode": "none",
 				"modules": [],
@@ -1128,7 +1128,7 @@
 			"attributes": [],
 			"implementation": [],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/math.css"],
+			"styles": ["src/styles/theme/markdown/math.css"],
 			"runtime": {
 				"mode": "none",
 				"modules": [],
@@ -1166,7 +1166,7 @@
 				"build/plugins/rehype-mermaid-fallback.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/mermaid.css"],
+			"styles": ["src/styles/theme/mermaid.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": [
@@ -1224,7 +1224,7 @@
 				"build/plugins/markdown/containers/rehype-option-groups.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/option-groups.css"],
+			"styles": ["src/styles/theme/markdown/option-groups.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/option-groups.ts"],
@@ -1261,7 +1261,7 @@
 			"attributes": [],
 			"implementation": ["build/plugins/rehype-component-spoiler.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/spoiler.css"],
+			"styles": ["src/styles/theme/markdown/spoiler.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/spoilers.ts"],
@@ -1309,7 +1309,7 @@
 			],
 			"implementation": ["build/plugins/markdown/containers/rehype-steps.mjs"],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/steps.css"],
+			"styles": ["src/styles/theme/markdown/steps.css"],
 			"runtime": {
 				"mode": "none",
 				"modules": [],
@@ -1366,7 +1366,7 @@
 				"build/plugins/rehype-component-youtube.mjs"
 			],
 			"registeredIn": "src/utils/markdown-processor.mjs",
-			"styles": ["src/styles/markdown/youtube.css"],
+			"styles": ["src/styles/theme/markdown/youtube.css"],
 			"runtime": {
 				"mode": "client-enhanced",
 				"modules": ["src/utils/youtube.ts", "src/utils/video-facade.ts"],
