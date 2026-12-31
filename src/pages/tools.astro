@@ -4,8 +4,8 @@ import ProjectSection from "@components/organisms/ProjectSection.svelte";
 import I18nKey from "@i18n/i18nKey";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { resolveI18nText } from "@utils/i18n-utils";
-import { projectsConfig } from "@/config/projectsConfig";
-import { resolveProjectsData } from "@/utils/feature-data";
+import { projectsConfig } from "@/crosscutting/config/legacy/projectsConfig";
+import { resolveProjectsData } from "@/shared/utils/feature-data";
 
 if (!projectsConfig.enable) {
 	return Astro.redirect("/404/");

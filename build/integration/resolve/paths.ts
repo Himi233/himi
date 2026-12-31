@@ -46,8 +46,8 @@ export function findPackageRoot(fromUrl: string): string {
 /**
  * `true` when the integration runs from the theme's *own repository checkout*
  * (the `git clone` workflow) rather than being consumed as a dependency. When
- * it is, the "user" directories default to the repository's own `src/config`,
- * `src/config/data` and `src/content` — the layout `astro.config.mjs` and the
+ * it is, the "user" directories default to the repository's own `src/crosscutting/config/legacy`,
+ * `src/crosscutting/config/legacy` and `src/content` — the layout `astro.config.mjs` and the
  * repo scripts have always assumed.
  *
  * This replaces a pair of independent flags — `isPluginMode` (does
@@ -114,7 +114,7 @@ export function resolvePaths(
 	const configDir = options.paths?.config
 		? toAbsolute(projectRoot, options.paths.config)
 		: isThemeRepo
-			? join(packageSrc, "config")
+			? join(packageSrc, "crosscutting", "config", "legacy")
 			: join(contentRoot, "config");
 
 	// The two layouts are deliberately asymmetric: a scaffolded project nests

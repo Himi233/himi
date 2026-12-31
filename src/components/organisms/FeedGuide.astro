@@ -11,7 +11,7 @@ import Icon from "@iconify/svelte";
 import { getListedPosts } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { getPostUrl, url } from "@utils/url-utils";
-import { siteConfig } from "@/config";
+import { siteConfig } from "@/crosscutting/config/legacy";
 
 const title = i18n(I18nKey.rss);
 const subtitle = i18n(I18nKey.rssSubtitle);

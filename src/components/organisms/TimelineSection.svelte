@@ -6,7 +6,7 @@ import PageHeader from "@components/molecules/PageHeader.svelte";
 import TimelineCard from "@components/molecules/TimelineCard.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import type { TimelineCategory, TimelineItem } from "@/types/timelineConfig";
+import type { TimelineCategory, TimelineItem } from "@/shared/types/timelineConfig";
 
 let {
 	categories = [] as TimelineCategory[],

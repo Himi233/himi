@@ -115,7 +115,7 @@ export function himiOverlay(options: OverlayPluginOptions): Plugin {
 				}
 			}
 
-			// ── Case 1: theme alias (`@/config/siteConfig`, `@components/…`) ──
+			// ── Case 1: theme alias (`@/crosscutting/config/legacy/siteConfig`, `@components/…`) ──
 			const aliased = resolveAlias(sourcePath);
 			if (aliased) {
 				const override = overrideFor(aliased);

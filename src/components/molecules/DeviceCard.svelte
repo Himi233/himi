@@ -4,7 +4,7 @@ import Icon from "@components/atoms/display/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { reveal } from "@utils/motion";
-import type { DeviceItem, DeviceStatus } from "@/types/devicesConfig";
+import type { DeviceItem, DeviceStatus } from "@/shared/types/devicesConfig";
 
 let { device, delay = 0 }: { device: DeviceItem; delay?: number } = $props();
 

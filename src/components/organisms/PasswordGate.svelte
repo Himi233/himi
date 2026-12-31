@@ -13,7 +13,7 @@ import {
 	writeProtectedSession,
 } from "@utils/protected-session";
 import { onMount } from "svelte";
-import type { ProtectedPayload } from "@/types/protectedContent";
+import type { ProtectedPayload } from "@/shared/types/protectedContent";
 
 let {
 	payload,

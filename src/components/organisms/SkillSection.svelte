@@ -6,7 +6,7 @@ import PageHeader from "@components/molecules/PageHeader.svelte";
 import SkillCard from "@components/molecules/SkillCard.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import type { SkillCategory, SkillItem } from "@/types/skillsConfig";
+import type { SkillCategory, SkillItem } from "@/shared/types/skillsConfig";
 
 let {
 	categories = [] as SkillCategory[],

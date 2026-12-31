@@ -1,7 +1,7 @@
 <script lang="ts">
 import Icon from "@components/atoms/display/Icon.svelte";
 import { reveal } from "@utils/motion";
-import type { CompassEntry } from "../../types/content-items";
+import type { CompassEntry } from "../../shared/types/content-items";
 
 let {
 	entry,

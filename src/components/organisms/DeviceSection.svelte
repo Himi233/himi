@@ -15,7 +15,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { packMasonry, setupMasonry } from "@utils/masonry";
 import { onMount } from "svelte";
-import type { DeviceCategory, DeviceItem } from "@/types/devicesConfig";
+import type { DeviceCategory, DeviceItem } from "@/shared/types/devicesConfig";
 
 let {
 	categories = [] as DeviceCategory[],

@@ -4,7 +4,7 @@ import Icon from "@components/atoms/display/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { reveal } from "@utils/motion";
-import type { GameItem, GameStatus } from "@/types/gamesConfig";
+import type { GameItem, GameStatus } from "@/shared/types/gamesConfig";
 
 let { game, delay = 0 }: { game: GameItem; delay?: number } = $props();
 

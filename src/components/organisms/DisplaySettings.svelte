@@ -53,10 +53,10 @@ import {
 	getDefaultStyle,
 	resolveDisplaySettings,
 	siteConfig,
-} from "@/config";
-import type { WallpaperMode } from "@/types/config";
-import type { PostListMode } from "@/types/postListConfig";
-import type { TexturePreset } from "@/types/textureConfig";
+} from "@/crosscutting/config/legacy";
+import type { WallpaperMode } from "@/shared/types/config";
+import type { PostListMode } from "@/shared/types/postListConfig";
+import type { TexturePreset } from "@/shared/types/textureConfig";
 
 let { class: className = "" }: { class?: string } = $props();
 

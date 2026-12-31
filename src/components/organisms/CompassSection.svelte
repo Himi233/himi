@@ -22,7 +22,7 @@ import SectionTitle from "@components/molecules/SectionTitle.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
-import type { CompassShelf } from "../../types/content-items";
+import type { CompassShelf } from "../../shared/types/content-items";
 
 let {
 	shelves = [] as CompassShelf[],

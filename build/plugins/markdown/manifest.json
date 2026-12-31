@@ -138,7 +138,7 @@
 				}
 			],
 			"implementation": ["build/plugins/markdown/remark-abbreviations.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/abbreviations.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -201,7 +201,7 @@
 				"build/plugins/markdown/remark-acfun.mjs",
 				"build/plugins/rehype-component-acfun.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/acfun.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -262,7 +262,7 @@
 				"build/plugins/markdown/remark-admonitions.mjs",
 				"build/plugins/rehype-component-admonition.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": [
 				"src/styles/theme/markdown/admonitions.css",
 				"src/styles/variables.styl"
@@ -326,7 +326,7 @@
 				"build/plugins/markdown/remark-artplayer.mjs",
 				"build/plugins/rehype-component-artplayer.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/artplayer.css"],
 			"runtime": {
 				"mode": "none",
@@ -379,7 +379,7 @@
 				"build/plugins/markdown/remark-audio-reader.mjs",
 				"build/plugins/rehype-component-audio-reader.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/audio-reader.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -448,7 +448,7 @@
 				"build/plugins/markdown/remark-bilibili.mjs",
 				"build/plugins/rehype-component-bilibili.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/bilibili.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -523,7 +523,7 @@
 				"build/plugins/markdown/containers/rehype-code-tree.mjs",
 				"build/plugins/markdown/core/file-tree-icons.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/trees.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -583,7 +583,7 @@
 				"build/plugins/markdown/containers/rehype-collapse-panels.mjs",
 				"build/plugins/markdown/core/disclosure.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": [
 				"src/styles/theme/markdown/collapse-panels.css",
 				"src/styles/theme/markdown/disclosures.css"
@@ -636,7 +636,7 @@
 				}
 			],
 			"implementation": ["build/plugins/markdown/remark-content-annotations.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/content-annotations.css"],
 			"runtime": {
 				"mode": "native",
@@ -783,7 +783,7 @@
 				"build/plugins/markdown/remark-fields.mjs",
 				"build/plugins/markdown/containers/rehype-fields.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/fields.css"],
 			"runtime": { "mode": "none", "modules": [], "network": [] },
 			"docs": [
@@ -834,7 +834,7 @@
 				"build/plugins/markdown/core/disclosure.mjs",
 				"build/plugins/markdown/core/file-tree-icons.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": [
 				"src/styles/theme/markdown/trees.css",
 				"src/styles/theme/markdown/disclosures.css"
@@ -881,7 +881,7 @@
 				}
 			],
 			"implementation": ["build/plugins/rehype-component-github-card.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/github-card.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -939,7 +939,7 @@
 				}
 			],
 			"implementation": ["build/plugins/rehype-component-image-grid.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/image-grids.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -985,7 +985,7 @@
 				"build/plugins/rehype-markdown-images.mjs",
 				"build/plugins/markdown/core/image-line.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/image-presentations.css"],
 			"runtime": {
 				"mode": "none",
@@ -1037,7 +1037,7 @@
 				}
 			],
 			"implementation": ["build/plugins/markdown/remark-includes.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": [],
 			"runtime": {
 				"mode": "none",
@@ -1086,7 +1086,7 @@
 				"build/plugins/markdown/remark-marker.mjs",
 				"build/plugins/rehype-component-marker.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/marker.css"],
 			"runtime": {
 				"mode": "none",
@@ -1127,7 +1127,7 @@
 			],
 			"attributes": [],
 			"implementation": [],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/math.css"],
 			"runtime": {
 				"mode": "none",
@@ -1165,7 +1165,7 @@
 				"build/plugins/remark-mermaid.mjs",
 				"build/plugins/rehype-mermaid-fallback.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/mermaid.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -1223,7 +1223,7 @@
 				"build/plugins/markdown/remark-option-groups.mjs",
 				"build/plugins/markdown/containers/rehype-option-groups.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/option-groups.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -1260,7 +1260,7 @@
 			],
 			"attributes": [],
 			"implementation": ["build/plugins/rehype-component-spoiler.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/spoiler.css"],
 			"runtime": {
 				"mode": "client-enhanced",
@@ -1308,7 +1308,7 @@
 				}
 			],
 			"implementation": ["build/plugins/markdown/containers/rehype-steps.mjs"],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/steps.css"],
 			"runtime": {
 				"mode": "none",
@@ -1365,7 +1365,7 @@
 				"build/plugins/markdown/remark-youtube.mjs",
 				"build/plugins/rehype-component-youtube.mjs"
 			],
-			"registeredIn": "src/utils/markdown-processor.mjs",
+			"registeredIn": "src/shared/utils/markdown-processor.mjs",
 			"styles": ["src/styles/theme/markdown/youtube.css"],
 			"runtime": {
 				"mode": "client-enhanced",

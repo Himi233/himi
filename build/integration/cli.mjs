@@ -689,7 +689,7 @@ async function installDependencies() {
 
 /**
  * Write a tsconfig that teaches the editor about the theme's path aliases, so
- * `@/types/config` resolves while editing files under `himi/config/`.
+ * `@/shared/types/config` resolves while editing files under `himi/config/`.
  */
 async function readJsoncTsConfig(tsconfigPath) {
 	const original = await readFile(tsconfigPath, "utf8");

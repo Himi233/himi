@@ -4,7 +4,7 @@ import { i18n } from "@i18n/translation";
 import Icon from "@iconify/svelte";
 import { openFancyboxGallery } from "@utils/fancybox-handler";
 import { url } from "@utils/url-utils";
-import type { AlbumLayout, AlbumPhoto } from "@/types/album";
+import type { AlbumLayout, AlbumPhoto } from "@/shared/types/album";
 
 let {
 	photos = [] as AlbumPhoto[],
