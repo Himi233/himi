@@ -7,8 +7,8 @@ This project is built with open-source and third-party software. The table lists
 | Package | Version | License |
 | --- | --- | --- |
 | [@astrojs/check](https://www.npmjs.com/package/@astrojs/check) | 0.9.12 | MIT |
-| [@astrojs/markdown-remark](https://www.npmjs.com/package/@astrojs/markdown-remark) | 7.3.10 | MIT |
-| [@astrojs/mdx](https://www.npmjs.com/package/@astrojs/mdx) | 8.1.6 | MIT |
+| [@astrojs/markdown-remark](https://www.npmjs.com/package/@astrojs/markdown-remark) | 7.4.0 | MIT |
+| [@astrojs/mdx](https://www.npmjs.com/package/@astrojs/mdx) | 8.2.1 | MIT |
 | [@astrojs/node](https://www.npmjs.com/package/@astrojs/node) | 11.2.3 | MIT |
 | [@astrojs/rss](https://www.npmjs.com/package/@astrojs/rss) | 4.0.20 | MIT |
 | [@astrojs/sitemap](https://www.npmjs.com/package/@astrojs/sitemap) | 3.7.8 | MIT |
@@ -24,8 +24,8 @@ This project is built with open-source and third-party software. The table lists
 | [@fontsource/roboto](https://www.npmjs.com/package/@fontsource/roboto) | 5.3.1 | OFL-1.1 |
 | [@iconify-json/fa7-brands](https://www.npmjs.com/package/@iconify-json/fa7-brands) | 1.2.4 | CC-BY-4.0 |
 | [@iconify-json/fa7-solid](https://www.npmjs.com/package/@iconify-json/fa7-solid) | 1.2.5 | CC-BY-4.0 |
-| [@iconify-json/material-symbols](https://www.npmjs.com/package/@iconify-json/material-symbols) | 1.2.102 | Apache-2.0 |
-| [@iconify-json/simple-icons](https://www.npmjs.com/package/@iconify-json/simple-icons) | 1.2.106 | CC0-1.0 |
+| [@iconify-json/material-symbols](https://www.npmjs.com/package/@iconify-json/material-symbols) | 1.2.103 | Apache-2.0 |
+| [@iconify-json/simple-icons](https://www.npmjs.com/package/@iconify-json/simple-icons) | 1.2.108 | CC0-1.0 |
 | [@iconify/svelte](https://www.npmjs.com/package/@iconify/svelte) | 5.2.5 | MIT |
 | [@material/material-color-utilities](https://www.npmjs.com/package/@material/material-color-utilities) | 0.4.0 | Apache-2.0 |
 | [@panzoom/panzoom](https://www.npmjs.com/package/@panzoom/panzoom) | 4.6.2 | MIT |
@@ -46,10 +46,10 @@ This project is built with open-source and third-party software. The table lists
 | [hast-util-from-html](https://www.npmjs.com/package/hast-util-from-html) | 2.1.0 | MIT |
 | [hastscript](https://www.npmjs.com/package/hastscript) | 9.0.3 | MIT |
 | [jsonc-parser](https://www.npmjs.com/package/jsonc-parser) | 3.3.1 | MIT |
-| [katex](https://www.npmjs.com/package/katex) | 0.19.1 | MIT |
+| [katex](https://www.npmjs.com/package/katex) | 0.19.4 | MIT |
 | [ky](https://www.npmjs.com/package/ky) | 2.3.0 | MIT |
 | [lxgw-wenkai-screen-webfont](https://www.npmjs.com/package/lxgw-wenkai-screen-webfont) | 1.7.0 | MIT |
-| [markdown-it](https://www.npmjs.com/package/markdown-it) | 14.1.0 | MIT |
+| [markdown-it](https://www.npmjs.com/package/markdown-it) | 14.3.3 | MIT |
 | [mdast-util-to-string](https://www.npmjs.com/package/mdast-util-to-string) | 4.0.0 | MIT |
 | [mermaid](https://www.npmjs.com/package/mermaid) | 12.4.1 | MIT |
 | [oddmisc](https://www.npmjs.com/package/oddmisc) | 1.2.11 | MIT |
@@ -67,17 +67,17 @@ This project is built with open-source and third-party software. The table lists
 | [remark-math](https://www.npmjs.com/package/remark-math) | 6.0.0 | MIT |
 | [remark-parse](https://www.npmjs.com/package/remark-parse) | 11.0.0 | MIT |
 | [remark-sectionize](https://www.npmjs.com/package/remark-sectionize) | 2.1.0 | MIT |
-| [sanitize-html](https://www.npmjs.com/package/sanitize-html) | 2.18.2 | MIT |
+| [sanitize-html](https://www.npmjs.com/package/sanitize-html) | 2.19.0 | MIT |
 | [sharp](https://www.npmjs.com/package/sharp) | 0.35.6 | Apache-2.0 |
 | [stylus](https://www.npmjs.com/package/stylus) | 0.64.0 | MIT |
-| [subset-font](https://www.npmjs.com/package/subset-font) | 2.9.0 | BSD-3-Clause |
+| [subset-font](https://www.npmjs.com/package/subset-font) | 2.10.0 | BSD-3-Clause |
 | [svelte](https://www.npmjs.com/package/svelte) | 5.63.1 | MIT |
-| [svelte-check](https://www.npmjs.com/package/svelte-check) | 4.7.8 | MIT |
+| [svelte-check](https://www.npmjs.com/package/svelte-check) | 4.8.2 | MIT |
 | [tailwindcss](https://www.npmjs.com/package/tailwindcss) | 4.3.5 | MIT |
 | [typescript](https://www.npmjs.com/package/typescript) | 6.0.3 | Apache-2.0 |
 | [unified](https://www.npmjs.com/package/unified) | 11.0.5 | MIT |
 | [unist-util-visit](https://www.npmjs.com/package/unist-util-visit) | 5.2.0 | MIT |
-| [vite](https://www.npmjs.com/package/vite) | 8.4.2 | MIT |
+| [vite](https://www.npmjs.com/package/vite) | 8.4.6 | MIT |
 | [vitest](https://www.npmjs.com/package/vitest) | 5.1.2 | MIT |
 | [yaml](https://www.npmjs.com/package/yaml) | 2.9.1 | ISC |
 
