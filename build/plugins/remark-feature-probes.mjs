@@ -1,5 +1,5 @@
 import { visit } from "unist-util-visit";
-import { createMarkdownSyntaxSnapshot } from "../utils/markdown-syntaxes.mjs";
+import { createMarkdownSyntaxSnapshot } from "../../src/utils/markdown-syntaxes.mjs";
 import { getAcFunEmbedData } from "./markdown/core/acfun.mjs";
 import { getArtPlayerEmbedData } from "./markdown/core/artplayer.mjs";
 import { getAudioReaderEmbedData } from "./markdown/core/audio-reader.mjs";

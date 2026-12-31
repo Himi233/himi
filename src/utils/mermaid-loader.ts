@@ -6,7 +6,7 @@
  *
  * A production build replaces this module with one that imports the browser
  * build Mermaid publishes itself, copied into the output as static files (see
- * `src/integration/vite/mermaid-vendor.ts`). Bundling Mermaid here instead
+ * `build/integration/vite/mermaid-vendor.ts`). Bundling Mermaid here instead
  * made every build re-bundle and re-minify about 5 MB of library code —
  * roughly a quarter of the build of a small site — whether or not any page
  * has a diagram.

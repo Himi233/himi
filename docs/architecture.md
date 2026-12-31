@@ -36,12 +36,16 @@ scripts/content/            构建期内容同步：pipeline.mjs（校验与产�
 scripts/theme/              过渡期旧主题同步：sync.mjs（物化 src/content、src/data、src/user、src/assets/images、FooterConfig.html）
 scripts/images/             H2 静态图片构建：build-static-images.mjs（sharp 预生成 public/media/images/** 的 WebP/AVIF 与 manifest.ts）
 scripts/fonts/             字体检查：check-fonts.mjs（扫描 dist 的 html/css/js 中 url(字体) 引用并校验 woff2 与预算；纯 SSR 下字体在 server chunk 的内联 CSS 中）、asset-path.mjs
+build/                      构建期源码（不进浏览器/服务端运行时）：
+  integration/              旧主题 Astro 集成（astro.config.mjs 引入 build/integration/index.ts）
+  plugins/                  remark/rehype 插件（仅 src/utils 中 4 个已知 adapter 可引用）
 tests/unit/                 Vitest（config、i18n、guards、http client、架构边界）
   fixtures/content/         CI/单测最小内容夹具（不是真实内容）
 docs/                       ADR 与开发指南
 ```
 
-> restore-theme 过渡期新增/恢复的目录：`components/`、`config/`、`constants/`、`integration/`、`layouts/`、`plugins/`、`types/`、`utils/`（旧 `himi-web` 主题源码，MIT 上游，S2 重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡存量），旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入）；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/config/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
+> restore-theme 过渡期新增/恢复的目录：`components/`、`config/`、`constants/`、`layouts/`、`types/`、`utils/`（旧 `himi-web` 主题源码，MIT 上游，S2 重写后删除）以及旧样式文件、`src/content.config.ts`、`src/env-legacy.d.ts`、`src/global.d.ts`、`public/favicon/`、`public/site.webmanifest`；旧主题 i18n 运行时在 `src/crosscutting/i18n/legacy/`（过渡存量），旧主题设计令牌在 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入）；`src/user/user-config.ts`、`src/content/`、`src/data/`、`src/assets/images/`、`src/config/FooterConfig.html` 为 `theme:sync` 物化产物（不手改）；字体 `src/assets/fonts/Yozai-Medium.ttf` 入仓。
+> 构建期源码边界：`build/integration` 与 `build/plugins` 只服务 Astro 配置与 Markdown 编译，不得被浏览器端或 SSR 运行时引用；`src/` 只允许 4 个已知 adapter（`src/utils/acfun.ts`、`src/utils/bilibili.ts`、`src/utils/youtube.ts`、`src/utils/markdown-assets.ts`）越过该边界，由 `tests/unit/architecture.test.ts` 的 shrink-only 清单锁定，新增越界须先改清单并在评审中说明理由。
 
 ## 3. 依赖规则（ARCH-06）
 
@@ -207,3 +211,4 @@ host（组合根）可依赖各模块装配出口
 | 2026-12-31 | S2 PR1b 设计令牌迁至 `src/crosscutting/styles/tokens.styl`（`src/layouts/Layout.astro` 引入，旧主题边界内）；旧主题 i18n 运行时迁至 `src/crosscutting/i18n/legacy/`（只保留 en/zh_CN，语言取生成后的 site 配置），新分层 i18n 保留在 `src/crosscutting/i18n/`；`tests/unit/architecture.test.ts` 锁定 legacy 子目录为旧主题存量且新层不得引用它 | PR1b 先冻结旧主题的令牌与 i18n 边界，S2 后续切片把样式与文案迁入新分层后再删 legacy |
 | 2026-12-31 | 字体检查 `scripts/fonts/check-fonts.mjs` 扫描 dist 的 `.html/.css/.mjs/.js`（纯 SSR 的 `@font-face` 内联在 server chunk），资源 URL 在 `dist/client` 解析，同时校验 woff2 与字体预算；`build` 末尾执行 | 修复纯 SSR 下只扫 html/css 曾报 0 个字体的问题；当前 4 个 woff2 共 305.4 KB（预算 6144 KB） |
 | 2026-12-31 | H2：静态图片改为构建期 sharp 预生成多宽度 WebP/AVIF 到 `public/media/images/**`（manifest 为 `src/generated/images/manifest.ts`），页面不再用 `getImage`/`/_image`；`shell-styles`、`widget-data`、`robots.txt` 加 `prerender = true`；Nginx 模板新增静态直出并屏蔽 `/_image` 与公网 `/healthz` | 去掉运行时图片优化对容器内 `client/` 的依赖与每请求生成成本；静态文件由 Nginx 直接缓存，Node 只处理 SSR 页面 |
+| 2026-12-31 | S2 PR-A：构建期源码移出 `src/`——`src/integration` → `build/integration`、`src/plugins` → `build/plugins`；`astro.config.mjs` 引入 `./build/integration/index.ts`；`ResolvedHimiPaths` 新增 `buildDir` 以加载 expressive-code 插件；`src/` 仅 4 个 adapter（`utils/{acfun,bilibili,youtube}.ts`、`utils/markdown-assets.ts`）可越界，由 architecture 测试 shrink-only 锁定 | 构建期代码不应与浏览器/SSR 运行时源码同处 `src/`，为 S2 重写清出边界；目录 rename 被外部句柄卡住时改用逐子项 `git mv`，不改策略不绕沙箱 |

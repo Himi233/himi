@@ -8,56 +8,56 @@ import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import { siteConfig } from "../config/siteConfig.ts";
 import { i18n } from "../crosscutting/i18n/legacy/translation.ts";
-import { remarkCodeTree } from "../plugins/markdown/code/remark-code-tree.mjs";
-import { remarkFileTree } from "../plugins/markdown/code/remark-file-tree.mjs";
-import { CodeTreeComponent } from "../plugins/markdown/containers/rehype-code-tree.mjs";
+import { remarkCodeTree } from "../../build/plugins/markdown/code/remark-code-tree.mjs";
+import { remarkFileTree } from "../../build/plugins/markdown/code/remark-file-tree.mjs";
+import { CodeTreeComponent } from "../../build/plugins/markdown/containers/rehype-code-tree.mjs";
 import {
 	CollapsePanelsComponent,
 	rehypeCollapseGroups,
-} from "../plugins/markdown/containers/rehype-collapse-panels.mjs";
+} from "../../build/plugins/markdown/containers/rehype-collapse-panels.mjs";
 import {
 	FieldComponent,
 	FieldGroupComponent,
-} from "../plugins/markdown/containers/rehype-fields.mjs";
-import { FileTreeComponent } from "../plugins/markdown/containers/rehype-file-tree.mjs";
+} from "../../build/plugins/markdown/containers/rehype-fields.mjs";
+import { FileTreeComponent } from "../../build/plugins/markdown/containers/rehype-file-tree.mjs";
 import {
 	OptionGroupsComponent,
 	rehypeOptionGroupIds,
-} from "../plugins/markdown/containers/rehype-option-groups.mjs";
-import { StepsComponent } from "../plugins/markdown/containers/rehype-steps.mjs";
-import { remarkAbbreviations } from "../plugins/markdown/remark-abbreviations.mjs";
-import { remarkAcFun } from "../plugins/markdown/remark-acfun.mjs";
-import { remarkAdmonitions } from "../plugins/markdown/remark-admonitions.mjs";
-import { remarkArtPlayer } from "../plugins/markdown/remark-artplayer.mjs";
-import { remarkAudioReader } from "../plugins/markdown/remark-audio-reader.mjs";
-import { remarkBilibili } from "../plugins/markdown/remark-bilibili.mjs";
-import { remarkCollapsePanels } from "../plugins/markdown/remark-collapse-panels.mjs";
-import { remarkContentAnnotations } from "../plugins/markdown/remark-content-annotations.mjs";
-import { remarkFields } from "../plugins/markdown/remark-fields.mjs";
-import { remarkIncludes } from "../plugins/markdown/remark-includes.mjs";
-import { remarkMarker } from "../plugins/markdown/remark-marker.mjs";
-import { remarkOptionGroups } from "../plugins/markdown/remark-option-groups.mjs";
-import { remarkRestoreBareDirectives } from "../plugins/markdown/remark-restore-bare-directives.mjs";
-import { remarkYouTube } from "../plugins/markdown/remark-youtube.mjs";
-import { AcFunComponent } from "../plugins/rehype-component-acfun.mjs";
-import { AdmonitionComponent } from "../plugins/rehype-component-admonition.mjs";
-import { ArtPlayerComponent } from "../plugins/rehype-component-artplayer.mjs";
-import { AudioReaderComponent } from "../plugins/rehype-component-audio-reader.mjs";
-import { BilibiliComponent } from "../plugins/rehype-component-bilibili.mjs";
-import { GithubCardComponent } from "../plugins/rehype-component-github-card.mjs";
-import { ImageGridComponent } from "../plugins/rehype-component-image-grid.mjs";
-import { MarkerComponent } from "../plugins/rehype-component-marker.mjs";
-import { SpoilerComponent } from "../plugins/rehype-component-spoiler.mjs";
-import { YouTubeComponent } from "../plugins/rehype-component-youtube.mjs";
-import { rehypeMarkdownImages } from "../plugins/rehype-markdown-images.mjs";
-import { rehypeMermaidFallback } from "../plugins/rehype-mermaid-fallback.mjs";
-import { rehypeResponsiveTables } from "../plugins/rehype-responsive-tables.mjs";
-import { parseDirectiveNode } from "../plugins/remark-directive-rehype.js";
-import { remarkEscapeNumericColons } from "../plugins/remark-escape-numeric-colons.mjs";
-import { remarkExcerpt } from "../plugins/remark-excerpt.js";
-import { remarkFeatureProbes } from "../plugins/remark-feature-probes.mjs";
-import { remarkMermaid } from "../plugins/remark-mermaid.mjs";
-import { remarkReadingTime } from "../plugins/remark-reading-time.mjs";
+} from "../../build/plugins/markdown/containers/rehype-option-groups.mjs";
+import { StepsComponent } from "../../build/plugins/markdown/containers/rehype-steps.mjs";
+import { remarkAbbreviations } from "../../build/plugins/markdown/remark-abbreviations.mjs";
+import { remarkAcFun } from "../../build/plugins/markdown/remark-acfun.mjs";
+import { remarkAdmonitions } from "../../build/plugins/markdown/remark-admonitions.mjs";
+import { remarkArtPlayer } from "../../build/plugins/markdown/remark-artplayer.mjs";
+import { remarkAudioReader } from "../../build/plugins/markdown/remark-audio-reader.mjs";
+import { remarkBilibili } from "../../build/plugins/markdown/remark-bilibili.mjs";
+import { remarkCollapsePanels } from "../../build/plugins/markdown/remark-collapse-panels.mjs";
+import { remarkContentAnnotations } from "../../build/plugins/markdown/remark-content-annotations.mjs";
+import { remarkFields } from "../../build/plugins/markdown/remark-fields.mjs";
+import { remarkIncludes } from "../../build/plugins/markdown/remark-includes.mjs";
+import { remarkMarker } from "../../build/plugins/markdown/remark-marker.mjs";
+import { remarkOptionGroups } from "../../build/plugins/markdown/remark-option-groups.mjs";
+import { remarkRestoreBareDirectives } from "../../build/plugins/markdown/remark-restore-bare-directives.mjs";
+import { remarkYouTube } from "../../build/plugins/markdown/remark-youtube.mjs";
+import { AcFunComponent } from "../../build/plugins/rehype-component-acfun.mjs";
+import { AdmonitionComponent } from "../../build/plugins/rehype-component-admonition.mjs";
+import { ArtPlayerComponent } from "../../build/plugins/rehype-component-artplayer.mjs";
+import { AudioReaderComponent } from "../../build/plugins/rehype-component-audio-reader.mjs";
+import { BilibiliComponent } from "../../build/plugins/rehype-component-bilibili.mjs";
+import { GithubCardComponent } from "../../build/plugins/rehype-component-github-card.mjs";
+import { ImageGridComponent } from "../../build/plugins/rehype-component-image-grid.mjs";
+import { MarkerComponent } from "../../build/plugins/rehype-component-marker.mjs";
+import { SpoilerComponent } from "../../build/plugins/rehype-component-spoiler.mjs";
+import { YouTubeComponent } from "../../build/plugins/rehype-component-youtube.mjs";
+import { rehypeMarkdownImages } from "../../build/plugins/rehype-markdown-images.mjs";
+import { rehypeMermaidFallback } from "../../build/plugins/rehype-mermaid-fallback.mjs";
+import { rehypeResponsiveTables } from "../../build/plugins/rehype-responsive-tables.mjs";
+import { parseDirectiveNode } from "../../build/plugins/remark-directive-rehype.js";
+import { remarkEscapeNumericColons } from "../../build/plugins/remark-escape-numeric-colons.mjs";
+import { remarkExcerpt } from "../../build/plugins/remark-excerpt.js";
+import { remarkFeatureProbes } from "../../build/plugins/remark-feature-probes.mjs";
+import { remarkMermaid } from "../../build/plugins/remark-mermaid.mjs";
+import { remarkReadingTime } from "../../build/plugins/remark-reading-time.mjs";
 import {
 	extendMarkdownPlugins,
 	readMarkdownExtensions,

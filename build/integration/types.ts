@@ -109,6 +109,13 @@ export interface ResolvedHimiPaths {
 	packageRoot: string;
 	/** Absolute path to the package `src/` directory. */
 	packageSrc: string;
+	/**
+	 * Absolute path to the theme's build-time sources (`<root>/build`). They sit
+	 * outside `src/` because nothing here ships to the browser or the server
+	 * runtime: the Astro integration and the Markdown plugins only run while
+	 * building the site.
+	 */
+	buildDir: string;
 	/** Absolute path to the user's config directory. */
 	configDir: string;
 	/** Absolute path to the user's data directory. */

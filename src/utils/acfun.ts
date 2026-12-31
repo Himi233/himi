@@ -1,4 +1,4 @@
-import { getAcFunPlayerUrl } from "../plugins/markdown/core/acfun.mjs";
+import { getAcFunPlayerUrl } from "../../build/plugins/markdown/core/acfun.mjs";
 import { bindVideoFacadePreload } from "./video-facade";
 
 export function activateAcFunFacade(facade: HTMLElement): void {
