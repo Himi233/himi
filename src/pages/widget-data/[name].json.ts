@@ -1,6 +1,9 @@
 import { CALENDAR_DATA_NAME, getCalendarData, isCalendarWidgetEnabled } from "@utils/calendar-data";
 import type { APIRoute, GetStaticPaths } from "astro";
 
+/** 构建期生成静态文件（dist/client/widget-data/*.json），不走 SSR。 */
+export const prerender = true;
+
 /**
  * Site-wide data a persistent sidebar widget reads in the browser, emitted
  * once instead of being serialized into every page.

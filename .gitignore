@@ -15,6 +15,7 @@ Thumbs.db
 src/generated/
 public/assets/
 public/content/
+public/media/
 
 # 主题兼容层物化产物（由 pnpm theme:sync 生成，不手改、不入库）
 /src/content/
