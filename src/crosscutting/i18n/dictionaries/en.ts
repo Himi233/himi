@@ -403,4 +403,8 @@ export const en = {
   lightDarkMode: "Light/Dark Mode",
   resetToDefault: "Reset to Default",
   goToAboutPage: "Go to About Page",
+  footerRightsReserved: ". All Rights Reserved.",
+  footerPoweredBy: "Powered by",
+  footerVersion: "Version",
+  footerSitemap: "Sitemap",
 } satisfies Record<TranslationKey, string>;

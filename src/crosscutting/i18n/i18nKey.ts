@@ -371,6 +371,10 @@ enum I18nKey {
   lightDarkMode = "lightDarkMode",
   resetToDefault = "resetToDefault",
   goToAboutPage = "goToAboutPage",
+  footerRightsReserved = "footerRightsReserved",
+  footerPoweredBy = "footerPoweredBy",
+  footerVersion = "footerVersion",
+  footerSitemap = "footerSitemap",
 }
 
 export default I18nKey;
