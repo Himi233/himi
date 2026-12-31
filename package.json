@@ -1,7 +1,7 @@
 {
   "name": "himi",
   "version": "0.1.0",
-  "description": "Himi 个人站点前端：全站 SSR（Astro + Svelte）+ Node BFF",
+  "description": "Himi personal website frontend: full-site SSR with Astro, Svelte and a Node BFF",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,6 +16,7 @@
     "build": "node scripts/content/sync.mjs && node scripts/images/build-static-images.mjs && astro build && node scripts/fonts/check-fonts.mjs",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "check": "node scripts/content/sync.mjs && node scripts/images/build-static-images.mjs && astro check && biome check .",
+    "docs:check": "node scripts/check-public-docs.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
     "fonts:check": "node scripts/fonts/check-fonts.mjs",

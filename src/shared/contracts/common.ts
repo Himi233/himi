@@ -1,6 +1,6 @@
 /**
- * 跨模块共享契约（与《Himi接口契约.md》总则保持一致）。
- * 资源级请求/响应类型在对应模块进入业务开发、契约章节评审后加入。
+ * Shared contracts consumed across modules and by the SSR pages.
+ * Add resource-level request/response types together with their owning module.
  */
 
 /** RFC 7807 ProblemDetails，沿用 himi-api 的错误结构（含 traceId 与校验错误表）。 */
@@ -29,7 +29,7 @@ export interface HealthResponse {
   readonly timestamp: string;
 }
 
-/** 契约中已确认的公开只读接口路径（仅收集当前已使用/确认的条目）。 */
+/** Confirmed public read-only API paths used by this frontend. */
 export const API_PATHS = {
   systemPing: "/api/v1/system/ping",
 } as const;

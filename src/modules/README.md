@@ -1,46 +1,42 @@
-# `src/modules/`
+# Modules
 
-按业务模块（限界上下文）垂直划分。当前模块（S2 终态；`src/pages/*.astro` 只是薄壳，渲染各模块 `application/pages/*.astro`）：
+Each module is a vertical slice of one area of the website. Route files in `src/pages/` are thin shells that render a module's `application/pages/*.astro` component.
 
-- `home`：首页公共展示（Banner、站长简介与链接、最新文章空态）；`HomeGateway` 端口读取 `crosscutting/content`，页面组合 `application/pages/HomePage.astro`；
-- `articles`：文章页（`ArticlesPage.astro`），当前只呈空态；文章主数据源在 `himi-api`，模块 7 接入；
-- `tools`：工具页唯一主入口 `/tools/`（显示名“工具”），读 `himi-content` 的 projects 配置/数据，端口服务产出 ViewModel 后由 `ToolCatalog.svelte` 展示分类筛选；CRUD/详情/搜索待模块 9；
-- `about`：关于页（`AboutPage.astro` + `SkillSection.svelte`）；`domain/model.ts` 定义 `AboutContent`，`domain/ports.ts` 定义 `AboutGateway`，`infrastructure/about-gateway.ts` 读取 `crosscutting/content`；服务端 Markdown 渲染 + 技能清单 `#skills`；
-- `system`：`/healthz` 健康检查纯函数，无 `infrastructure/`。
+Current modules:
 
-账号、认证与受保护路由属于业务开发阶段（模块 11 起），当前不实现。四个公开内容页与共享壳层按 `Astro.locals.locale` 输出 `zh-CN`/`en`。
+- `home` — banner, profile introduction and latest-articles empty state; `HomeGateway` reads typed content.
+- `articles` — article page; shows an empty state until the article API is available.
+- `tools` — `/tools/` catalog built from the `projects` content data with client-side category filtering; management and search are future work.
+- `about` — server-rendered Markdown and the skills section at `/about/#skills`; content is read through `AboutGateway`.
+- `system` — pure health-check function with no infrastructure.
 
-## 顶层目录与依赖倒置
-
-`src/` 顶层固定为 `assets/`、`crosscutting/`、`generated/`、`host/`、`modules/`、`pages/`、`shared/`、`styles/`（根文件仅 `env.d.ts`、`middleware.ts`）；`generated/` 是内容同步与图片清单的机器生成区，`styles/` 是全局样式入口，`assets/fonts/` 入仓长期保留。旧主题顶层、旧根文件与旧别名已全部删除；`tests/unit/architecture.test.ts` 以终态清单断言不得回归，详见 `docs/architecture.md` §2–§3。
-
-仅当模块需要外部能力或可替换数据边界时定义端口：`domain/ports.ts` 用领域语言声明能力，`application` 的工厂通过构造参数接收端口并返回用例服务，`infrastructure` 实现端口并做 DTO ↔ 领域模型/错误映射（调用外部 HTTP 用共享 `HttpClient`/ky；`home`/`about` 的本地内容读取 adapter 读取 `crosscutting/content`）。存在 `infrastructure/` 的模块必须同时提供 `domain/ports.ts` 与公开装配出口 `index.ts`（工厂实例化端口实现并注入 application）；纯静态/纯规则模块（`system`）不造空端口。`host` 组合根（`src/host/runtime.ts` 的 `RuntimeDependencies` 与 `services.ts`）只调用模块 `index.ts` 工厂并在 `Services` 暴露模块服务；页面从 `Astro.locals.services` 取服务，不自行创建 adapter。服务端 DI 不使用 Svelte `setContext`/`getContext`（客户端组件树上下文）；请求级数据（Cookie、locale、requestId）显式传参，不放进进程级可变单例。
-
-## 新增模块
+## Module structure
 
 ```text
 src/modules/<name>/
-  application/    用例编排与页面数据装配（service）、页面组合（pages/*.astro）、模块组件（components）
-  domain/         类型、纯校验规则、状态机/业务规则；ports.ts 定义外部/可替换边界（按需）
-  infrastructure/ 端口实现与 adapter（有外部能力或可替换数据边界时）
-  index.ts        模块公开出口与装配工厂（存在 infrastructure 时必需；只导出允许跨模块使用的符号）
+  application/     services, pages/*.astro, components/ (Svelte islands)
+  domain/          types, pure rules, ports.ts when an external boundary exists
+  infrastructure/  port adapters; DTO and error mapping (only when needed)
+  index.ts         public exports and assembly factory (required with infrastructure)
 ```
 
-依赖方向（详见 `docs/architecture.md` 与 PRD ARCH-06）：
+Only define ports for real external capabilities or replaceable data sources. Application factories receive ports as constructor parameters; they never import infrastructure, `ky` or `fetch`. Infrastructure implements the port using the shared `HttpClient` for HTTP or a crosscutting reader for local content. Modules with `infrastructure/` must also have `domain/ports.ts` and `index.ts`. Pure rule modules do not create empty ports.
 
-- `pages`（`src/pages` 薄壳）→ `modules/<name>/application` → `modules/<name>/domain` + `shared/contracts` + `crosscutting`；`application` 不依赖任何 infrastructure、`ky` 或 `fetch`；
-- `modules/<name>/infrastructure` 实现本模块 `domain/ports.ts` 的端口，只在自身 infrastructure 与其 `index.ts` 内可见（`host` 也只经 `index.ts` 装配）；**只有基础设施层可以发起外部请求**；
-- 模块组件不得直连 HTTP 或读取服务端状态；浏览器交互经页面动作/路由处理器调用应用服务；
-- 跨模块只能通过 `shared/contracts` 或模块公开出口；禁止反向依赖与跨模块内部深导入；
-- `host` 组合根通过 `RuntimeDependencies` 调用各模块 `index.ts` 装配工厂，把模块服务加入 `Services`；
-- 请求级 DI 由组合根/显式参数完成；Svelte `setContext`/`getContext` 只属于客户端组件树。
+`src/host/runtime.ts` defines `RuntimeDependencies`; `src/host/services.ts` calls each module's `index.ts` factory and exposes the resulting service on `Services`. Pages use `Astro.locals.services` and never construct adapters. Server-side dependency injection does not use Svelte context; request-specific values (cookies, locale, request ID) are explicit parameters and are never kept in process-level mutable state.
 
-## 类型落位
+## Dependency rules
 
-- 跨上下文共享接口签名、请求/响应 DTO、共享枚举/ID/错误码 → `src/shared/contracts/<context>.ts`（接口与类型同处，规则见该目录 README）；
-- 模块自己的实体/值对象、出站端口接口及其领域类型 → `domain/`（接口按需放 `domain/ports.ts`）；
-- 与 `himi-api` 对应的 wire DTO 与映射 → `infrastructure/`（多模块共用才提升到 contracts）；
-- 页面数据、ViewModel、用例内部类型 → `application/`，不进 contracts；
-- `modules/<name>/infrastructure` 仅限本模块 infrastructure 与本模块 `index.ts` 引用，跨模块/`host` 不直接引用 adapter。
+- `pages → application → domain / shared/contracts / crosscutting`.
+- `infrastructure → own domain + shared/infrastructure + crosscutting`; adapters are visible only to their own infrastructure and the module's `index.ts`.
+- Only infrastructure makes outbound HTTP requests; only `shared/infrastructure/http/` imports `ky`.
+- Cross-module access goes through `shared/contracts` or a module's `index.ts`; no deep imports or reverse dependencies.
+- Module UI components never call HTTP directly or read server-only state. Browser interactions go through page actions or route handlers that call application services.
 
-业务模块引入新接口时先改《Himi接口契约.md》（契约先行），再同步 `shared/contracts` 与 `himi-api`。
+## Type placement
+
+- Cross-context interfaces, request/response shapes, shared enums, IDs and error codes: `src/shared/contracts/<context>.ts`.
+- Module entities, value objects and outbound ports with their domain types: `domain/`.
+- Wire DTOs and mapping to domain types: `infrastructure/`.
+- Page data, view models and use-case internal types: `application/`.
+
+Agree API changes in the upstream contract first, then update `shared/contracts`, the module adapter and the backend together. See `docs/architecture.md` for the full rules.

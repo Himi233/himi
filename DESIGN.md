@@ -1,6 +1,6 @@
 # DESIGN.md — Himi 设计基础
 
-> 状态（2026-12-31）：S2 主题重写完成，旧主题目录已删除。新分层语义令牌定义在 `src/styles/global.css`；共享壳层沿用的 `--mc-*` 主题令牌与字体声明在 `src/styles/app/tokens.css`、`src/styles/app/font-faces.css`（由构建期字体子集生成 woff2）。本文是说明来源，涉及共同明暗/强调色的修改须同步 `global.css` 与 `styles/app/tokens.css`，仅新分层使用的令牌（如 about 正文色）只定义在 `global.css`。
+> Semantic tokens for the current UI live in `src/styles/global.css`. Shared shell theme tokens and font declarations live in `src/styles/app/tokens.css` and `src/styles/app/font-faces.css` (the build generates subset WOFF2 files). This document describes the intended design system: when changing colors shared by light/dark themes, update both `global.css` and `styles/app/tokens.css`; tokens used only by one page (such as the about page prose colors) stay in `global.css`.
 
 ## 品牌与调性
 
@@ -48,8 +48,8 @@
 - 交互元素必须有 `focus-visible` 可见轮廓；不以颜色为唯一状态提示。
 - 动画/过渡尊重 `prefers-reduced-motion`（全局降级已在 `global.css` 中定义）。
 - 导航当前项用 `aria-current="page"`；`ThemeToggle` 的 `aria-label` 走 i18n（`zh-CN`/`en`）。
-- 表单（模块 11 起）：`<label>` 显式关联、错误文案与字段绑定 `aria-describedby`、服务端错误用固定 i18n 文案呈现。
-- 页面 `lang` 跟随请求语言；`/me`、`/admin` 与错误页输出 `noindex`（SITE-11）。
+- Forms (future account and admin pages): labels are explicitly associated with controls, errors are linked through `aria-describedby`, and server errors use fixed localized copy.
+- The document `lang` follows the request locale; future private/account pages and error pages output `noindex`.
 
 ## 扩展规则
 

@@ -17,7 +17,7 @@ public/assets/
 public/content/
 public/media/
 
-# 主题兼容层物化产物（由 pnpm theme:sync 生成，不手改、不入库）
+# Generated site configuration (materialized by pnpm content:sync)
 /src/content/
 /src/data/
 /src/crosscutting/site/generated-user-config.ts
