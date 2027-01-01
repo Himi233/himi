@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { createServices } from "@/host/services";
-import { createAboutService } from "@/modules/about/application/service";
+import { createApplication } from "@/host/application";
+import type { AboutContentSource } from "@/modules/about/application/ports";
+import { createGetAboutPage } from "@/modules/about/application/use-cases/get-about-page";
 import type { AboutContent } from "@/modules/about/domain/model";
-import type { AboutGateway } from "@/modules/about/domain/ports";
 
 const fixture: AboutContent = {
-  document: { path: "spec/about.md", markdown: "![avatar](/content/avatar.webp)\n\n# Fake About\n\nHello **Himi**." },
+  document: {
+    path: "spec/about.md",
+    html: '<h1 id="fake-about">Fake About<a class="anchor" href="#fake-about"><span>#</span></a></h1><p>Hello <strong>Himi</strong>.</p>',
+  },
   categories: [
     { key: "front", label: "Frontend", icon: "mdi:web" },
     { key: "empty", label: "Empty" },
@@ -18,20 +21,19 @@ const fixture: AboutContent = {
 };
 
 describe("about application service", () => {
-  it("reads through the injected gateway and projects domain data for both locales", () => {
+  it("reads through the injected port and projects domain data for both locales", () => {
     let calls = 0;
-    const gateway: AboutGateway = {
+    const contentSource: AboutContentSource = {
       load() {
         calls += 1;
         return fixture;
       },
     };
-    const service = createAboutService(gateway);
+    const getAboutPage = createGetAboutPage({ contentSource });
 
-    const zh = service.getAboutPage("zh-CN");
+    const zh = getAboutPage("zh-CN");
     expect(calls).toBe(1);
     expect(zh.html).toContain('<h1 id="fake-about">Fake About<a class="anchor" href="#fake-about">');
-    expect(zh.html).toContain('src="/content/avatar.webp"');
     expect(zh.title).toBe("关于");
     expect(zh.skills.title).toBe("技能清单");
     expect(zh.skills.countLabel).toBe("项技能");
@@ -61,7 +63,7 @@ describe("about application service", () => {
       },
     ]);
 
-    const en = service.getAboutPage("en");
+    const en = getAboutPage("en");
     expect(calls).toBe(2);
     expect(en.title).toBe("About");
     expect(en.skills.title).toBe("Skills");
@@ -70,7 +72,7 @@ describe("about application service", () => {
   });
 
   it("host composition injects the assembled about module", () => {
-    const services = createServices({});
+    const services = createApplication({});
     expect(services.about.getAboutPage("zh-CN").skills.title).toBe("技能清单");
   });
 });

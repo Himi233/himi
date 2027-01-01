@@ -4,10 +4,9 @@
  */
 import Icon from "@/shared/ui/atoms/Icon.astro";
 import AppLayout from "@/shared/ui/layouts/AppLayout.astro";
-import ArticleList from "../components/ArticleList.astro";
-import { getArticlesPageData } from "../service";
+import ArticleList from "../application/components/ArticleList.astro";
 
-const data = getArticlesPageData(Astro.locals.locale);
+const data = Astro.locals.services.articles.getArticlesPage(Astro.locals.locale);
 ---
 
 <AppLayout title={data.title} description={data.description} page="archive">

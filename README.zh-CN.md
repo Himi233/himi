@@ -8,7 +8,7 @@ Himi 是个人网站的前端：所有公开页面均由 Astro 在服务端渲�
 ## 特点
 
 - **全站 SSR** — `output: "server"` + `@astrojs/node` standalone 适配器，页面不做预渲染。
-- **明确边界** — 页面只是薄壳；模块服务依赖领域端口，HTTP 适配器位于基础设施层；只有共享 HTTP 目录引用 `ky`。
+- **明确边界** — 页面只是薄壳；每个用例一个文件并依赖应用端口，本地实现位于基础设施层，host 在启动时装配一次；只有共享 HTTP 目录引用 `ky`。
 - **共享壳层** — 导航、横幅、侧栏、音乐控制、搜索、显示设置、图片灯箱与 Swup 切换只保留一套 UI 实现。
 - **资源本地化** — 内容、字体、图标在构建期打包或生成，不加载第三方统计、字体或图标 CDN。
 - **双语** — 界面文案与内容页根据请求的 `Accept-Language` 渲染为 `zh-CN` 或 `en`。
@@ -86,7 +86,7 @@ pnpm dev
 | `NODE_ENV` | `development` | 设为 `production` 启用生产校验与日志级别。 |
 | `CONTENT_DIR` | `../himi-content` | 构建期内容目录，也可用 `--content-dir` 指定。 |
 
-运行时配置在每次请求时从环境读取。Node 服务应位于负责 TLS 终止与静态资源的反向代理之后。
+运行时配置在启动时读取一次；修改后需重启 Node 进程。Node 服务应位于负责 TLS 终止与静态资源的反向代理之后。
 
 ## 内容与图片
 
@@ -106,8 +106,8 @@ pnpm dev
 src/
   pages/                 Astro 路由薄壳与静态端点
   middleware.ts          请求 ID、服务装配、语言、守卫、安全响应头
-  host/                  组合根与运行时依赖装配
-  modules/<name>/        domain 端口与规则 · application 服务/页面 · infrastructure 适配器
+  host/                  组合根、启动期单例与请求上下文
+  modules/<name>/        domain › application 端口/用例/组件 › pages · infrastructure 实现
   shared/                UI 壳层、HTTP 客户端、契约
   crosscutting/          i18n、日志、错误、守卫、内容访问、站点与主题运行时
   generated/             被忽略的构建输入（内容、图片 manifest）

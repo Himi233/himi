@@ -100,8 +100,29 @@ describe("architecture boundaries (skeleton-level)", () => {
     for (const entry of readdirSync(modulesRoot)) {
       if (!statSync(join(modulesRoot, entry)).isDirectory()) continue;
       if (!existsSync(join(modulesRoot, entry, "infrastructure"))) continue;
-      expect(existsSync(join(modulesRoot, entry, "domain", "ports.ts")), `${entry} needs domain/ports.ts`).toBe(true);
+      expect(
+        existsSync(join(modulesRoot, entry, "application", "ports.ts")),
+        `${entry} needs application/ports.ts`,
+      ).toBe(true);
       expect(existsSync(join(modulesRoot, entry, "index.ts")), `${entry} needs index.ts`).toBe(true);
+      expect(existsSync(join(modulesRoot, entry, "domain", "ports.ts")), `${entry} must not have domain/ports.ts`).toBe(
+        false,
+      );
+      expect(
+        existsSync(join(modulesRoot, entry, "application", "service.ts")),
+        `${entry} must not have service.ts`,
+      ).toBe(false);
+    }
+  });
+
+  it("keeps application code free of content source and site configuration imports", () => {
+    const applicationFiles = files.filter((file) => /^modules\/[^/]+\/application\//.test(file.relativePath));
+    for (const file of applicationFiles) {
+      for (const specifier of file.imports) {
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(/^@\/crosscutting\/content(?:\/|$)/);
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(/^@\/crosscutting\/site(?:\/|$)/);
+        expect(specifier, `${file.relativePath} -> ${specifier}`).not.toMatch(/^@\/generated\/content(?:\/|$)/);
+      }
     }
   });
 
@@ -166,9 +187,9 @@ describe("architecture boundaries (skeleton-level)", () => {
         if (targetModule === undefined) continue;
         if (ownModule !== undefined && ownModule === targetModule) continue;
         const publicEntry = target === `modules/${targetModule}`;
-        const fromPageToApplication =
-          file.relativePath.startsWith("pages/") && target.startsWith(`modules/${targetModule}/application/`);
-        expect(publicEntry || fromPageToApplication, `${file.relativePath} -> ${specifier}`).toBe(true);
+        const fromPageToModulePage =
+          file.relativePath.startsWith("pages/") && target.startsWith(`modules/${targetModule}/pages/`);
+        expect(publicEntry || fromPageToModulePage, `${file.relativePath} -> ${specifier}`).toBe(true);
       }
     }
   });
@@ -326,9 +347,9 @@ describe("S2 theme runtime and UI boundaries", () => {
     }
     expect(existsSync(join(SRC_ROOT, "shared/ui/layouts/AppLayout.astro"))).toBe(true);
     for (const name of ["home", "articles", "tools", "about"]) {
-      const capitalized = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-      const page = readFileSync(join(SRC_ROOT, `modules/${name}/application/pages/${capitalized}Page.astro`), "utf8");
+      const page = readFileSync(join(SRC_ROOT, `modules/${name}/pages/${name}.astro`), "utf8");
       expect(page, name).toContain('from "@/shared/ui/layouts/AppLayout.astro"');
+      expect(existsSync(join(SRC_ROOT, `modules/${name}/application/pages`)), `${name} old page path`).toBe(false);
     }
   });
 

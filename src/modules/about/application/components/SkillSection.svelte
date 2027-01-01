@@ -1,6 +1,6 @@
 <script lang="ts">
 import Icon from "@/shared/ui/atoms/Icon.svelte";
-import type { AboutSkillsData, SkillItemView } from "../service";
+import type { AboutSkillsData, SkillItemView } from "../use-cases/get-about-page";
 
 interface Props {
   skills: AboutSkillsData;

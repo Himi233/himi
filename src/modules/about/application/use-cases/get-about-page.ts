@@ -1,8 +1,7 @@
-import { renderDocumentMarkdown } from "@/crosscutting/content";
 import { type Locale, type TranslationKey, translate } from "@/crosscutting/i18n";
-import { type AboutContent, SKILL_LEVELS } from "../domain/model";
-import type { AboutGateway } from "../domain/ports";
-import { groupSkills } from "../domain/skills";
+import { type AboutContent, SKILL_LEVELS } from "../../domain/model";
+import { groupSkills } from "../../domain/skills";
+import type { AboutContentSource } from "../ports";
 
 const LEVEL_KEYS: Readonly<Record<string, TranslationKey>> = {
   beginner: "skillLevelBeginner",
@@ -53,11 +52,14 @@ export interface AboutPageData {
   readonly skills: AboutSkillsData;
 }
 
-/** 关于页用例服务：内容读取经注入的 AboutGateway，这里只做投影、分组与本地化。 */
-export function createAboutService(gateway: AboutGateway) {
-  function getAboutPage(locale: Locale): AboutPageData {
-    const content: AboutContent = gateway.load();
-    const html = renderDocumentMarkdown(content.document.path, content.document.markdown);
+export interface GetAboutPageDependencies {
+  readonly contentSource: AboutContentSource;
+}
+
+/** 关于页用例：只投影、分组与本地化，通过构造函数接收内容端口。 */
+export function createGetAboutPage({ contentSource }: GetAboutPageDependencies) {
+  return (locale: Locale): AboutPageData => {
+    const content: AboutContent = contentSource.load();
     const categories = content.categories.map((category) => ({
       key: category.key,
       label: category.label,
@@ -88,7 +90,7 @@ export function createAboutService(gateway: AboutGateway) {
     return {
       title: translate(locale, "about.title"),
       description: translate(locale, "about.title"),
-      html,
+      html: content.document.html,
       skills: {
         title: translate(locale, "about.skills.title"),
         description: translate(locale, "about.skills.description"),
@@ -101,9 +103,7 @@ export function createAboutService(gateway: AboutGateway) {
         groups,
       },
     };
-  }
-
-  return { getAboutPage };
+  };
 }
 
-export type AboutService = ReturnType<typeof createAboutService>;
+export type GetAboutPage = ReturnType<typeof createGetAboutPage>;

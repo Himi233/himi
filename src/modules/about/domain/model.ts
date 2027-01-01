@@ -20,7 +20,8 @@ export interface Skill {
 
 export interface AboutDocument {
   readonly path: string;
-  readonly markdown: string;
+  /** 已由基础设施完成安全渲染的 HTML；应用层不接触内容存储或 Markdown 渲染器。 */
+  readonly html: string;
 }
 
 export interface AboutContent {

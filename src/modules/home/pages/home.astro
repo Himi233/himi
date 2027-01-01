@@ -5,9 +5,8 @@
  */
 import Icon from "@/shared/ui/atoms/Icon.astro";
 import AppLayout from "@/shared/ui/layouts/AppLayout.astro";
-import { getHomePageData } from "../service";
 
-const data = getHomePageData(Astro.locals.locale);
+const data = Astro.locals.services.home.getHomePage(Astro.locals.locale);
 ---
 
 <AppLayout page="home">

@@ -74,14 +74,15 @@ Use `curl.exe` in Windows PowerShell if `curl` is aliased to `Invoke-WebRequest`
 | `NODE_ENV` | `development` | Production enables `info` log level and loopback validation |
 | `CONTENT_DIR` | `../himi-content` | Build-time content directory |
 
-Configuration is read per request from `process.env`. Keep `.env` local; `.env.example` documents supported variables.
+Configuration is read once at startup by `src/host/runtime.ts`; restart the Node process after changing runtime settings. Keep `.env` local; `.env.example` documents supported variables.
 
 ## Tests and quality gates
 
 `tests/unit/` contains Vitest suites covering configuration, i18n, guards, the HTTP client, architecture boundaries, content sync, static images, Markdown rendering, page modules and shell behaviors. Key invariants:
 
-- top-level source layout and module factories;
+- top-level source layout, module public factories and startup-only host composition;
 - application/domain do not import infrastructure, HTTP or `ky`;
+- application use cases depend on `application/ports.ts` rather than content sources or site configuration;
 - only `shared/infrastructure/http` imports `ky`;
 - all public pages use the shared `AppLayout`;
 - `src/**` does not import build integration code.

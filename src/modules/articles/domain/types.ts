@@ -6,3 +6,6 @@ export interface ArticleSummary {
   readonly publishedAt?: string;
   readonly tags?: readonly string[];
 }
+
+/** 静态日历数据文件名（`widget-data/calendar.json`）。 */
+export const CALENDAR_DATA_NAME = "calendar" as const;
