@@ -1,62 +1,29 @@
 @import "tailwindcss";
 
-/* 设计令牌（DESIGN.md 为唯一说明来源）：品牌色相 240；浅/深色跟随系统偏好，也支持手动 data-theme 切换。 */
+/* 设计令牌（DESIGN.md 为唯一说明来源）：品牌色相 240；浅/深色统一由 M3 语义令牌与 <html class="dark"> 驱动。 */
 @theme {
-  --color-canvas: #f8f7fb;
-  --color-surface: #ffffff;
-  --color-ink: #1a1b21;
-  --color-muted: #5c5f6e;
-  --color-line: #dedbe8;
-  --color-primary: hsl(240 64% 52%);
-  --color-on-primary: #ffffff;
-  --color-accent-soft: hsl(240 60% 95%);
-  /* 阅读正文：沿用旧主题 Markdown 的 Tailwind Typography 灰阶，保持大字正文与深色标题层次。 */
-  --color-prose-body: oklch(37.3% 0.034 259.733);
-  --color-prose-heading: oklch(21% 0.034 264.665);
+  --color-canvas: var(--page-bg);
+  --color-surface: var(--surface-container-lowest);
+  --color-ink: var(--on-surface);
+  --color-muted: var(--on-surface-variant);
+  --color-line: var(--outline-variant);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent-soft: var(--primary-container);
+  /* 阅读正文：使用 M3 语义文字色，随主题与动态配色同步。 */
+  --color-prose-body: var(--on-surface-variant);
+  --color-prose-heading: var(--on-surface);
   --radius-card: 1rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-/* 深色令牌：系统偏好深色且未被手动设为浅色，或手动 data-theme="dark"。 */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-canvas: #14151b;
-    --color-surface: #1c1e26;
-    --color-ink: #eceaf4;
-    --color-muted: #a9acc0;
-    --color-line: #2e3140;
-    --color-primary: hsl(240 80% 74%);
-    --color-on-primary: #191a2e;
-    --color-accent-soft: hsl(240 30% 20%);
-    --color-prose-body: oklch(87.2% 0.01 258.338);
-    --color-prose-heading: #ffffff;
-  }
-}
-
-:root[data-theme="dark"] {
-  --color-canvas: #14151b;
-  --color-surface: #1c1e26;
-  --color-ink: #eceaf4;
-  --color-muted: #a9acc0;
-  --color-line: #2e3140;
-  --color-primary: hsl(240 80% 74%);
-  --color-on-primary: #191a2e;
-  --color-accent-soft: hsl(240 30% 20%);
-  --color-prose-body: oklch(87.2% 0.01 258.338);
-  --color-prose-heading: #ffffff;
-}
-
 @layer base {
   :root {
-    color-scheme: light dark;
-  }
-
-  :root[data-theme="light"] {
     color-scheme: light;
   }
 
-  :root[data-theme="dark"] {
+  :root.dark {
     color-scheme: dark;
   }
 
@@ -65,8 +32,8 @@
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--page-bg);
+    color: var(--on-surface);
     font-family: var(--font-sans);
   }
 

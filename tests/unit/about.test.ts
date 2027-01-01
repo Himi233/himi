@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createApplication } from "@/host/application";
-import type { AboutContentSource } from "@/modules/about/application/ports";
+import type { IAboutContentSource } from "@/modules/about/application/ports";
 import { createGetAboutPage } from "@/modules/about/application/use-cases/get-about-page";
 import type { AboutContent } from "@/modules/about/domain/model";
 
@@ -23,7 +23,7 @@ const fixture: AboutContent = {
 describe("about application service", () => {
   it("reads through the injected port and projects domain data for both locales", () => {
     let calls = 0;
-    const contentSource: AboutContentSource = {
+    const contentSource: IAboutContentSource = {
       load() {
         calls += 1;
         return fixture;

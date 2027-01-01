@@ -115,6 +115,19 @@ describe("architecture boundaries (skeleton-level)", () => {
     }
   });
 
+  it("names application port interfaces with an I prefix", () => {
+    const portFiles = files.filter((file) => /^modules\/[^/]+\/application\/ports\.ts$/.test(file.relativePath));
+    expect(portFiles.length).toBeGreaterThan(0);
+    for (const file of portFiles) {
+      const source = readFileSync(file.path, "utf8");
+      const names = [...source.matchAll(/export\s+(?:interface|type)\s+(\w+)/g)].map((match) => match[1] ?? "");
+      expect(names.length, `${file.relativePath} should declare a port`).toBeGreaterThan(0);
+      for (const name of names) {
+        expect(name, `${file.relativePath} -> ${name}`).toMatch(/^I[A-Z]/);
+      }
+    }
+  });
+
   it("keeps application code free of content source and site configuration imports", () => {
     const applicationFiles = files.filter((file) => /^modules\/[^/]+\/application\//.test(file.relativePath));
     for (const file of applicationFiles) {

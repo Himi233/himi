@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import "@/styles/app/tokens.css";
 import { type Locale, translate } from "@/crosscutting/i18n";
 
 interface Props {
@@ -35,10 +36,16 @@ const canonicalUrl =
     <script is:inline>
       (() => {
         try {
-          const theme = localStorage.getItem("himi-theme");
-          if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+          const stored = localStorage.getItem("theme") ?? "auto";
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = stored === "dark" || (stored !== "light" && prefersDark);
+          document.documentElement.classList.toggle("dark", isDark);
         } catch {
           /* 存储不可用时沿用系统偏好 */
+          document.documentElement.classList.toggle(
+            "dark",
+            window.matchMedia("(prefers-color-scheme: dark)").matches,
+          );
         }
       })();
     </script>

@@ -1,5 +1,5 @@
 import { type Locale, translate } from "@/crosscutting/i18n";
-import type { ToolsContentSource } from "../ports";
+import type { IToolsContentSource } from "../ports";
 
 export interface ToolCategoryView {
   readonly key: string;
@@ -41,7 +41,7 @@ export interface ToolsPageData {
 }
 
 export interface GetToolsPageDependencies {
-  readonly toolsContentSource: ToolsContentSource;
+  readonly toolsContentSource: IToolsContentSource;
 }
 
 /** 工具页用例：经端口读取内容，投影为工具卡片/筛选项并附加本地化文案。 */

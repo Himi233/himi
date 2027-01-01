@@ -1,7 +1,7 @@
-import type { SidebarConfigSource } from "../ports";
+import type { ISidebarConfigSource } from "../ports";
 
 export interface IsCalendarWidgetEnabledDependencies {
-  readonly sidebarConfigSource: SidebarConfigSource;
+  readonly sidebarConfigSource: ISidebarConfigSource;
 }
 
 export function createIsCalendarWidgetEnabled({ sidebarConfigSource }: IsCalendarWidgetEnabledDependencies) {

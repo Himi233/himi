@@ -4,10 +4,10 @@ Each module is a vertical slice of one area of the website. Route files in `src/
 
 Current modules:
 
-- `home` — banner, profile introduction and latest-articles empty state; `HomeContentSource` provides typed content.
+- `home` — banner, profile introduction and latest-articles empty state; `IHomeContentSource` provides typed content.
 - `articles` — article page (empty until the API is available), calendar data projection and sidebar-widget enablement.
 - `tools` — `/tools/` catalog built from the `projects` content data with client-side category filtering; management and search are future work.
-- `about` — server-rendered Markdown and the skills section at `/about/#skills`; `AboutContentSource` supplies rendered HTML and skills.
+- `about` — server-rendered Markdown and the skills section at `/about/#skills`; `IAboutContentSource` supplies rendered HTML and skills.
 - `system` — pure health-check use case with no ports or infrastructure.
 
 ## Module structure
@@ -21,7 +21,7 @@ src/modules/<name>/
   index.ts                public exports and assembly factory
 ```
 
-Only define ports for real external capabilities or replaceable data sources. Each use case is a factory in `application/use-cases/` that receives its explicit dependencies (ports, never infrastructure, `ky` or `fetch`) and returns a stateless function. `infrastructure/implementations/` implements the port using the shared `HttpClient` for HTTP or a crosscutting reader for local content; `infrastructure/adapters/` is only for cross-context anti-corruption layers. Modules with `infrastructure/` must also have `application/ports.ts` and `index.ts`. Pure rule modules do not create empty ports.
+Only define ports for real external capabilities or replaceable data sources, and name every port interface with an `I` prefix (for example `IAboutContentSource`). Each use case is a factory in `application/use-cases/` that receives its explicit dependencies (ports, never infrastructure, `ky` or `fetch`) and returns a stateless function. `infrastructure/implementations/` implements the port using the shared `HttpClient` for HTTP or a crosscutting reader for local content; `infrastructure/adapters/` is only for cross-context anti-corruption layers. Modules with `infrastructure/` must also have `application/ports.ts` and `index.ts`. Pure rule modules do not create empty ports.
 
 `src/host/runtime.ts` defines startup `RuntimeDependencies`; `src/host/application.ts` explicitly registers each module's `index.ts` factory on `Services`; `src/host/bootstrap.ts` creates that composition once per process. Pages use `Astro.locals.services` and never construct ports, implementations or adapters. Server-side dependency injection does not use Svelte context or a DI container; request-specific values (cookies, locale, request ID) are explicit parameters/context and are never kept in process-level mutable state.
 
@@ -37,7 +37,7 @@ Only define ports for real external capabilities or replaceable data sources. Ea
 
 - Cross-context interfaces, request/response shapes, shared enums, IDs and error codes: `src/shared/contracts/<context>.ts`.
 - Module entities, value objects and pure rules: `domain/`.
-- Outbound port interfaces with their domain types: `application/ports.ts`; use cases in `application/use-cases/`.
+- Outbound port interfaces (I-prefixed) with their domain types: `application/ports.ts`; use cases in `application/use-cases/`.
 - Wire DTOs and mapping to domain types: `infrastructure/`.
 - Page data, view models and use-case internal types: `application/`.
 

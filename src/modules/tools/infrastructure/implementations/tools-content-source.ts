@@ -1,9 +1,9 @@
 import { projectsConfig, projectsData } from "@/crosscutting/content";
-import type { ToolsContentSource } from "../../application/ports";
+import type { IToolsContentSource } from "../../application/ports";
 import type { ToolsContent } from "../../domain/model";
 
 /** 本地内容实现：把 himi-content 的 projects 配置与数据映射为领域模型。 */
-export function createToolsContentSource(): ToolsContentSource {
+export function createToolsContentSource(): IToolsContentSource {
   return {
     load(): ToolsContent {
       return {

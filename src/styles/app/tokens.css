@@ -2,6 +2,9 @@
 :root {
   --radius-large: 1rem;
   --content-delay: 150ms;
+  /* Default brand hue for pages rendered without the shell theme script
+     (for example 404/500) and for the first paint before hydration. */
+  --hue: 240;
 }
 /* An util to define variables that vary with light and dark mode */
 :root {

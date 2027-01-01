@@ -1,4 +1,4 @@
-import type { SidebarConfigSource } from "./application/ports";
+import type { ISidebarConfigSource } from "./application/ports";
 import { createGetArticlesPage, type GetArticlesPage } from "./application/use-cases/get-articles-page";
 import { createGetCalendarData } from "./application/use-cases/get-calendar-data";
 import { createIsCalendarWidgetEnabled } from "./application/use-cases/is-calendar-widget-enabled";
@@ -6,7 +6,7 @@ import { createSidebarConfigSource } from "./infrastructure/implementations/side
 
 export interface ArticlesModuleOverrides {
   readonly getArticlesPage?: GetArticlesPage;
-  readonly sidebarConfigSource?: SidebarConfigSource;
+  readonly sidebarConfigSource?: ISidebarConfigSource;
 }
 
 export interface ArticlesModule {
@@ -25,7 +25,7 @@ export function createArticlesModule(overrides: ArticlesModuleOverrides = {}): A
   };
 }
 
-export type { SidebarConfigSource } from "./application/ports";
+export type { ISidebarConfigSource } from "./application/ports";
 export type { ArticlesPageData, GetArticlesPage } from "./application/use-cases/get-articles-page";
 export type { CalendarData, CalendarPost, GetCalendarData } from "./application/use-cases/get-calendar-data";
 export { CALENDAR_DATA_NAME } from "./domain/types";
