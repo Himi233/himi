@@ -1,9 +1,9 @@
-import type { AboutContentSource } from "./application/ports";
+import type { IAboutContentSource } from "./application/ports";
 import { createGetAboutPage } from "./application/use-cases/get-about-page";
 import { createAboutContentSource } from "./infrastructure/implementations/about-content-source";
 
 export interface AboutModuleOverrides {
-  readonly contentSource?: AboutContentSource;
+  readonly contentSource?: IAboutContentSource;
 }
 
 export interface AboutModule {
@@ -16,5 +16,5 @@ export function createAboutModule(overrides: AboutModuleOverrides = {}): AboutMo
   return { getAboutPage: createGetAboutPage({ contentSource }) };
 }
 
-export type { AboutContentSource } from "./application/ports";
+export type { IAboutContentSource } from "./application/ports";
 export type { AboutPageData, AboutSkillsData, GetAboutPage } from "./application/use-cases/get-about-page";

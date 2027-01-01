@@ -1,9 +1,9 @@
-import type { ToolsContentSource } from "./application/ports";
+import type { IToolsContentSource } from "./application/ports";
 import { createGetToolsPage } from "./application/use-cases/get-tools-page";
 import { createToolsContentSource } from "./infrastructure/implementations/tools-content-source";
 
 export interface ToolsModuleOverrides {
-  readonly toolsContentSource?: ToolsContentSource;
+  readonly toolsContentSource?: IToolsContentSource;
 }
 
 export interface ToolsModule {
@@ -15,5 +15,5 @@ export function createToolsModule(overrides: ToolsModuleOverrides = {}): ToolsMo
   return { getToolsPage: createGetToolsPage({ toolsContentSource }) };
 }
 
-export type { ToolsContentSource } from "./application/ports";
+export type { IToolsContentSource } from "./application/ports";
 export type { GetToolsPage, ToolsPageData, ToolView } from "./application/use-cases/get-tools-page";

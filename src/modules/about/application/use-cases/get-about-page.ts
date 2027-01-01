@@ -1,7 +1,7 @@
 import { type Locale, type TranslationKey, translate } from "@/crosscutting/i18n";
 import { type AboutContent, SKILL_LEVELS } from "../../domain/model";
 import { groupSkills } from "../../domain/skills";
-import type { AboutContentSource } from "../ports";
+import type { IAboutContentSource } from "../ports";
 
 const LEVEL_KEYS: Readonly<Record<string, TranslationKey>> = {
   beginner: "skillLevelBeginner",
@@ -53,7 +53,7 @@ export interface AboutPageData {
 }
 
 export interface GetAboutPageDependencies {
-  readonly contentSource: AboutContentSource;
+  readonly contentSource: IAboutContentSource;
 }
 
 /** 关于页用例：只投影、分组与本地化，通过构造函数接收内容端口。 */

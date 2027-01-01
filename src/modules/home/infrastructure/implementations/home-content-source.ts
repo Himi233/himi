@@ -1,9 +1,9 @@
 import { profileConfig, resolveContentAssetUrl, siteConfig } from "@/crosscutting/content";
-import type { HomeContentSource } from "../../application/ports";
+import type { IHomeContentSource } from "../../application/ports";
 import type { HomeContent } from "../../domain/model";
 
 /** 本地内容实现：读取 himi-content 物化配置并解析资源 URL。 */
-export function createHomeContentSource(): HomeContentSource {
+export function createHomeContentSource(): IHomeContentSource {
   return {
     load(): HomeContent {
       const homeText = siteConfig.banner?.homeText;

@@ -1,9 +1,9 @@
-import type { HomeContentSource } from "./application/ports";
+import type { IHomeContentSource } from "./application/ports";
 import { createGetHomePage } from "./application/use-cases/get-home-page";
 import { createHomeContentSource } from "./infrastructure/implementations/home-content-source";
 
 export interface HomeModuleOverrides {
-  readonly homeContentSource?: HomeContentSource;
+  readonly homeContentSource?: IHomeContentSource;
 }
 
 export interface HomeModule {
@@ -15,5 +15,5 @@ export function createHomeModule(overrides: HomeModuleOverrides = {}): HomeModul
   return { getHomePage: createGetHomePage({ homeContentSource }) };
 }
 
-export type { HomeContentSource } from "./application/ports";
+export type { IHomeContentSource } from "./application/ports";
 export type { GetHomePage, HomePageData } from "./application/use-cases/get-home-page";

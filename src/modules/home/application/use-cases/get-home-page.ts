@@ -1,5 +1,5 @@
 import { type Locale, translate } from "@/crosscutting/i18n";
-import type { HomeContentSource } from "../ports";
+import type { IHomeContentSource } from "../ports";
 
 export interface HomePageData {
   readonly banner: import("../../domain/model").HomeBanner;
@@ -10,7 +10,7 @@ export interface HomePageData {
 }
 
 export interface GetHomePageDependencies {
-  readonly homeContentSource: HomeContentSource;
+  readonly homeContentSource: IHomeContentSource;
 }
 
 /** 首页用例：读取通过端口注入的首页内容，并附加本地化文案。 */

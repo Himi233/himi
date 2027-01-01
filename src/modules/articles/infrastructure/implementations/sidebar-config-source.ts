@@ -1,8 +1,8 @@
 import { sidebarPresentation } from "@/crosscutting/site/shell-config";
-import type { SidebarConfigSource } from "../../application/ports";
+import type { ISidebarConfigSource } from "../../application/ports";
 
 /** 本地壳层配置实现：仅回答日历 widget 是否启用，不把配置结构泄漏给应用层。 */
-export function createSidebarConfigSource(): SidebarConfigSource {
+export function createSidebarConfigSource(): ISidebarConfigSource {
   return {
     isCalendarWidgetEnabled(): boolean {
       return (
