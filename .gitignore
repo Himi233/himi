@@ -23,6 +23,5 @@ public/media/
 /src/crosscutting/site/generated-user-config.ts
 /src/assets/images/
 /src/crosscutting/config/legacy/FooterConfig.html
-.himi-cache/
 # 字体子集为构建生成物（integration 在构建时重新生成），不入库
 src/assets/fonts/.subset/
