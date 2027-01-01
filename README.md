@@ -8,7 +8,7 @@ Himi is the frontend of a personal website. Every public page is rendered on the
 ## Highlights
 
 - **Full-site SSR** — `output: "server"` with the `@astrojs/node` standalone adapter; pages are never prerendered.
-- **Explicit boundaries** — pages are thin route shells; module services depend on domain ports, and HTTP adapters live in infrastructure. Only the shared HTTP folder imports `ky`.
+- **Explicit boundaries** — pages are thin route shells; one-file use cases depend on application ports, local implementations live in infrastructure, and the host assembles modules once at startup. Only the shared HTTP folder imports `ky`.
 - **Composable shell** — navigation, banners, sidebars, music controls, search, display settings, lightboxes and Swup transitions share one UI implementation.
 - **Local-first assets** — content, fonts and icons are bundled or generated at build time. No third-party analytics or runtime font/icon CDNs.
 - **Two languages** — interface copy and content pages render in `zh-CN` or `en` from the request's `Accept-Language`.
@@ -86,7 +86,7 @@ Generated content, images, build output and `.env` are ignored by Git. Do not ed
 | `NODE_ENV` | `development` | Set to `production` for production validation and log levels. |
 | `CONTENT_DIR` | `../himi-content` | Build-time content directory; can also be passed as `--content-dir`. |
 
-Runtime settings are read from the environment on each request. The Node server is expected to sit behind a reverse proxy that terminates TLS and serves static assets.
+Runtime settings are read once at startup; restart the Node process after changing them. The Node server is expected to sit behind a reverse proxy that terminates TLS and serves static assets.
 
 ## Content and images
 
@@ -106,8 +106,8 @@ See [docs/architecture.md](docs/architecture.md#content-and-images) for mappings
 src/
   pages/                 Astro route shells and static endpoints
   middleware.ts          Request ID, services, locale, guards, security headers
-  host/                  Composition root and runtime dependency wiring
-  modules/<name>/        domain ports and rules · application services/pages · infrastructure adapters
+  host/                  Composition root, startup singleton, request context
+  modules/<name>/        domain › application/ports + use-cases + components › pages · infrastructure implementations
   shared/                UI shell, HTTP client, contracts
   crosscutting/          i18n, logging, errors, guards, content access, site/theme runtime
   generated/             Ignored build inputs (content, image manifest)

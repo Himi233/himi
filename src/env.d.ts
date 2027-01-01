@@ -22,8 +22,9 @@ declare module "stylus" {
 declare namespace App {
   interface Locals {
     requestId: string;
+    requestContext: import("./host/request-context").RequestContext;
     locale: import("./crosscutting/i18n/index").Locale;
-    services: import("./host/services").Services;
+    services: import("./host/application").Services;
   }
 }
 

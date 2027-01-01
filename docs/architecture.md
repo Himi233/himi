@@ -15,12 +15,13 @@ Himi is a server-rendered personal website frontend. It is a standalone project:
 src/
   pages/                    route shells, 404/500 pages, static endpoints
   middleware.ts             request ID, service wiring, locale, guards, security headers
-  host/                     composition root (runtime.ts, services.ts)
+  host/                     composition root (runtime.ts, application.ts, bootstrap.ts, request-context.ts)
   modules/<name>/
-    domain/                 models, pure rules, ports.ts when the module has an external boundary
-    application/            services, pages/*.astro, Svelte islands in components/
-    infrastructure/         port adapters and DTO/domain/error mapping
-    index.ts                public exports and assembly factory (required with infrastructure)
+    domain/                 entities, value objects, pure rules
+    application/            ports.ts, use-cases/*.ts, view types, Svelte islands in components/
+    pages/                  module page composition (*.astro)
+    infrastructure/         local implementations/ and cross-context adapters/; DTO/domain mapping
+    index.ts                public exports and assembly factory
   shared/
     ui/                     layouts, atoms, molecules, organisms, shell scripts, media helpers
     infrastructure/http/    HttpClient built on ky
@@ -41,18 +42,19 @@ tests/unit/                 Vitest suites and the minimal content fixture
 The architecture test asserts these directions:
 
 ```text
-pages → modules/<name>/application → modules/<name>/domain
-                                   → shared/contracts
-                                   → crosscutting (shared helpers used by orchestration)
-modules/<name>/infrastructure → modules/<name>/domain + shared/infrastructure + crosscutting
+pages → modules/<name>/pages/*.astro (thin route shell)
+modules/<name>/pages/*.astro → Astro.locals.services (assembled module public interface)
+modules/<name>/application/use-cases → application/ports.ts + domain + shared/contracts + crosscutting
+modules/<name>/infrastructure → application/ports.ts + own domain + shared/infrastructure + crosscutting
 modules/<name>/index.ts       → public factory for composition
 host → RuntimeDependencies + module index.ts factories + shared/infrastructure/http
 ```
 
 - **Only infrastructure makes outbound HTTP requests.** `shared/infrastructure` and module `infrastructure` own that responsibility. Only `src/shared/infrastructure/http/` may import `ky`.
-- **Ports exist only where there is a real boundary.** When a module needs an external service or a replaceable data source, it declares an interface in `domain/ports.ts`. Application factories receive the port as a constructor parameter. Infrastructure implements it, maps wire DTOs to domain types and maps failures; it must not leak transport errors to pages.
-- **Composition happens in `host/`.** Module factories instantiate ports and inject them into application services. Modules with an `infrastructure/` directory must also expose `domain/ports.ts` and `index.ts`. Pages read `Astro.locals.services` and never construct adapters. Static-content or pure-rule modules do not invent empty ports.
-- **No framework DI for server services.** Do not use Svelte `setContext`/`getContext` as a container. `createServices(env, overrides)` is called per request; request data such as the request ID is passed explicitly.
+- **Ports exist only where there is a real boundary.** A module declares an interface in `application/ports.ts` for an external service or a replaceable data source. Each use case is a factory in `application/use-cases/` that receives only its explicit dependencies (ports and pure helpers) and returns a stateless function. The domain stays free of I/O and framework types. Port implementations live in `infrastructure/implementations/`; infrastructure maps storage/wire data to domain types and maps failures, never leaking transport errors to pages.
+- **Adapters have a narrow meaning.** `infrastructure/adapters/` is reserved for cross-context anti-corruption layers (translating another context's public contract into this module's model). Local implementations of this module's ports are `infrastructure/implementations/`, not adapters. Shared cross-context abstractions belong in `shared/contracts`; do not create empty or speculative ports.
+- **Composition happens in `host/`.** `src/host/application.ts` (`createApplication(env, overrides)`) explicitly registers each module through its public `index.ts` factory and produces `Services`; `src/host/bootstrap.ts` (`getApplication()`) lazily creates that composition once per Node process. Modules with `infrastructure/` must provide `application/ports.ts` and `index.ts`. Pages read `Astro.locals.services` and never construct ports, implementations or adapters. A build-time static endpoint that has no request lifecycle may explicitly assemble its module through its public factory (for example the calendar widget endpoint).
+- **Startup assembly, request context.** Do not use Svelte `setContext`/`getContext` or a reflection-based DI container. Config, logger and `HttpClient` are built once in `host/runtime.ts`; module use cases are stateless and shared. Request-specific data is created per request by `src/middleware.ts` (`createRequestContext(requestId, logger)`) and passed explicitly through `locals.requestContext`, `locals.locale` and use-case arguments. Never store request IDs, cookies, sessions or mutable per-request state in process-level singletons.
 - **Cross-module imports** go through `shared/contracts` or a module's `index.ts`. Deep imports into another module's application/domain/infrastructure are forbidden.
 - **Self-contained contracts.** `shared/contracts` contains types and constants only; it must not import modules, infrastructure, crosscutting or host.
 - **Build code stays out of runtime.** `build/integration/**` serves only the Astro build; `src/**` must not import it.
@@ -62,9 +64,9 @@ host → RuntimeDependencies + module index.ts factories + shared/infrastructure
 ## Request lifecycle
 
 1. The reverse proxy terminates TLS and forwards dynamic requests to Node on `127.0.0.1:4321`; static asset paths may be served directly from `dist/client/`.
-2. `src/middleware.ts` creates a request ID (a UUID), places it on `locals.requestId`, adds the `X-Request-Id` response header, and calls `createServices(process.env, { requestId })`.
+2. `src/middleware.ts` creates a request ID (a UUID), calls `getApplication()` to reuse the startup composition, and builds `locals.requestContext = createRequestContext(requestId, services.logger)`. The request ID is placed on `locals.requestId` and added to the `X-Request-Id` response header.
 3. The middleware resolves `locale` from `Accept-Language` (`zh-CN` by default, `en` optional), evaluates route guards, and calls `next()`. It then adds `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers.
-4. The route shell in `src/pages/` renders a module page inside `shared/ui/layouts/AppLayout.astro`. Home, articles, tools and about each have their own module page. Home and about read typed content through ports; tools builds a view model for its Svelte catalog; articles shows an empty state until the API is available.
+4. The route shell in `src/pages/` imports a module page from `modules/<name>/pages/`; that page renders inside `shared/ui/layouts/AppLayout.astro` and obtains its data from `Astro.locals.services`. Home, articles, tools and about each have their own module page. Home and about read typed content through application ports; tools builds a view model for its Svelte catalog; articles shows an empty state until the API is available.
 5. Public pages send `Cache-Control: no-cache`. `/healthz/` returns JSON with `no-store`. Unmatched routes use `404.astro`; unhandled errors use `500.astro` with fixed localized copy and no stack traces or internal addresses.
 
 Locale dictionaries live in `src/crosscutting/i18n/dictionaries/{zh-CN,en}.ts`. `translate(locale, key)` and `translator(locale)` are the only translation entry points. Every key must exist in both languages.
@@ -75,14 +77,14 @@ Locale dictionaries live in `src/crosscutting/i18n/dictionaries/{zh-CN,en}.ts`. 
 
 - **Per-upstream policy.** `upstream: HttpUpstreamPolicy` provides `name`, `timeoutMs`, `retryLimit` and `retryableStatusCodes`. Defaults are 8 seconds and two retries. Only `GET`/`HEAD` are retried; retryable statuses are `408`, `429`, `500`, `502`, `503`, `504` and network failures. Timeouts are not retried. `POST`, `PUT`, `PATCH` and `DELETE` are never retried.
 - **Order of operations.** Prepare the request and `X-Request-Id` header → execute with upstream policy (or resolve a mock) → normalize the response/error → emit a redacted log line.
-- **Request ID.** An explicit `X-Request-Id` header wins; otherwise the per-call `requestId`, the client-bound BFF request ID, or none is used. The selected ID is forwarded on the request and included in the log metadata.
+- **Request ID.** An explicit `X-Request-Id` header wins; otherwise the per-call `requestId` can be passed explicitly by an adapter/use case; the startup `HttpClient` never binds a request-scoped ID. The middleware request context adds `requestId` to its logger metadata. The selected ID is forwarded on the request and included in the log metadata.
 - **Authentication.** Adapters pass required headers such as `Cookie` or `Authorization` explicitly. The shared client performs no global credential injection and does not persist cookies.
 - **Errors.** `ApiError` carries `kind` (`http`, `network`, `timeout`, `parse`, `mock`), status and an optional `ProblemDetails`. `204` returns `undefined`. Missing JSON on a successful response is a parse error. Messages are for server diagnostics only; `expose` is always `false`.
 - **Redacted logging.** When a `Logger` is supplied, the client logs only upstream name, method, normalized path, outcome, mode, duration, request ID, status and error kind. It never logs headers, query values, request bodies or response bodies. A logging failure never changes the request result.
 - **Mock mode.** `HIMI_API_MOCK=true` bypasses the network. Handlers are keyed by `"METHOD /path"` (for example `"GET /health"`). A missing handler produces `ApiError { kind: "mock", status: 503 }`.
 - **No heavy middleware stack.** There is no global circuit breaker, rate limiter or generic hook registry. Add a policy to this client only when a concrete requirement exists; module-specific mapping stays in the adapter.
 
-The application depends on a domain port, not on `HttpClient`. Tests for application services use in-memory fakes; HTTP tests inject `fetchImpl` or mock handlers and never touch the network.
+The application depends on an application port, not on `HttpClient`. Tests for use cases use in-memory fakes for their ports; HTTP tests inject `fetchImpl` or mock handlers and never touch the network.
 
 ## Content and images
 
@@ -128,14 +130,16 @@ The image profiles are defined in the script's `sourceProfiles`: banners use `12
 
 1. Agree on the API contract before code; add shared request/response types or constants to `src/shared/contracts/` if they cross boundaries. Wire DTOs stay in `infrastructure/`.
 2. Create `src/modules/<name>/`:
-   - `domain/`: entities, value objects, validation and rules; add `domain/ports.ts` when the module needs an external capability.
-   - `infrastructure/`: implement ports with the shared `HttpClient` when HTTP is needed; map DTOs and errors. Omit it for pure static or rule-based modules.
-   - `application/`: services created by factories that accept ports; `pages/*.astro`; `components/` for stateful islands; no infrastructure or HTTP imports.
-   - `index.ts`: public exports and assembly factory when infrastructure exists. Do not export adapters for deep use by other modules.
-3. Wire the factory in `src/host/services.ts` using `RuntimeDependencies`, and add the service to `Services`.
-4. Add a thin route shell under `src/pages/`. Pass request-specific values explicitly from middleware/service factories.
+   - `domain/`: entities, value objects, validation and pure rules; no ports and no I/O.
+   - `application/ports.ts`: interfaces for real external or replaceable boundaries; omitted for pure rule/content-shape modules with no boundary.
+   - `application/use-cases/`: one factory per file (for example `get-home-page.ts`), each receiving its explicit dependencies and returning a stateless function; view types are exported next to the use case.
+   - `infrastructure/implementations/`: implement ports with the shared `HttpClient`, a crosscutting content reader or site configuration; map DTOs/domain data and errors. Omit when the module has no ports. Use `infrastructure/adapters/` only for cross-context ACLs.
+   - `pages/<name>.astro`: SSR page composition; `application/components/` for stateful islands; no infrastructure or HTTP imports.
+   - `index.ts`: public exports and assembly factory; registers every use case relied on by the host. Do not export implementations/adapters for deep use by other modules.
+3. Register the module factory in `src/host/application.ts` and add its public surface to `Services`. Do not add per-request service construction.
+4. Add a thin route shell under `src/pages/` that imports the module page. Pass request-specific values explicitly from `Astro.locals` (locale, request context) and use-case arguments.
 5. Add both locale strings. Register guards in `src/crosscutting/guards/guards.ts` when a route needs protection.
-6. Add Vitest coverage for rules, adapters/services and route behavior. Run `pnpm check`, `pnpm test`, `pnpm build`, and `pnpm docs:check` when documentation changes.
+6. Add Vitest coverage for rules, use cases with fake ports, host composition and route behavior. Run `pnpm check`, `pnpm test`, `pnpm build`, and `pnpm docs:check` when documentation changes.
 7. Update this document and `docs/development.md` when structure, configuration or commands change.
 
 ## Current boundaries

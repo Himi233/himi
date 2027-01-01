@@ -9,14 +9,15 @@ import {
 } from "@/crosscutting/content";
 import { createAboutModule } from "@/modules/about";
 import { groupSkills } from "@/modules/about/domain/skills";
-import { getArticlesPageData } from "@/modules/articles/application/service";
-import { getHomePageData } from "@/modules/home/application/service";
-import { getToolsPageData } from "@/modules/tools/application/service";
+import { createArticlesModule } from "@/modules/articles";
+import { createHomeModule } from "@/modules/home";
+import { createToolsModule } from "@/modules/tools";
 
 describe("public content pages data", () => {
   it("home exposes banner images, profile links and a localized heading", () => {
-    const zh = getHomePageData("zh-CN");
-    const en = getHomePageData("en");
+    const home = createHomeModule();
+    const zh = home.getHomePage("zh-CN");
+    const en = home.getHomePage("en");
     expect(zh.banner.title).toBe(siteConfig.banner?.homeText?.title ?? siteConfig.title);
     expect(zh.banner.desktopUrl).toBe("/assets/images/banner/desktop/1.webp");
     expect(zh.banner.mobileUrl).toBe("/assets/images/banner/mobile/1.webp");
@@ -28,8 +29,9 @@ describe("public content pages data", () => {
   });
 
   it("articles stay empty (no fake data) and localize copy", () => {
-    const zh = getArticlesPageData("zh-CN");
-    const en = getArticlesPageData("en");
+    const articles = createArticlesModule();
+    const zh = articles.getArticlesPage("zh-CN");
+    const en = articles.getArticlesPage("en");
     expect(zh.items).toEqual([]);
     expect(en.items).toEqual([]);
     expect(zh.title).toBe("文章");
@@ -38,8 +40,9 @@ describe("public content pages data", () => {
   });
 
   it("tools maps himi-content projects and categories", () => {
-    const zh = getToolsPageData("zh-CN");
-    const en = getToolsPageData("en");
+    const tools = createToolsModule();
+    const zh = tools.getToolsPage("zh-CN");
+    const en = tools.getToolsPage("en");
     expect(zh.tools.length).toBe(projectsData.length);
     expect(zh.categories.length).toBe(projectsConfig.categories.length);
     const first = zh.tools[0];

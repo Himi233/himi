@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/shared/ui/atoms/Icon.svelte";
-import type { ToolsPageData, ToolView } from "../service";
+import type { ToolsPageData, ToolView } from "../use-cases/get-tools-page";
 
 interface Props {
   data: ToolsPageData;

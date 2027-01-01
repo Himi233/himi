@@ -33,7 +33,7 @@
 - 字体栈：`--font-sans`（body）；等宽：`--font-mono`。
 - 首页标题：`text-4xl sm:text-5xl font-semibold tracking-tight`；正文 `leading-7`；次级说明 `text-sm text-muted`。
 - 行宽约束：正文容器 `max-w-3xl`（骨架首页），错误页 `max-w-xl`。
-- 关于页 Markdown 正文由 `src/modules/about/application/pages/AboutPage.astro` 的 `.about-prose` 渲染标题、段落、列表、链接、代码、图片、引用与分隔线，颜色使用 `--color-prose-body`/`--color-prose-heading` 语义令牌；标题带 `id` 与隐藏的 `#` 锚点（hover/focus 显示），图片带圆角。
+- 关于页 Markdown 正文由 `src/modules/about/pages/about.astro` 的 `.about-prose` 渲染标题、段落、列表、链接、代码、图片、引用与分隔线，颜色使用 `--color-prose-body`/`--color-prose-heading` 语义令牌；标题带 `id` 与隐藏的 `#` 锚点（hover/focus 显示），图片带圆角。
 
 ## 间距与形状
 
@@ -55,4 +55,4 @@
 
 1. 新颜色/圆角/字体先加令牌到 `global.css` 的 `@theme`（深色在 `prefers-color-scheme` 中覆写），并同步本表。
 2. 组件只用语义工具类（`bg-canvas`、`text-ink`、`bg-primary` 等）或令牌变量，禁止在组件中写死 hex/hsl。
-3. 模块组件放在对应 `modules/<name>/application/components`，类名与令牌沿用本文件；公共内容页组件位于 `home` / `articles` / `tools` / `about` 模块的 `application/{components,pages}`。
+3. 模块组件放在对应 `modules/<name>/application/components`，页面组合放在 `modules/<name>/pages`，类名与令牌沿用本文件。

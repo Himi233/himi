@@ -2,7 +2,8 @@ import { defineMiddleware } from "astro:middleware";
 import { buildLoginRedirect, matchRouteGuard } from "@/crosscutting/guards";
 import { SECURITY_HEADERS } from "@/crosscutting/http/headers";
 import { detectLocale } from "@/crosscutting/i18n";
-import { createServices } from "@/host/services";
+import { getApplication } from "@/host/bootstrap";
+import { createRequestContext } from "@/host/request-context";
 
 function finalizeResponse(response: Response, requestId: string): Response {
   const headers = new Headers(response.headers);
@@ -15,7 +16,7 @@ function finalizeResponse(response: Response, requestId: string): Response {
 
 /**
  * 请求入口横切（ARCH-03/04/05/06）：
- * 1. 生成 requestId 并装配请求级服务（config/logger/http）；
+ * 1. 读取启动期装配的 services，并为本请求生成 requestId 与请求上下文；
  * 2. 从 Accept-Language 解析首版语言（zh-CN / en）；
  * 3. 路由守卫表匹配（骨架期为空；登录态校验与受保护路由在模块 11 接入）；
  * 4. 为所有响应附加安全响应头与 X-Request-Id。
@@ -23,9 +24,12 @@ function finalizeResponse(response: Response, requestId: string): Response {
 export const onRequest = defineMiddleware(async (context, next) => {
   const requestId = crypto.randomUUID();
   const url = new URL(context.request.url);
+  const services = getApplication();
+  const requestContext = createRequestContext(requestId, services.logger);
 
   context.locals.requestId = requestId;
-  context.locals.services = createServices(process.env, { requestId });
+  context.locals.requestContext = requestContext;
+  context.locals.services = services;
   context.locals.locale = detectLocale(context.request.headers.get("accept-language"));
 
   const guard = matchRouteGuard(url.pathname);
