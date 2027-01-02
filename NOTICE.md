@@ -4,14 +4,14 @@ Himi is a personal website frontend project by Himi233.
 
 ## Upstream design attribution
 
-The project's visual design and its rewritten interface shell are based on or derived from **Shirone** (https://github.com/LyraVoid/Shirone).
+The active shared UI shell (`src/shared/ui/`) and the visual design are based on or derived from **Shirone** (https://github.com/LyraVoid/Shirone).
 
 ```text
 Copyright (c) 2024 saicaca
 Copyright (c) 2026 matsuzaka-yuki
 ```
 
-Shirone is distributed under the MIT License. Its permission notice is retained in [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt) and applies to the portions derived from that project. This project is an independent application and is not endorsed by the Shirone authors.
+Shirone is distributed under the MIT License. Its permission notice is retained in [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt) and applies to the portions derived from that project. This project is an independent application and is not endorsed by the Shirone authors. The frozen `himi-web` repository is a historical reference only; it is not a runtime dependency of this project.
 
 ## Fonts and icons
 

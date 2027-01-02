@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * Avatar（sidebar 本地副本）：从旧主题原子抽离，仅保留头像渲染与失败回退，
- * 去掉旧主题的图片反馈动作与骨架屏依赖。
+ * Avatar（sidebar 本地副本）：从 Shirone 上游原子抽离，仅保留头像渲染与失败回退，
+ * 去掉 Shirone 上游的图片反馈动作与骨架屏依赖。
  */
 
 let {

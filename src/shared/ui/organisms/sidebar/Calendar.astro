@@ -1,6 +1,6 @@
 ---
 /**
- * 月度文章历侧栏 widget（S2 重写版）。
+ * 月度文章历侧栏 widget（共享壳层实现）。
  * wrapper 负责 i18n 外壳与数据地址；交互视图在 CalendarView.svelte
  * （client:visible 惰性水合）。SSR 只直出当月网格骨架；文章数据是全站
  * 共享的一份 `/widget-data/calendar.json`，水合后拉取一次——侧栏在 Swup

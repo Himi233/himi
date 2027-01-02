@@ -1,15 +1,15 @@
 <script lang="ts">
 /**
- * 显示设置面板（S2 共享壳层版）。
+ * 显示设置面板（共享壳层实现）。
  *
- * 端口自旧主题 DisplaySettings：
+ * 实现参照上游 Shirone DisplaySettings：
  * - 配色（色相 / 9 宫格风格 / Color Spec）、背景（壁纸模式 / 纹理预设·尺寸·浓度）、
  *   布局（文章列表 list/grid / 减少动效）三组设置；
- * - 偏好经新分层 theme-utils / setting-utils 读写（localStorage key 与旧版一致）；
+ * - 偏好经当前 theme-utils / setting-utils 读写（localStorage key 保持不变）；
  * - 面板开合自包含：#display-settings-switch（TopAppBar）切换 #display-setting 的
  *   `float-panel-closed`；本组件监听 class 变化同步 aria / 懒加载配色引擎，并自行处理
  *   ESC 与点击外部关闭，不依赖 AppLayout 额外脚本；
- * - 文章列表布局：新分层暂无 postListConfig，本地默认 "list"，沿用 localStorage
+ * - 文章列表布局：当前暂无 postListConfig，本地默认 "list"，沿用 localStorage
  *   `post-list-mode`、`layout-mode-change` 事件与 `.m3e-post-list--{list,grid}` 类名。
  */
 import Icon from "@iconify/svelte";
@@ -76,7 +76,7 @@ const MC_STYLES: readonly McStyle[] = [
 ];
 const MC_SPECS: readonly McSpec[] = ["2021", "2025"];
 
-// 布局模式（端口自旧 layout-mode.ts 的偏好存取部分；新分层无 postListConfig，默认 list）
+// 布局模式（上游 layout-mode.ts 的偏好存取部分；当前无 postListConfig，默认 list）
 const LAYOUT_MODE_KEY = "post-list-mode";
 const LAYOUT_MODE_CHANGE_EVENT = "layout-mode-change";
 const MODE_CLASS: Record<PostListMode, string> = {

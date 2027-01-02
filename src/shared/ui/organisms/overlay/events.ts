@@ -1,9 +1,8 @@
 /**
  * 共享壳层 Snackbar 事件契约。
  *
- * 事件名与旧主题 `shared/utils/snackbar` 保持同一字符串：过渡期旧 Markdown
- * 复制按钮等仍通过旧 helper 派发的事件可继续被新 Snackbar 接收。新代码统一
- * 从这里导入类型与 showSnackbar，不引用旧 utils。
+ * 事件名沿用现有 `m3e:snackbar` 字符串，以保持页面脚本与 Snackbar 的兼容；
+ * 新代码统一从这里导入类型与 showSnackbar。
  */
 export const SNACKBAR_EVENT = "m3e:snackbar" as const;
 

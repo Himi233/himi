@@ -2,7 +2,7 @@
  * 共享壳层的表现配置。
  *
  * 这些领域目前不来自内容仓 YAML（内容仓只覆盖 site/profile/projects/skills/music），
- * 因此把原主题的默认值集中在这里，供新分层消费；不得为取默认值回引旧配置目录。
+ * 因此把默认值集中在这里供当前代码与共享壳层消费；不得为取默认值回引已移除的配置目录。
  */
 export type ShellPageKey = "home" | "archive" | "projects" | "about" | "post";
 

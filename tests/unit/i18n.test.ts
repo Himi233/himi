@@ -36,7 +36,7 @@ describe("i18n", () => {
     expect(translator("en")("nav.tools")).toBe("Tools");
   });
 
-  it("serves the old theme keys from the same dictionaries", () => {
+  it("serves shared compatibility keys from the same dictionaries", () => {
     expect(translate("zh-CN", "home")).toBe("首页");
     expect(translate("en", "home")).toBe("Home");
     expect(translate("zh-CN", "goToAboutPage")).toBe("前往关于页");

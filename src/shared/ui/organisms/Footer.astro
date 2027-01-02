@@ -1,6 +1,6 @@
 ---
 /**
- * 页脚：只消费新内容层与站点配置，不再读取磁盘上的旧 FooterConfig 路径。
+ * 页脚：只消费内容层与站点配置，不读取外部 FooterConfig 路径。
  * 自定义 HTML 来自内容仓物化的 footer.json；去掉注释后为空则不产生额外 DOM。
  */
 import { footerConfig, profileConfig, siteConfig } from "@/crosscutting/content";

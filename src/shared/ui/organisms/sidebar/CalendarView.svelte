@@ -23,7 +23,7 @@ interface CalendarData {
   activeMonths: string[];
 }
 
-/** 公历日期格式（与旧主题相同：固定 gregory 日历，避免非公历默认历法）。 */
+/** 公历日期格式（与 Shirone 上游相同：固定 gregory 日历，避免非公历默认历法）。 */
 function createGregorianDateFormatter(locale: Locale, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale, { ...options, calendar: "gregory" });
 }

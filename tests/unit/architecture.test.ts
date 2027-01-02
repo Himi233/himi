@@ -55,7 +55,7 @@ const files = walk(SRC_ROOT).map((full) => ({
   imports: importsOf(full),
 }));
 
-describe("architecture boundaries (skeleton-level)", () => {
+describe("architecture boundaries", () => {
   it("keeps domain code independent from infrastructure", () => {
     const domainFiles = files.filter((file) => /^modules\/[^/]+\/domain\//.test(file.relativePath));
     for (const file of domainFiles) {
@@ -244,7 +244,7 @@ const TARGET_SRC_DIRECTORIES = [
 ] as const;
 const TARGET_SRC_ROOT_FILES = ["env.d.ts", "middleware.ts"] as const;
 
-describe("S2 target directory map (final)", () => {
+describe("source directory map", () => {
   it("keeps src top-level directories within the target map", () => {
     const directories = readdirSync(SRC_ROOT, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -261,7 +261,7 @@ describe("S2 target directory map (final)", () => {
     expect(rootFiles).toEqual([...TARGET_SRC_ROOT_FILES].sort());
   });
 
-  it("keeps removed legacy theme paths removed", () => {
+  it("keeps retired theme paths out of src", () => {
     for (const path of [
       "components",
       "content",
@@ -294,7 +294,7 @@ describe("S2 target directory map (final)", () => {
   });
 });
 
-describe("S2 theme runtime and UI boundaries", () => {
+describe("theme runtime and UI boundaries", () => {
   it("keeps one i18n implementation with only en and zh-CN dictionaries", () => {
     expect(readdirSync(join(SRC_ROOT, "crosscutting", "i18n", "dictionaries")).sort()).toEqual(["en.ts", "zh-CN.ts"]);
   });

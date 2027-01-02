@@ -1,6 +1,6 @@
 /**
- * 侧栏页面过滤的共享判定（新分层本地实现）。
- * 来源：旧主题 `src/shared/utils/sidebar-page.ts`，类型改用
+ * 侧栏页面过滤的共享判定（本地实现）。
+ * 来源：Shirone 上游 `src/shared/utils/sidebar-page.ts`，类型改用
  * `@/crosscutting/site/shell-config` 的 `ShellPageKey`，SSR（SideBar 初始渲染）
  * 与客户端（Swup 导航后同步）共用同一套判定，避免两处逻辑漂移。
  *

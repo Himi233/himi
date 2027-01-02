@@ -128,6 +128,7 @@ The image profiles are defined in the script's `sourceProfiles`: banners use `12
 
 ## Extending a module
 
+0. Write a short module brief before changing code: use cases, domain rules and data ownership, application ports and implementations, shared contracts/API changes, pages and guards, persistence/migrations and rollback, and tests. Agree on the API contract in the same change. This document owns the engineering structure; product requirements are kept in the project requirements baseline.
 1. Agree on the API contract before code; add shared request/response types or constants to `src/shared/contracts/` if they cross boundaries. Wire DTOs stay in `infrastructure/`.
 2. Create `src/modules/<name>/`:
    - `domain/`: entities, value objects, validation and pure rules; no ports and no I/O.

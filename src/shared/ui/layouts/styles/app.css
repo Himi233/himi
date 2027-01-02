@@ -1,4 +1,4 @@
-/* 过渡期样式入口：在 F2 重写布局期间继续复刻旧主题外观。后续逐页迁移后删减。 */
+/* 全站共享壳层样式入口：汇总设计令牌、基础样式与字体声明。 */
 @import "../../../../styles/app/tokens.css";
 @import "../../../../styles/app/main.css";
 @import "../../../../styles/app/font-faces.css";
