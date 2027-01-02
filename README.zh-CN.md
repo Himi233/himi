@@ -119,13 +119,9 @@ scripts/                 内容同步、图片生成、字体与文档检查
 
 依赖方向由测试锁定。修改模块边界前请阅读 [docs/architecture.md](docs/architecture.md)，本地流程与 CI 见 [docs/development.md](docs/development.md)。业务模块开工前先按架构文档 “Extending a module” 中的要求编写简短模块设计说明。
 
-## 业务开工入口
-
-开始业务模块前，请先阅读 [`AGENTS.md`](AGENTS.md)、[`docs/architecture.md`](docs/architecture.md)（重点看 “Extending a module”）与 [`docs/development.md`](docs/development.md)，并结合团队维护的《Himi产品需求分析.md》《Himi接口契约.md》《Himi基础设施交接.md》（位于本仓之外）。模块设计说明至少涵盖：用例、领域规则与数据归属、应用端口与实现、共享契约/接口变更、页面与守卫、持久化/迁移与回滚、测试；先约定接口契约再改代码。
-
 ## 贡献、安全与许可
 
 - 欢迎贡献，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 漏洞请私下报告，见 [SECURITY.md](SECURITY.md)。
 - 项目代码采用 [MIT License](LICENSE) © 2026 Himi233。
-- 活跃共享 UI 壳层（`src/shared/ui/`）与视觉设计参考并派生自 **Shirone**（MIT）。第三方包、字体与图标集保留各自许可；`himi-web` 是冻结的历史参考仓，不是运行时依赖。详见 [NOTICE.md](NOTICE.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/`](LICENSES/)。特别注意：`@fancyapps/ui` **不是** MIT 许可，商用前请核对其条款。
+- 活跃共享 UI 壳层（`src/shared/ui/`）与视觉设计包含派生自 **Shirone**（MIT）的部分；详见 [NOTICE.md](NOTICE.md) 与 [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt)。

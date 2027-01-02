@@ -1,10 +1,10 @@
 <script lang="ts">
 /**
- * 轻量线性进度条（本地实现，替代上游 Shirone atoms/feedback/ProgressIndicator.svelte）。
+ * 轻量线性进度条（本地实现，替代上游共享壳层 atoms/feedback/ProgressIndicator.svelte）。
  * 音乐播放器只用到「确定进度 + 跟随播放的视觉」这一子集：
  * - 保留 `.m3-progress m3-progress--linear m3-progress--wavy` 钩子与轨道/激活/滑块节点；
  * - 保留 `progress` / `amplitude`（播放时 1，暂停时 0）/ `label` / `showThumb` / `ariaHidden`；
- * - 简化：不渲染 Shirone 上游的 24 点 SVG 波浪路径与流动关键帧，改为轨道 + 激活条 + 轻微脉动高亮。
+ * - 简化：不渲染 上游共享壳层的 24 点 SVG 波浪路径与流动关键帧，改为轨道 + 激活条 + 轻微脉动高亮。
  */
 let {
   progress = 0,

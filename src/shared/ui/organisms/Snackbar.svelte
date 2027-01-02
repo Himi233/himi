@@ -3,7 +3,7 @@
  * 共享壳层 Snackbar（全局提示条）。
  *
  * 由 `overlay/events.ts` 的事件总线驱动，任何脚本都可以通过
- * `showSnackbar(message, options)` 触发。事件名沿用 Shirone 上游的 `m3e:snackbar`，
+ * `showSnackbar(message, options)` 触发。事件名沿用 上游共享壳层的 `m3e:snackbar`，
  * Markdown 复制按钮通过现有事件触发本组件。
  *
  * Layout 挂载：`<Snackbar client:load />`（或 client:idle；旧 Layout 为 client:only）。

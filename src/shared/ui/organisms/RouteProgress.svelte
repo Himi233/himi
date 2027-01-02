@@ -2,7 +2,7 @@
 /**
  * 共享壳层页面切换进度条（轻量 indeterminate 线性进度条）。
  *
- * 实现参照上游 Shirone RouteProgress + ProgressIndicator 的 linear indeterminate 部分，
+ * 实现参照上游共享壳层 RouteProgress + ProgressIndicator 的 linear indeterminate 部分，
  * 不引用旧 ProgressIndicator / wavy-progress / swup utils：
  * - Swup 过渡：swup:visit:start 显示；page:view / visit:end / abort / fail /
  *   fetch:error / fetch:timeout 隐藏（与旧实现一致的 6 个结束事件）。

@@ -85,14 +85,7 @@ This project is built with open-source and third-party software. The table lists
 
 ### Shirone
 
-The visual design and the active shared application shell (`src/shared/ui/`) are derived from **Shirone**:
-
-- Source: https://github.com/LyraVoid/Shirone
-- Copyright (c) 2024 saicaca
-- Copyright (c) 2026 matsuzaka-yuki
-- License: MIT — full text in [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt)
-
-The MIT notice above is retained for the upstream portions that remain in this codebase. The frozen `himi-web` repository is a historical reference only and is not a runtime dependency.
+Shared UI shell (`src/shared/ui/`) and visual design include portions derived from **Shirone** (MIT, Copyright (c) 2024 saicaca; Copyright (c) 2026 matsuzaka-yuki). See [NOTICE.md](NOTICE.md) and [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt).
 
 ### Yozai font
 
