@@ -15,7 +15,8 @@ All notable changes to this project are documented here. The format is inspired 
 
 - Public README and contributor documentation rewritten without deployment-specific or personal machine details.
 - Environment defaults no longer assume a private network.
-- Compatible dependency and CI action updates addressing Dependabot findings: `markdown-it` 14.3.3, the grouped minor/patch dependency set, and current major releases of the checkout, pnpm and Node setup actions.
+- Dependency updates: `@fontsource/roboto` 6.0.1, `@fontsource/outfit` 6.0.0, `@fontsource-variable/jetbrains-mono` 6.0.1, `markdown-it` 15.2.2 and `mermaid` 13.0.0; `markdown-it` renderer attributes are normalized to strings for its updated type declarations.
+- Compatible dependency and CI action updates addressing Dependabot findings: the grouped minor/patch dependency set, and current major releases of the checkout, pnpm and Node setup actions.
 - Security override for `stylus`'s `glob` dependency updated to 15.0.20.
 
 ## [0.1.0] - 2026-12-31

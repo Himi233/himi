@@ -99,6 +99,8 @@ The CI workflow `.github/workflows/ci.yml` runs for pushes to `main`, pull reque
 
 It uses the fixture content directory and never deploys. Pull request dependency review and CodeQL run in separate workflows. Dependabot proposes dependency updates; review lockfile changes and generated notices before merging.
 
+Known accepted risk: nine Dependabot alerts remain for transitive `domutils` and `css-what` copies pulled in by `svgo` 2.8.4 (through `microbundle`/`rollup-plugin-postcss`) and `svgo` 4.1.0 (through Astro). The patched lines require incompatible ESM-major upgrades of those tools; do not add unsafe overrides. Re-check when Astro and the build toolchain allow those upgrades.
+
 ## Content and images
 
 - To change the content schema, update `scripts/content/pipeline.mjs`, validation/types, the output consumers, tests and [architecture.md](architecture.md#content-and-images).

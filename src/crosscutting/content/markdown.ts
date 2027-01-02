@@ -49,7 +49,7 @@ markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   if (token === undefined) return "";
   const documentPath = (env as { documentPath?: string }).documentPath ?? "";
-  const source = token.attrGet("src") ?? "";
+  const source = String(token.attrGet("src") ?? "");
   const resolved = resolveDocumentAssetUrl(documentPath, source);
   if (resolved !== "") token.attrSet("src", resolved);
   const alt = self.renderInlineAsText(token.children ?? [], options, env);
@@ -62,7 +62,7 @@ markdown.renderer.rules.image = (tokens, idx, options, env, self) => {
 markdown.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
   const token = tokens[idx];
   if (token !== undefined) {
-    const href = token.attrGet("href") ?? "";
+    const href = String(token.attrGet("href") ?? "");
     if (/^https?:\/\//i.test(href)) {
       token.attrSet("target", "_blank");
       token.attrSet("rel", "noopener noreferrer");
