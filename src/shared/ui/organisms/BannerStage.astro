@@ -2,12 +2,12 @@
 /**
  * 首页 / 内容页横幅舞台（共享壳层实现）。
  *
- * 实现参照上游 Shirone BannerStage：
- * - 图片经 resolveContentAssetUrl 解析后查静态图片 manifest，输出与 Shirone 上游一致的 <picture> 多格式候选；
+ * 实现参照上游共享壳层 BannerStage：
+ * - 图片经 resolveContentAssetUrl 解析后查静态图片 manifest，输出与 上游共享壳层一致的 <picture> 多格式候选；
  * - 输出布局脚本依赖的 #banner-wrapper 与 data-banner-* 属性，以及 body 上的
  *   data-current-page / data-banner-visible / data-banner-layout / data-banner-top-app-bar；
  * - 轮播、打字机、主题/背景切换、Swup 页面同步逻辑全部收在本文件的客户端脚本里，
- *   不再依赖 Shirone 上游的 @utils 模块。
+ *   不再依赖 上游共享壳层的 @utils 模块。
  */
 import type { Locale } from "@/crosscutting/i18n";
 import { resolveContentAssetUrl } from "@/crosscutting/content";

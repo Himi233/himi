@@ -2,7 +2,7 @@
 /**
  * 显示设置面板（共享壳层实现）。
  *
- * 实现参照上游 Shirone DisplaySettings：
+ * 实现参照上游共享壳层 DisplaySettings：
  * - 配色（色相 / 9 宫格风格 / Color Spec）、背景（壁纸模式 / 纹理预设·尺寸·浓度）、
  *   布局（文章列表 list/grid / 减少动效）三组设置；
  * - 偏好经当前 theme-utils / setting-utils 读写（localStorage key 保持不变）；

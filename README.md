@@ -119,13 +119,9 @@ scripts/                 Content sync, image generation, font and docs checks
 
 Dependency direction is enforced by tests. Read [docs/architecture.md](docs/architecture.md) before changing module boundaries, and [docs/development.md](docs/development.md) for local workflows and CI. Business modules start with the short module brief described under “Extending a module” in the architecture document.
 
-## Starting business work
-
-Before starting a business module, read [`AGENTS.md`](AGENTS.md), [`docs/architecture.md`](docs/architecture.md) (especially “Extending a module”), and [`docs/development.md`](docs/development.md). Read them alongside the team's product requirements baseline, API contract and infrastructure handover, which are maintained outside this repository. The minimum module brief covers use cases, domain rules and data ownership, application ports and implementations, shared contract/API changes, pages and guards, persistence/migrations and rollback, and tests. Agree the API contract before changing code.
-
 ## Contributing, security and license
 
 - Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 - Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
 - Project code is released under the [MIT License](LICENSE) © 2026 Himi233.
-- The active shared UI shell (`src/shared/ui/`) and the visual design are inspired by and derived from **Shirone** (MIT). Third-party packages, fonts and icon sets keep their own licenses. The frozen `himi-web` repository is a historical reference only, not a runtime dependency. See [NOTICE.md](NOTICE.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [`LICENSES/`](LICENSES/). In particular, `@fancyapps/ui` is **not** MIT-licensed; review its terms before commercial use.
+- The active shared UI shell (`src/shared/ui/`) and visual design include portions derived from **Shirone** (MIT); see [NOTICE.md](NOTICE.md) and [LICENSES/Shirone-MIT.txt](LICENSES/Shirone-MIT.txt).

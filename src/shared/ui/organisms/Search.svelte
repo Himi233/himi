@@ -2,7 +2,7 @@
 /**
  * 全站搜索（共享壳层实现）。
  *
- * 实现参照上游 Shirone Search 有机体（桌面折叠胶囊 + 移动端面板）：
+ * 实现参照上游共享壳层 Search 有机体（桌面折叠胶囊 + 移动端面板）：
  * - 保留 #search-bar / #search-input-desktop / #search-switch / #search-panel 等
  *   AppLayout（旧 Layout 的点击外部关闭、TopAppBar 的 Pagefind 懒加载）依赖的钩子；
  * - Pagefind 运行时与保持一致：PROD 下调用 TopAppBar 注入的 window.__loadPagefind，

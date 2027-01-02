@@ -1,5 +1,5 @@
 /**
- * 侧栏本地动效动作：替代上游 Shirone `@utils/motion` 的 reveal / collapse 最小实现，
+ * 侧栏本地动效动作：替代上游共享壳层 `@utils/motion` 的 reveal / collapse 最小实现，
  * 仅用于 CalendarView（切月网格淡入、当日文章列表展开/收起）。
  * 尊重 prefers-reduced-motion；不可用 Web Animations 时直接落终态。
  */

@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * 轻量提示气泡（本地实现，替代上游 Shirone atoms/overlay/Tooltip.svelte）。
+ * 轻量提示气泡（本地实现，替代上游共享壳层 atoms/overlay/Tooltip.svelte）。
  * 旧实现把气泡挂到 document.body 并做视口碰撞；这里保留 hover/focus 显示、
  * 放在锚点上方（placement="top" 为音乐控制栏场景），纯 CSS 定位，不拦截指针事件。
  * 无障碍主通道仍是 IconButton 的 aria-label；气泡文本仅供视觉提示。

@@ -2,7 +2,7 @@
 /**
  * 明暗模式切换（共享壳层实现）。
  *
- * 实现参照上游 Shirone LightDarkSwitch：
+ * 实现参照上游共享壳层 LightDarkSwitch：
  * - 桌面（≥1024px）点击打开菜单三选一，手机 / 平板点击按 亮 → 暗 → 自动 循环；
  * - 主题写入与 DOM 同步全部走当前 setting-utils（setTheme / applyThemeToDocument），
  *   即 class="dark"、data-theme、localStorage "theme" 与 himi:theme-change 事件；
