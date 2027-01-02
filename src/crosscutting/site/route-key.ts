@@ -1,6 +1,6 @@
 /**
  * 当前路径对应的导航高亮键。只覆盖本仓实际存在的静态页面，
- * 供顶栏脚本与导航抽屉在客户端共享；不要再引入旧主题的 nav-utils。
+ * 供顶栏脚本与导航抽屉在客户端共享。
  */
 export function resolveSitePageKey(pathname: string): string {
   const normalized = pathname.replace(/\/+$/, "") || "/";

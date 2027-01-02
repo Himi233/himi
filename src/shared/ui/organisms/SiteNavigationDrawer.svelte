@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * 全站导航抽屉（新分层版）：由顶栏菜单按钮派发 site-drawer:toggle 开合。
+ * 全站导航抽屉：由顶栏菜单按钮派发 site-drawer:toggle 开合。
  * 文案与链接由服务端传入，避免把整份语言字典带进客户端；Swup 替换内容后按路由同步高亮。
  */
 import { onMount, tick } from "svelte";

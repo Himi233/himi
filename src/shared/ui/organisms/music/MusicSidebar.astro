@@ -1,9 +1,9 @@
 ---
 /**
- * 侧栏音乐播放器骨架（新分层版）。
+ * 侧栏音乐播放器骨架。
  *
  * 旧实现 `src/components/organisms/music/MusicSidebar.astro` 的静态外壳，
- * 数据改为新内容层：`musicConfig` + `musicTracks` + `resolveContentAssetUrl`。
+ * 数据来自内容层：`musicConfig` + `musicTracks` + `resolveContentAssetUrl`。
  * 新契约只支持本地歌单，因此不预取远端元数据、不拼接 Meting 源；
  * 封面与音源全部在服务端解析为可用 URL，客户端 runtime 不发起任何外部请求。
  */

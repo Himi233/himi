@@ -1,7 +1,7 @@
 /**
- * 侧栏音乐本地运行时（新分层版）。
+ * 侧栏音乐本地运行时。
  *
- * 来源：`src/shared/utils/music/music-runtime.ts` + `playlist.ts`，按新内容层裁剪：
+ * 来源：`src/shared/utils/music/music-runtime.ts` + `playlist.ts`，按当前内容模型裁剪：
  * - 仅支持 local 曲目（`musicConfig` 新契约只允许 provider "local"，无 Meting/混合歌单）；
  * - 保留旧运行时的核心行为：懒创建 Audio、按需加载音源、播放/暂停、上一首/下一首、
  *   顺序/单曲循环/随机、拖动进度、音量（localStorage `himi:music:volume`）、静音、

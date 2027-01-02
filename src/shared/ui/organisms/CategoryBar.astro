@@ -1,11 +1,11 @@
 ---
 /**
- * 分类导航栏（S2 共享壳层版）。
+ * 分类导航栏（共享壳层实现）。
  *
- * 端口自旧主题 CategoryBar：
+ * 实现参照上游 Shirone CategoryBar：
  * - 保留 #category-bar-region / #category-bar / .category-bar-list 等 JS 钩子；
- * - 分类列表由调用方传入（新分层暂无文章分类聚合，空数组时保留旧主题的空卡片占位，
- *   维持 32px 的布局占位，行为与旧站一致）；每项 { name, count, url? }，url 缺省按旧格式
+ * - 分类列表由调用方传入（当前暂无文章分类聚合，空数组时保留上游 Shirone 的空卡片占位，
+ *   维持 32px 的布局占位）；每项 { name, count, url? }，url 缺省按既有格式
  *   `/categories/?category=<name>` 生成；
  * - 分类筛选命中强高亮（m3-chip--selected），文章页所属分类弱高亮（m3-chip--soft），
  *   由客户端脚本在 Swup 导航后按 URL / #swup-container data-current-post-category 校正。

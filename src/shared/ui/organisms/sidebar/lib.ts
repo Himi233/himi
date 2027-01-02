@@ -2,7 +2,7 @@ import { siteConfig } from "@/crosscutting/site/site-config";
 
 /**
  * 为站内路径拼上站点 base；外部 URL、hash 与协议相对地址原样返回。
- * 旧主题 `url()` 的等价子集（只处理本项目会用到的站内绝对路径）。
+ * 侧栏工具函数 `url()` 的等价子集（只处理本项目会用到的站内绝对路径）。
  */
 export function withBase(path: string): string {
   if (!path || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(path)) return path;

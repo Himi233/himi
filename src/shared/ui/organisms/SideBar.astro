@@ -1,9 +1,8 @@
 ---
 /**
- * 侧边栏（数据驱动，新分层版）。
- * 来源：旧主题 `src/components/organisms/SideBar.astro`，数据改为
- * `sidebarPresentation`（@/crosscutting/site/shell-config），widget 全部为
- * 本地新实现 `./sidebar/*` 与 `./music/MusicSidebar.astro`。
+ * 侧边栏（数据驱动）。
+ * 数据来自 `sidebarPresentation`（@/crosscutting/site/shell-config），
+ * widget 由 `./sidebar/*` 与 `./music/MusicSidebar.astro` 本地实现。
  *
  * 页面过滤（widget.pages）：SSR 全量渲染并打 `data-sidebar-pages` + hidden 初始标记；
  * 侧栏静态渲染在 Swup 容器外，导航后不重渲染，由底部脚本监听 content:replace

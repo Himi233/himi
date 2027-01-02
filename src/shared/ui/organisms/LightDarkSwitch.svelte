@@ -1,10 +1,10 @@
 <script lang="ts">
 /**
- * 明暗模式切换（S2 共享壳层版）。
+ * 明暗模式切换（共享壳层实现）。
  *
- * 端口自旧主题 LightDarkSwitch：
+ * 实现参照上游 Shirone LightDarkSwitch：
  * - 桌面（≥1024px）点击打开菜单三选一，手机 / 平板点击按 亮 → 暗 → 自动 循环；
- * - 主题写入与 DOM 同步全部走新分层 setting-utils（setTheme / applyThemeToDocument），
+ * - 主题写入与 DOM 同步全部走当前 setting-utils（setTheme / applyThemeToDocument），
  *   即 class="dark"、data-theme、localStorage "theme" 与 himi:theme-change 事件；
  * - 菜单自包含：ESC、点击外部关闭，不再依赖旧 Menu 原子。
  */
